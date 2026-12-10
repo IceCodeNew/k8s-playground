@@ -17,6 +17,7 @@ A docker compose environment for learning Kubernetes 1.37 by sending real HTTP t
 “Kubernetes is not what is complex; the distributed system it takes on is” — where to run, how many copies, bringing them back, finding instances that move, telling a dead machine from a slow one. Fair, but Kubernetes’ own complexity still remains: many resource kinds, linked many-to-many by label selectors, nodes × Pods. This playground lets you see both sides on a real cluster:
 
 - every kind (85+) has the same shape and the same REST pattern, and `kubectl` is just an HTTP client
+- the basic resources each get a page of their own — Pod, containers, ReplicaSet, Deployment, StatefulSet, DaemonSet, Job / CronJob, Node, taints and tolerations, PodDisruptionBudget — with real objects, the fields that matter, who acts on them, and their failure cases
 - one POST of a Deployment sets off a chain of controllers that never call each other — you watch it as a sequence diagram built from the real Events
 - the many-to-many links come in four kinds (ownerReferences, label selectors, name references, node placement), each written and resolved by a specific component at a specific time
 - the same compare-and-close-the-gap loop is open to you: a CRD plus a ~300-line controller in the playground server
@@ -55,6 +56,8 @@ The cluster state lives in the k3s containers’ anonymous volumes, so `down` (w
 | ![Home](docs/screenshots/home.en.webp) | ![Relationship map](docs/screenshots/relation-map.en.webp) |
 | **Service traffic and EndpointSlices** | **Scheduling: why a Pod stays Pending** |
 | ![Services](docs/screenshots/services.en.webp) | ![Scheduling](docs/screenshots/scheduling.en.webp) |
+| **Containers: states and reasons** | **StatefulSet: one PVC per Pod, created in order** |
+| ![Containers](docs/screenshots/containers.en.webp) | ![StatefulSet](docs/screenshots/statefulsets.en.webp) |
 | **A home-made controller for a CRD** | **Desired state and control loops** |
 | ![Controller](docs/screenshots/controller.en.webp) | ![Control loop](docs/screenshots/control-loop.en.webp) |
 
@@ -80,6 +83,8 @@ With kubectl, `--token=bob-token` alone keeps you `system:admin` (the admin clie
 
 ### Your first 10 minutes
 
+New to Kubernetes? Start with **Workload basics → Pods**: create a bare Pod, watch its phase and conditions change, delete it and see that nothing brings it back; then Containers, ReplicaSets and Deployments. Then:
+
 1. **Desired state and control loops**: press “Create (POST)”. Watch the Pods appear on the board and read the sequence diagram: deployment-controller → replicaset-controller → scheduler → kubelets, all through the API
 2. **Relationship map**: create the sample set and click a Pod — see which links point at it, who wrote each one and when it is resolved
 3. **Ownership and adoption**: remove the `app` label from a Pod. The ReplicaSet lets it go and creates another; the Service drops it. Put it back and it is adopted again (and the newest Pod is deleted)
@@ -103,6 +108,7 @@ With kubectl, `--token=bob-token` alone keeps you `system:admin` (the admin clie
 | 409 AlreadyExists | The object already exists. That is an experiment too; delete it with the button on the page or clean up the demo namespace |
 | Pods stuck in `ErrImagePull` | The cluster pulls images from Docker Hub. Check your network / Docker Hub rate limits (`docker compose logs worker-1`) |
 | Orange cells in “Node settings” | A node label / taint still differs from the seed. Press “Restore seed values” |
+| PVC stays `Pending` | local-path binds on first use (WaitForFirstConsumer): the PVC is bound once a Pod that uses it is scheduled |
 | Something is off | “Clean up the demo namespace” on the home page, or `docker compose down -v && docker compose up -d` for a fresh cluster |
 
 ## Menu
@@ -110,6 +116,13 @@ With kubectl, `--token=bob-token` alone keeps you `system:admin` (the admin clie
 | Menu | What you can try |
 | --- | --- |
 | About this playground | Connection info (URLs, tokens, nodes), a map from distributed-systems problems to Kubernetes answers, the cast, reset tools |
+| Pods | A bare Pod’s phases and conditions, restartPolicy × exit code, deletion and grace periods, which fields can still change |
+| Containers | Containers sharing localhost and a volume, logs per container, init containers and native sidecars, waiting / terminated reasons (ImagePullBackOff, CrashLoopBackOff, OOMKilled), command / args, QoS classes, an ephemeral debug container, in-place resize |
+| ReplicaSets | Keeping N Pods by label selector, scaling and pod-deletion-cost, why a template change does not replace running Pods, stray Pods |
+| Deployments | One ReplicaSet per pod-template-hash, which edits create a new one, rollout restart, pause / resume, history limit, Recreate vs RollingUpdate |
+| StatefulSets | Ordinal names, ordered start, per-Pod DNS through a headless Service, one PVC per Pod (local-path), scale-down order, partitioned updates, immutable fields |
+| DaemonSets | One Pod per matching node, tolerations and nodeSelector, how the controller pins each Pod, rolling update / OnDelete |
+| Jobs and CronJobs | completions / parallelism, backoffLimit / deadline / TTL, deleting a Job (and its orphaned Pods), CronJob schedules, concurrencyPolicy, suspend, starting a Job by hand |
 | Everything is an API object | Discovery (24 groups, 85 kinds), the shared apiVersion / kind / metadata / spec / status shape, REST path rules, kubectl ⇔ REST, server-side Tables, 404 / 401 variants |
 | Desired state and control loops | POST a Deployment and follow the controller chain through Events, scale via the scale subresource, delete a Pod and see it replaced |
 | Watch and resourceVersion | LIST then WATCH from a resourceVersion, bookmarks, a 410 Expired watch, the informer loop |
@@ -117,8 +130,11 @@ With kubectl, `--token=bob-token` alone keeps you `system:admin` (the admin clie
 | Querying with label selectors | Equality and set-based selectors, field selectors, the parse errors, labels on nodes |
 | Services and EndpointSlices | A Service selects Pods, EndpointSlices, traffic via the API server proxy and the NodePort, two Deployments behind one Service, 503 with no endpoints, DNS from a Pod |
 | Ownership and adoption | ownerReferences, orphaning and adoption by labels, Orphan / Foreground / Background deletion, finalizers |
-| Relationship map | A live graph of every object and the four link types, with who writes and resolves each link |
+| Relationship map | A live graph of every object and the four link types (now also StatefulSets, DaemonSets, Jobs, CronJobs, PVCs and PVs), with who writes and resolves each link |
+| Nodes | Anatomy of a Node, the server-side Table, the kubelet API through the node proxy, allocated resources, heartbeats, labels |
+| Taints and tolerations | Matching rules on the real control-plane taint, adding a toleration later, toleration ≠ attraction, PreferNoSchedule, NoExecute with tolerationSeconds |
 | Where Pods go | nodeSelector, taints and tolerations, the control-plane taint, resource requests, anti-affinity, fixing the node instead of the Pod |
+| PodDisruptionBudgets | minAvailable vs maxUnavailable (percent rounding), status fields, eviction vs DELETE, overlapping PDBs, unhealthyPodEvictionPolicy |
 | Node maintenance | cordon, PodDisruptionBudget and the Eviction API (429), drain, NoExecute taints |
 | Node failure and heartbeats | Leases, node conditions, `docker compose pause`, Unknown after ~50 s, eviction after tolerationSeconds, stuck Terminating |
 | Rolling updates | ReplicaSets per template, surge / unavailable, a broken image and ProgressDeadlineExceeded, rollback |
@@ -140,7 +156,7 @@ With kubectl, `--token=bob-token` alone keeps you `system:admin` (the admin clie
 
 - Namespace `demo` with two RoleBindings: `developers-edit` (group `developers` → ClusterRole `edit`) and `viewers-view` (group `viewers` → ClusterRole `view`) — `k3s/manifests/playground-seed.yaml`
 - The static tokens in `k3s/tokens.csv` (see Users)
-- The playground seeds nothing else (k3s still installs its own add-ons such as CoreDNS in `kube-system`): every Deployment, Service, CRD … you work with is created by you from the UI, and “Clean up the demo namespace” removes them again
+- The playground seeds nothing else (k3s still installs its own add-ons in `kube-system`: CoreDNS and the local-path provisioner, the default StorageClass the StatefulSet page uses): every Deployment, Service, CRD … you work with is created by you from the UI, and “Clean up the demo namespace” removes them again
 
 ## How it works
 
@@ -197,6 +213,19 @@ flowchart TB
 - A missing ConfigMap is not checked at creation: env → `CreateContainerConfigError`, volume → `FailedMount`; after an update, env keeps the old value and the mounted file changes only after the kubelet rewrites it (58 s in one run; still the old value after 65 s in another)
 - CRD schema validation: `spec.replicas in body should be less than or equal to 5`; unknown fields are pruned with a `Warning` header, or rejected with `fieldValidation=Strict`; with the status subresource, status in a main-resource update is ignored
 - A TokenRequest shorter than 10 minutes is rejected (422 `may not specify a duration less than 10 minutes`)
+- `restartPolicy: Always` restarts a container even after `exit 0` (the Pod stays `Running`; restarts backed off about 10 → 20 → 40 → 80 s). While it waits, the container state stays `terminated`, so the STATUS column mostly shows `Completed` / `Error` and `CrashLoopBackOff` only shortly before the next restart
+- Deleting a Pod whose PID 1 is busybox `sleep` (it ignores SIGTERM) took 31 s with the default 30 s grace period; traefik/whoami exits on SIGTERM and was gone in under a second
+- Changing a running Pod’s image returns 200 and the kubelet restarts the container in place (`Container whoami definition changed, will be restarted`); changing args, restartPolicy or nodeName → 422 `pod updates may not change fields other than …`
+- A failing init container shows `Init:Error` while the app container waits in `PodInitializing`; logs of a multi-container Pod without `?container=` → 400 `a container name must be specified for pod ctr-duo, choose one of: [web client reader]`; a 32Mi memory limit with a 100Mi allocation ends in `OOMKilled`
+- In-place resize through the `resize` subresource applied new CPU requests without a restart; a change of QoS class → 422 `Pod QOS Class may not change as a result of resizing`; more CPU than the node has → 403 `node didn't have enough allocatable resources: cpu, requested: 64000, allocatable: 18000`
+- Changing a ReplicaSet’s template image leaves the running Pods alone: only Pods created afterwards get the new image, so one ReplicaSet ran two versions. A bare Pod with matching labels was deleted by the ReplicaSet within seconds
+- Pausing a Deployment sets Progressing to `Unknown DeploymentPaused` and template changes create no ReplicaSet until it is resumed; switching to Recreate with only `type: Recreate` → 422 ``spec.strategy.rollingUpdate: Forbidden: may not be specified when strategy `type` is 'Recreate'``
+- A StatefulSet creates db-0, then db-1 only after db-0 is Ready; each Pod gets its own PVC (`data-db-N`) that local-path provisions as a directory on the node the Pod was scheduled to. Deleting db-1 brings back db-1 with the same PVC (its file kept the earlier line); scaling down removes the highest ordinal first and keeps the PVCs; changing `volumeClaimTemplates`, `serviceName` or `podManagementPolicy` → 422 `field is immutable`
+- The DaemonSet controller pins each Pod with nodeAffinity `matchFields metadata.name` and adds tolerations, including `node.kubernetes.io/unschedulable`: a cordoned node still got its DaemonSet Pod, while a NoSchedule taint it did not tolerate kept the Pod away
+- Deleting a Job without propagationPolicy returns 200 with `Warning: 299 - "child pods are preserved by default when jobs are deleted; …"` and leaves its Pods. A failing Job (restartPolicy Never, backoffLimit 2) ended after 3 Pods with conditions `FailureTarget` / `Failed`, reason `BackoffLimitExceeded`
+- With 3 Pods, a PDB with `minAvailable: 50%` allowed 1 disruption but `maxUnavailable: 50%` allowed 2. Two PDBs on the same Pod → eviction 500 `This pod has more than one PodDisruptionBudget, which the eviction subresource does not support.`; a plain DELETE ignores PDBs
+- A Pod tolerating a NoExecute taint with `tolerationSeconds: 20` was evicted 20 s after the taint appeared, one without the toleration at once, and one without tolerationSeconds stayed. With `PreferNoSchedule` on control-plane, 6 of 6 new replicas avoided it. A toleration `{operator: Exists}` tolerates every taint
+- The node Lease is renewed about every 10 s, but the Node’s Ready heartbeat only every 5 minutes (`nodeStatusReportFrequency 5m0s`). The API server proxies to the kubelet: `/api/v1/nodes/<node>/proxy/healthz`, `configz`, `pods`, `stats/summary`
 
 ## Development
 

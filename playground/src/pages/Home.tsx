@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ClusterBoard } from '../components/ClusterBoard';
 import { Badge, Button, Callout, Card, CopyButton, Page, Section } from '../components/ui';
 import { adminApi } from '../lib/admin';
-import { IDENTITIES, NODE_INFO } from '../lib/catalog';
+import { IDENTITIES, KIND_INFO, NODE_INFO } from '../lib/catalog';
 import { listOf, nodeReady, taintText, useCluster } from '../lib/cluster';
 import { config } from '../lib/config';
 import { t, tr, type Text } from '../lib/i18n';
@@ -27,6 +27,36 @@ const COMPLEXITY: Array<{ problem: Text; answer: Text; to: string; page: Text }>
     answer: { ja: 'Deployment が版ごとの ReplicaSet を少しずつ入れ替える', en: 'A Deployment shifts between per-version ReplicaSets step by step' },
     to: '/workloads/rollout',
     page: { ja: 'ローリングアップデート', en: 'Rolling updates' },
+  },
+  {
+    problem: { ja: '名前とディスクが入れ替わっては困る (データベースなど)', en: 'Names and disks must not get shuffled (databases …)' },
+    answer: { ja: 'StatefulSet が番号付きの名前と番号ごとの PVC を与え、番号順に作る', en: 'A StatefulSet gives numbered names and one PVC per number, and creates them in order' },
+    to: '/workloads/statefulsets',
+    page: { ja: 'StatefulSet', en: 'StatefulSets' },
+  },
+  {
+    problem: { ja: 'すべてのマシンで 1 つずつ動かしたい (ログ収集・監視)', en: 'Run one copy on every machine (log shipping, monitoring)' },
+    answer: { ja: 'DaemonSet がノードの増減・ラベル・taint に合わせて Pod を置く', en: 'A DaemonSet places Pods following node additions, labels and taints' },
+    to: '/workloads/daemonsets',
+    page: { ja: 'DaemonSet', en: 'DaemonSets' },
+  },
+  {
+    problem: { ja: '一度だけ・決まった時刻に走らせて、終わったら止める', en: 'Run something once, or on a schedule, and stop when it is done' },
+    answer: { ja: 'Job が成功の回数を数え、CronJob が時刻表どおりに Job を作る', en: 'A Job counts successes; a CronJob creates Jobs on a schedule' },
+    to: '/workloads/jobs',
+    page: { ja: 'Job と CronJob', en: 'Jobs and CronJobs' },
+  },
+  {
+    problem: { ja: 'このマシンには普通の仕事を置きたくない', en: 'Keep ordinary work off this machine' },
+    answer: { ja: 'Node の taint と、それを許す Pod の toleration', en: 'A taint on the Node, and the tolerations of the Pods allowed there' },
+    to: '/nodes/taints',
+    page: { ja: 'Taint と Toleration', en: 'Taints and tolerations' },
+  },
+  {
+    problem: { ja: 'メンテナンス中も最低限の数は残したい', en: 'Keep a minimum running during maintenance' },
+    answer: { ja: 'PodDisruptionBudget を Eviction API が守る', en: 'A PodDisruptionBudget, enforced by the Eviction API' },
+    to: '/nodes/pdb',
+    page: { ja: 'PodDisruptionBudget', en: 'PodDisruptionBudgets' },
   },
   {
     problem: { ja: '動き回る相手をどう見つけるか', en: 'How to find instances that keep moving' },
@@ -115,6 +145,24 @@ const TOURS: Array<{ to: string; title: Text; body: Text }> = [
       en: 'A Website CRD and a ~300-line controller that turns it into a Deployment + Service. Stop it and nothing happens',
     },
   },
+];
+
+/** 基本のリソース: 1 ページ 1 種類 */
+const BASICS: Array<{ to: string; title: string; what: Text }> = [
+  { to: '/workloads/pods', title: 'Pod', what: KIND_INFO.Pod.what },
+  {
+    to: '/workloads/containers',
+    title: 'Container',
+    what: { ja: 'Pod の中身。IP とボリュームを分け合うコンテナ、init コンテナ、サイドカー、終了コード', en: 'What is inside a Pod: containers sharing one IP and volumes, init containers, sidecars, exit codes' },
+  },
+  { to: '/workloads/replicasets', title: 'ReplicaSet', what: KIND_INFO.ReplicaSet.what },
+  { to: '/workloads/deployments', title: 'Deployment', what: KIND_INFO.Deployment.what },
+  { to: '/workloads/statefulsets', title: 'StatefulSet', what: KIND_INFO.StatefulSet.what },
+  { to: '/workloads/daemonsets', title: 'DaemonSet', what: KIND_INFO.DaemonSet.what },
+  { to: '/workloads/jobs', title: 'Job / CronJob', what: { ja: '終わるまで動かす仕事 (Job) と、時刻表どおりに Job を作る CronJob', en: 'Work that runs to completion (Job), and CronJobs that create Jobs on a schedule' } },
+  { to: '/nodes/node', title: 'Node', what: KIND_INFO.Node.what },
+  { to: '/nodes/taints', title: 'Taint / Toleration', what: { ja: 'ノードが Pod を拒む印 (taint) と、それを許す Pod 側の宣言 (toleration)', en: 'A mark on a node that repels Pods (taint), and the Pod-side permission to ignore it (toleration)' } },
+  { to: '/nodes/pdb', title: 'PodDisruptionBudget', what: KIND_INFO.PodDisruptionBudget.what },
 ];
 
 function UrlCell({ href, open }: { href: string; open?: boolean }) {
@@ -480,6 +528,23 @@ export function Home() {
       }
     >
       <ConnectionInfo />
+
+      <Section title={t('基本のリソース (1 ページ 1 種類)', 'Resource basics (one kind per page)')}>
+        <p className="text-sm text-slate-600">
+          {t(
+            'まずは 1 つずつ。どのページも本物のオブジェクトを作って、中身 (フィールド) と、それを見て動くコンポーネントを確かめます。',
+            'One kind at a time. Each page creates real objects so you can look at their fields and at the component that acts on them.',
+          )}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {BASICS.map((b) => (
+            <Link key={b.to} to={b.to} className="block rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition-colors hover:border-indigo-400">
+              <div className="font-mono text-sm font-semibold text-slate-900">{b.title}</div>
+              <div className="mt-1 text-[11px] leading-relaxed text-slate-600">{tr(b.what)}</div>
+            </Link>
+          ))}
+        </div>
+      </Section>
 
       <Section title={t('複雑さの地図: 分散システムの問題 → Kubernetes の答え', 'A map of the complexity: distributed-systems problem → Kubernetes’ answer')}>
         <Card>

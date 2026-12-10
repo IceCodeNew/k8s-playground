@@ -17,6 +17,7 @@
 「Kubernetes が複雑なのではなく、Kubernetes が引き受けている分散システムそのものが複雑」— どこで動かすか、何個動かすか、落ちたら戻す、動き回る相手を見つける、死んだのか遅いだけなのか判断する。その通りですが、リソースの種類が多い、ラベルセレクタで多対多につながる、ノード × Pod … という Kubernetes 自身の複雑さも残ります。この playground では、その両方を本物のクラスタで確かめます。
 
 - 85 種類以上あるリソースはどれも同じ形・同じ REST の規則で、`kubectl` はただの HTTP クライアント
+- 基本のリソースにはそれぞれ専用のページがある: Pod・コンテナ・ReplicaSet・Deployment・StatefulSet・DaemonSet・Job / CronJob・Node・taint と toleration・PodDisruptionBudget。本物のオブジェクトを作り、大事なフィールド、それを見て動くコンポーネント、失敗のしかたまで確かめる
 - Deployment を 1 回 POST すると、互いを呼び合わないコントローラが連鎖する。それを本物の Event から作ったシーケンス図で見る
 - 多対多のつながりは 4 種類 (ownerReferences・ラベルセレクタ・名前の参照・ノードへの配置) で、それぞれ「誰が書き、誰がいつ解決するか」が決まっている
 - 「あるべき姿と現実を見比べて差を埋める」同じループは自分でも書ける: CRD と playground サーバー内の約 300 行のコントローラ
@@ -55,6 +56,8 @@ docker compose logs -f playground   # playground サーバーのログ
 | ![トップ](docs/screenshots/home.ja.webp) | ![関係マップ](docs/screenshots/relation-map.ja.webp) |
 | **Service の振り分けと EndpointSlice** | **スケジューリング: Pod が Pending のままの理由** |
 | ![Service](docs/screenshots/services.ja.webp) | ![スケジューリング](docs/screenshots/scheduling.ja.webp) |
+| **コンテナ: 状態と理由** | **StatefulSet: Pod ごとの PVC と番号順の起動** |
+| ![コンテナ](docs/screenshots/containers.ja.webp) | ![StatefulSet](docs/screenshots/statefulsets.ja.webp) |
 | **CRD 用の自作コントローラ** | **宣言と制御ループ** |
 | ![自作コントローラ](docs/screenshots/controller.ja.webp) | ![制御ループ](docs/screenshots/control-loop.ja.webp) |
 
@@ -80,6 +83,8 @@ kubectl で `--token=bob-token` だけを付けても、kubeconfig の管理者�
 
 ### はじめての 10 分
 
+Kubernetes が初めてなら、まず **ワークロードの基本 → Pod** から: 素の Pod を作って phase と conditions が変わるのを見て、消すと何も戻してくれないことを確かめる。続けてコンテナ・ReplicaSet・Deployment。そのあとで:
+
 1. **宣言と制御ループ**: 「作成 (POST)」を押す。ボードに Pod が現れるのを見て、シーケンス図を読む: deployment-controller → replicaset-controller → scheduler → kubelet。どれも API を通じて動いている
 2. **関係マップ**: サンプル一式を作り、Pod をクリックする。どのつながりがその Pod を指していて、それぞれ誰が書き、いつ解決されるのかが分かる
 3. **所有と養子縁組**: Pod から `app` ラベルを外す。ReplicaSet は手放して新しい Pod を作り、Service は外す。戻すと養子に戻る (一番新しい Pod が消される)
@@ -103,6 +108,7 @@ kubectl で `--token=bob-token` だけを付けても、kubeconfig の管理者�
 | 409 AlreadyExists | もうある。それも 1 つの実験。ページのボタンで消すか、demo 名前空間を片付ける |
 | Pod が `ErrImagePull` のまま | クラスタは Docker Hub からイメージを取る。ネットワークや Docker Hub の回数制限を確認する (`docker compose logs worker-1`) |
 | 「ノードの設定」にオレンジのセルがある | ノードのラベル / taint が seed と違う。「seed の値に戻す」を押す |
+| PVC が `Pending` のまま | local-path は使われたときに結び付く (WaitForFirstConsumer)。その PVC を使う Pod がスケジュールされると Bound になる |
 | 何かおかしい | トップページの「demo 名前空間を片付ける」、またはまっさらなクラスタにするなら `docker compose down -v && docker compose up -d` |
 
 ## メニュー
@@ -110,6 +116,13 @@ kubectl で `--token=bob-token` だけを付けても、kubeconfig の管理者�
 | メニュー | 試せること |
 | --- | --- |
 | この playground について | 接続情報 (URL・トークン・ノード)、分散システムの問題 → Kubernetes の答えの地図、登場人物、元に戻す道具 |
+| Pod | 素の Pod の phase と conditions、restartPolicy × 終了コード、削除と猶予期間、あとから変えられるフィールド |
+| コンテナ | localhost とボリュームを共有するコンテナ、コンテナごとのログ、init コンテナとネイティブサイドカー、待機中 / 終了の理由 (ImagePullBackOff・CrashLoopBackOff・OOMKilled)、command / args、QoS クラス、デバッグ用のエフェメラルコンテナ、動いたままのリソース変更 (resize) |
+| ReplicaSet | ラベルセレクタで Pod を N 個に保つ、スケールと pod-deletion-cost、テンプレートを変えても動いている Pod が入れ替わらない理由、迷い込んだ Pod |
+| Deployment | pod-template-hash ごとの ReplicaSet、どの変更で新しい ReplicaSet ができるか、rollout restart、pause / resume、履歴の上限、Recreate と RollingUpdate |
+| StatefulSet | 番号付きの名前、番号順の起動、headless Service による Pod ごとの DNS、Pod ごとの PVC (local-path)、スケールダウンの順番、partition 付きの更新、変えられないフィールド |
+| DaemonSet | 条件に合うノードごとに Pod 1 つ、toleration と nodeSelector、コントローラが Pod をノードに固定するしくみ、ローリングアップデート / OnDelete |
+| Job と CronJob | completions / parallelism、backoffLimit / 期限 / TTL、Job の削除 (と残される Pod)、CronJob のスケジュール、concurrencyPolicy、suspend、手で Job を起こす |
 | すべては API オブジェクト | Discovery (24 グループ・85 種類)、共通の apiVersion / kind / metadata / spec / status、REST のパスの規則、kubectl ⇔ REST、サーバー側の Table、404 / 401 の違い |
 | 宣言と制御ループ | Deployment を POST して Event でコントローラの連鎖を追う、scale サブリソースで増減、Pod を消して作り直されるのを見る |
 | Watch と resourceVersion | LIST してから resourceVersion で WATCH、ブックマーク、410 Expired、informer のループ |
@@ -117,8 +130,11 @@ kubectl で `--token=bob-token` だけを付けても、kubeconfig の管理者�
 | ラベルセレクタで絞り込む | 等価・集合ベースのセレクタ、フィールドセレクタ、構文エラー、ノードのラベル |
 | Service と EndpointSlice | Service が Pod を選ぶ、EndpointSlice、API サーバーのプロキシと NodePort での振り分け、1 つの Service の後ろに 2 つの Deployment、エンドポイントなしの 503、Pod の中からの DNS |
 | 所有と養子縁組 | ownerReferences、ラベルによる孤児化と養子縁組、Orphan / Foreground / Background の削除、finalizer |
-| 関係マップ | すべてのオブジェクトと 4 種類のつながりのライブなグラフと、各つながりを誰が書き・解決するか |
+| 関係マップ | すべてのオブジェクトと 4 種類のつながりのライブなグラフ (StatefulSet・DaemonSet・Job・CronJob・PVC・PV も)。各つながりを誰が書き・解決するか |
+| Node | Node の中身、サーバー側の Table、node proxy 経由の kubelet の API、割り当て済みのリソース、ハートビート、ラベル |
+| Taint と Toleration | 本物の control-plane の taint で一致ルールを試す、あとから toleration を足す、許容 ≠ 引き寄せ、PreferNoSchedule、tolerationSeconds 付きの NoExecute |
 | どのノードに置くか | nodeSelector、taint と toleration、コントロールプレーンの taint、リソース要求、anti-affinity、Pod ではなくノードを直す |
+| PodDisruptionBudget | minAvailable と maxUnavailable (割合の切り上げ)、status の各フィールド、Eviction と DELETE、重なる PDB、unhealthyPodEvictionPolicy |
 | ノードの保守 | cordon、PodDisruptionBudget と Eviction API (429)、drain、NoExecute の taint |
 | ノード障害とハートビート | Lease、ノードの状態、`docker compose pause`、約 50 秒で Unknown、tolerationSeconds 後の退避、Terminating のまま止まる Pod |
 | ローリングアップデート | テンプレートごとの ReplicaSet、surge / unavailable、壊れたイメージと ProgressDeadlineExceeded、ロールバック |
@@ -140,7 +156,7 @@ kubectl で `--token=bob-token` だけを付けても、kubeconfig の管理者�
 
 - `demo` 名前空間と 2 つの RoleBinding: `developers-edit` (グループ `developers` → ClusterRole `edit`)・`viewers-view` (グループ `viewers` → ClusterRole `view`)。`k3s/manifests/playground-seed.yaml`
 - `k3s/tokens.csv` の固定トークン (ユーザーの表を参照)
-- playground が入れるのはこれだけ (`kube-system` には CoreDNS など k3s 自身のアドオンがある)。実験で使う Deployment・Service・CRD などはすべて画面から自分で作り、「demo 名前空間を片付ける」で消す
+- playground が入れるのはこれだけ (`kube-system` には k3s 自身のアドオンとして CoreDNS と、StatefulSet のページが使う既定の StorageClass である local-path provisioner がある)。実験で使う Deployment・Service・CRD などはすべて画面から自分で作り、「demo 名前空間を片付ける」で消す
 
 ## しくみ
 
@@ -197,6 +213,19 @@ flowchart TB
 - 存在しない ConfigMap は作成時には検査されない: 環境変数 → `CreateContainerConfigError`、ボリューム → `FailedMount`。更新すると、環境変数は古い値のまま、マウントしたファイルは kubelet が書き直したときに変わる (58 秒後に変わった回と、65 秒たっても古い値のままだった回がある)
 - CRD のスキーマ検証: `spec.replicas in body should be less than or equal to 5`。知らないフィールドは `Warning` ヘッダー付きで捨てられ、`fieldValidation=Strict` なら拒否される。status サブリソースがあると、本体の更新に含めた status は無視される
 - 10 分より短い TokenRequest は拒否される (422 `may not specify a duration less than 10 minutes`)
+- `restartPolicy: Always` は `exit 0` で終わったコンテナも再起動する (Pod は `Running` のまま、再起動の間隔は約 10 → 20 → 40 → 80 秒と伸びた)。待っている間もコンテナの状態は `terminated` のままなので、STATUS 列はほとんど `Completed` / `Error` で、`CrashLoopBackOff` は次の再起動の少し前にしか出ない
+- PID 1 が busybox の `sleep` (SIGTERM を無視する) の Pod は、既定の猶予 30 秒で消えるまで 31 秒かかった。traefik/whoami は SIGTERM ですぐ終わり、1 秒かからずに消えた
+- 動いている Pod のイメージを変えると 200 で、kubelet が同じ Pod の中でコンテナを作り直す (`Container whoami definition changed, will be restarted`)。args・restartPolicy・nodeName の変更は 422 `pod updates may not change fields other than …`
+- 失敗する init コンテナは `Init:Error` と表示され、アプリのコンテナは `PodInitializing` で待ち続ける。複数コンテナの Pod のログを `?container=` なしで取ると 400 `a container name must be specified for pod ctr-duo, choose one of: [web client reader]`。memory の limit 32Mi で 100Mi 使うと `OOMKilled`
+- `resize` サブリソースでの CPU の変更は再起動なしで反映された。QoS クラスが変わる変更は 422 `Pod QOS Class may not change as a result of resizing`、ノードにない量の CPU は 403 `node didn't have enough allocatable resources: cpu, requested: 64000, allocatable: 18000`
+- ReplicaSet のテンプレートのイメージを変えても、動いている Pod はそのまま。後から作られた Pod だけが新しいイメージになり、1 つの ReplicaSet で 2 つの版が動いた。同じラベルの素の Pod は数秒で ReplicaSet に消された
+- Deployment を pause すると Progressing が `Unknown DeploymentPaused` になり、テンプレートを変えても resume するまで ReplicaSet はできない。`type: Recreate` だけを送ると 422 ``spec.strategy.rollingUpdate: Forbidden: may not be specified when strategy `type` is 'Recreate'``
+- StatefulSet は db-0 を作り、db-0 が Ready になってから db-1 を作る。Pod ごとに PVC (`data-db-N`) ができ、local-path が Pod の置かれたノードのディレクトリとして用意する。db-1 を消すと同じ名前・同じ PVC の db-1 が戻り (ファイルには前の行が残っていた)、スケールダウンは大きい番号から消えて PVC は残る。`volumeClaimTemplates`・`serviceName`・`podManagementPolicy` の変更は 422 `field is immutable`
+- DaemonSet のコントローラは各 Pod を nodeAffinity の `matchFields metadata.name` でノードに固定し、`node.kubernetes.io/unschedulable` などの toleration を足す。cordon したノードにも DaemonSet の Pod は置かれ、許容しない NoSchedule の taint があるノードには置かれなかった
+- Job を propagationPolicy なしで消すと 200 と `Warning: 299 - "child pods are preserved by default when jobs are deleted; …"` が返り、Pod は残る。失敗する Job (restartPolicy Never、backoffLimit 2) は Pod 3 つで終わり、conditions は `FailureTarget` / `Failed`、reason `BackoffLimitExceeded`
+- Pod 3 つのとき、PDB の `minAvailable: 50%` で許される退避は 1、`maxUnavailable: 50%` では 2。1 つの Pod に PDB が 2 つあると Eviction は 500 `This pod has more than one PodDisruptionBudget, which the eviction subresource does not support.`。ただの DELETE は PDB を見ない
+- NoExecute の taint を `tolerationSeconds: 20` で許容した Pod は taint の 20 秒後に追い出され、許容しない Pod はすぐ、tolerationSeconds なしで許容した Pod は残った。control-plane に `PreferNoSchedule` を付けると、新しいレプリカ 6 つがすべてそこを避けた。toleration `{operator: Exists}` はすべての taint を許容する
+- ノードの Lease は約 10 秒ごとに更新されるが、Node の Ready のハートビートは 5 分ごと (`nodeStatusReportFrequency 5m0s`)。API サーバーは kubelet への中継もする: `/api/v1/nodes/<node>/proxy/healthz`・`configz`・`pods`・`stats/summary`
 
 ## 開発
 

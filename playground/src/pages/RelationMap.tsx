@@ -46,8 +46,8 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
       en: 'Stored on the child in metadata.ownerReferences as the owner’s kind, name and uid. Arrows go child → owner (from where it is written to what it points at)',
     },
     writer: {
-      ja: '子を作ったコントローラ。Pod は replicaset-controller、ReplicaSet は deployment-controller、EndpointSlice は endpointslice-controller、website-* の Deployment / Service は website-controller',
-      en: 'The controller that created the child: replicaset-controller for Pods, deployment-controller for ReplicaSets, endpointslice-controller for EndpointSlices, website-controller for the website-* Deployment / Service',
+      ja: '子を作ったコントローラ。Pod は replicaset-controller、ReplicaSet は deployment-controller、EndpointSlice は endpointslice-controller、website-* の Deployment / Service は website-controller。StatefulSet / DaemonSet / Job の Pod はそれぞれ statefulset-controller / daemonset-controller / job-controller、CronJob の Job は cronjob-controller、ControllerRevision は StatefulSet / DaemonSet のコントローラ',
+      en: 'The controller that created the child: replicaset-controller for Pods, deployment-controller for ReplicaSets, endpointslice-controller for EndpointSlices, website-controller for the website-* Deployment / Service. Pods of a StatefulSet / DaemonSet / Job: statefulset-controller / daemonset-controller / job-controller; Jobs of a CronJob: cronjob-controller; ControllerRevisions: the StatefulSet / DaemonSet controller',
     },
     resolver: {
       ja: 'ガベージコレクタ (持ち主が消えたら子も消す)。持ち主のコントローラも「自分の子」を数えるときに使う',
@@ -74,12 +74,12 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
       en: 'The link itself is stored nowhere. Only spec.selector (the condition) and the Pod labels are stored; whether they match is computed every time. This graph merely computes it in the browser with the same rules (matchesSelector); the real decision belongs to each controller',
     },
     writer: {
-      ja: 'あなたが spec.selector に書く (Service はラベルの map、ReplicaSet / Deployment / PDB は matchLabels / matchExpressions)。Deployment の selector は作成後に変えられない (422 field is immutable)',
-      en: 'You write spec.selector (a plain label map for Services; matchLabels / matchExpressions for ReplicaSets, Deployments and PDBs). A Deployment’s selector cannot change after creation (422 field is immutable)',
+      ja: 'あなたが spec.selector に書く (Service はラベルの map、ReplicaSet / Deployment / StatefulSet / DaemonSet / Job / PDB は matchLabels / matchExpressions)。Deployment の selector は作成後に変えられない (422 field is immutable)。Job は selector を省くと API サーバーが補う',
+      en: 'You write spec.selector (a plain label map for Services; matchLabels / matchExpressions for ReplicaSets, Deployments, StatefulSets, DaemonSets, Jobs and PDBs). A Deployment’s selector cannot change after creation (422 field is immutable). For a Job, the API server fills it in when you leave it out',
     },
     resolver: {
-      ja: 'replicaset-controller (どの Pod を数えるか)、endpointslice-controller (どの Pod を EndpointSlice に入れるか)、disruption-controller (PDB の currentHealthy) がそれぞれ評価し続ける',
-      en: 'replicaset-controller (which Pods it counts), endpointslice-controller (which Pods go into the EndpointSlice) and disruption-controller (the PDB’s currentHealthy) each keep evaluating it',
+      ja: 'replicaset-controller (どの Pod を数えるか)、endpointslice-controller (どの Pod を EndpointSlice に入れるか)、disruption-controller (PDB の currentHealthy) がそれぞれ評価し続ける。statefulset-controller / daemonset-controller / job-controller も自分の Pod を数えるのに使う',
+      en: 'replicaset-controller (which Pods it counts), endpointslice-controller (which Pods go into the EndpointSlice) and disruption-controller (the PDB’s currentHealthy) each keep evaluating it. statefulset-controller / daemonset-controller / job-controller use it to count their Pods too',
     },
     when: {
       ja: 'ラベルかセレクタが変わるたび。だからラベルを 1 つ書き換えるだけで、つながりがすぐに組み変わる',
@@ -96,18 +96,18 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
     width: 1.6,
     offset: 0,
     title: { ja: '名前で参照', en: 'Name reference' },
-    field: 'configMapKeyRef / envFrom / volumes / serviceAccountName / targetRef',
+    field: 'configMapKeyRef / envFrom / volumes / serviceAccountName / targetRef / persistentVolumeClaim / volumeName / serviceName',
     stored: {
-      ja: 'spec に書かれたただの名前の文字列: env[].valueFrom.configMapKeyRef.name、envFrom[].configMapRef.name、volumes[].configMap.name、spec.serviceAccountName。EndpointSlice の endpoints[].targetRef も Pod を名前で指す',
-      en: 'A plain name string in the spec: env[].valueFrom.configMapKeyRef.name, envFrom[].configMapRef.name, volumes[].configMap.name, spec.serviceAccountName. An EndpointSlice’s endpoints[].targetRef also points at a Pod by name',
+      ja: 'spec に書かれたただの名前の文字列: env[].valueFrom.configMapKeyRef.name、envFrom[].configMapRef.name、volumes[].configMap.name、spec.serviceAccountName。EndpointSlice の endpoints[].targetRef も Pod を名前で指す。Pod の volumes[].persistentVolumeClaim.claimName は PVC を、PVC の spec.volumeName は PV を、StatefulSet の spec.serviceName は Service を名前で指す',
+      en: 'A plain name string in the spec: env[].valueFrom.configMapKeyRef.name, envFrom[].configMapRef.name, volumes[].configMap.name, spec.serviceAccountName. An EndpointSlice’s endpoints[].targetRef also points at a Pod by name. A Pod’s volumes[].persistentVolumeClaim.claimName names a PVC, a PVC’s spec.volumeName names a PV, a StatefulSet’s spec.serviceName names a Service',
     },
     writer: {
-      ja: 'spec を書いた人 (Pod テンプレートを書いたあなた)。targetRef は endpointslice-controller が書く',
-      en: 'Whoever wrote the spec (you, in the Pod template). targetRef is written by endpointslice-controller',
+      ja: 'spec を書いた人 (Pod テンプレートを書いたあなた)。targetRef は endpointslice-controller が書く。StatefulSet の Pod の claimName は statefulset-controller が volumeClaimTemplates から書き、PVC の volumeName は persistentvolume-controller が PV と結ぶときに書く',
+      en: 'Whoever wrote the spec (you, in the Pod template). targetRef is written by endpointslice-controller. The claimName in a StatefulSet Pod is written by statefulset-controller from volumeClaimTemplates; a PVC’s volumeName is written by persistentvolume-controller when it binds the PV',
     },
     resolver: {
-      ja: 'ConfigMap は Pod のノードの kubelet が、コンテナを起動するときに名前で探す。Pod を作る時点では誰も確かめない',
-      en: 'For ConfigMaps, the kubelet on the Pod’s node looks the name up when it starts the container. Nobody checks it when the Pod is created',
+      ja: 'ConfigMap は Pod のノードの kubelet が、コンテナを起動するときに名前で探す。Pod を作る時点では誰も確かめない。PVC は default-scheduler (WaitForFirstConsumer なのでノードを決めてから PV が作られる) と kubelet (マウント) が解決する',
+      en: 'For ConfigMaps, the kubelet on the Pod’s node looks the name up when it starts the container. Nobody checks it when the Pod is created. A PVC is resolved by default-scheduler (WaitForFirstConsumer: the PV is made only after a node is chosen) and the kubelet (mount)',
     },
     when: {
       ja: 'コンテナの起動時。env はそのとき 1 回だけ読まれ、マウントしたファイルはあとから更新される',
@@ -124,15 +124,18 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
     width: 1.3,
     offset: 0,
     title: { ja: '配置 (spec.nodeName)', en: 'Placement (spec.nodeName)' },
-    field: 'spec.nodeName',
-    stored: { ja: 'Pod の spec.nodeName にノード名として保存される', en: 'Stored as a node name in the Pod’s spec.nodeName' },
+    field: 'spec.nodeName / PV spec.nodeAffinity',
+    stored: {
+      ja: 'Pod の spec.nodeName にノード名として保存される。PersistentVolume は spec.nodeAffinity (required) にノード名を持つ',
+      en: 'Stored as a node name in the Pod’s spec.nodeName. A PersistentVolume carries a node name in spec.nodeAffinity (required)',
+    },
     writer: {
-      ja: 'default-scheduler が 1 回だけ書く (binding)。Event Scheduled "Successfully assigned demo/web-c9c959f86-ch9sq to worker-1"',
-      en: 'default-scheduler writes it exactly once (the binding). Event Scheduled "Successfully assigned demo/web-c9c959f86-ch9sq to worker-1"',
+      ja: 'default-scheduler が 1 回だけ書く (binding)。Event Scheduled "Successfully assigned demo/web-c9c959f86-ch9sq to worker-1"。PV の nodeAffinity は local-path-provisioner が、最初の Pod がスケジュールされたノードで PV を作るときに書く',
+      en: 'default-scheduler writes it exactly once (the binding). Event Scheduled "Successfully assigned demo/web-c9c959f86-ch9sq to worker-1". A PV’s nodeAffinity is written by local-path-provisioner when it creates the PV on the node the first Pod was scheduled to',
     },
     resolver: {
-      ja: 'そのノードの kubelet が自分宛ての Pod を見つけてコンテナを動かし、status を報告する',
-      en: 'That node’s kubelet picks up the Pods addressed to it, runs the containers and reports their status',
+      ja: 'そのノードの kubelet が自分宛ての Pod を見つけてコンテナを動かし、status を報告する。PV の nodeAffinity は default-scheduler が読み、その PVC を使う後の Pod をそのノードに固定する',
+      en: 'That node’s kubelet picks up the Pods addressed to it, runs the containers and reports their status. A PV’s nodeAffinity is read by default-scheduler and pins later Pods using that PVC to that node',
     },
     when: {
       ja: '一度きり。Pod は別のノードへ移らない。追い出されたら、別の名前の新しい Pod が作られてもう一度スケジュールされる',
@@ -149,14 +152,21 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
 // グラフ (箱と線) をライブの状態から作る
 // ---------------------------------------------------------------------------
 
-type GNode = { key: string; kind: string; name: string; obj?: K8sObject; missing?: boolean; faint?: boolean };
+/** group: 列の振り分けに使う (省略時は kind)。CronJob の Job と volumeClaimTemplates の PVC は「コントローラが作る」列へ */
+type GNode = { key: string; kind: string; name: string; obj?: K8sObject; missing?: boolean; faint?: boolean; group?: string; template?: { sts: string; pod: string } };
 type GEdge = { id: string; type: EdgeType; from: string; to: string; via: string };
 type Graph = { nodes: GNode[]; edges: GEdge[]; byKey: Map<string, GNode>; hiddenRootCa: boolean };
 
 type EnvVar = { valueFrom?: { configMapKeyRef?: { name?: string } } };
 type EnvFrom = { configMapRef?: { name?: string } };
 type ContainerRefs = { name: string; env?: EnvVar[]; envFrom?: EnvFrom[] };
-type VolumeRef = { name: string; configMap?: { name?: string } };
+type VolumeRef = { name: string; configMap?: { name?: string }; persistentVolumeClaim?: { claimName?: string } };
+type NodeSelectorTerm = { matchExpressions?: Array<{ key: string; operator: string; values?: string[] }>; matchFields?: Array<{ key: string; operator: string; values?: string[] }> };
+type PvNodeAffinity = { required?: { nodeSelectorTerms?: NodeSelectorTerm[] } };
+type ClaimTemplate = { metadata?: { name?: string } };
+
+const JOB_FROM_CRON = 'Job@CronJob';
+const PVC_FROM_TEMPLATE = 'PersistentVolumeClaim@StatefulSet';
 
 const keyOf = (kind: string, name: string) => `${kind}/${name}`;
 
@@ -178,19 +188,76 @@ function configMapRefs(pod: K8sObject): Array<{ name: string; via: string }> {
   return [...out].map(([name, vias]) => ({ name, via: vias.join(', ') }));
 }
 
-const SELECTOR_KINDS = ['Service', 'ReplicaSet', 'Deployment', 'PodDisruptionBudget'];
+/** Pod が名前で指している PVC (volumes[].persistentVolumeClaim.claimName) */
+function pvcRefs(pod: K8sObject): Array<{ name: string; via: string }> {
+  return ((pod.spec?.volumes as VolumeRef[] | undefined) ?? []).flatMap((v) =>
+    v.persistentVolumeClaim?.claimName ? [{ name: v.persistentVolumeClaim.claimName, via: `volumes[${v.name}].persistentVolumeClaim.claimName` }] : [],
+  );
+}
+
+/** PV の spec.nodeAffinity (required) が指すノード名 (kubernetes.io/hostname / metadata.name の In) */
+function pvNodes(pv: K8sObject): string[] {
+  const terms = (pv.spec?.nodeAffinity as PvNodeAffinity | undefined)?.required?.nodeSelectorTerms ?? [];
+  const out = new Set<string>();
+  for (const term of terms) {
+    for (const e of term.matchExpressions ?? []) if (e.key === 'kubernetes.io/hostname' && e.operator === 'In') for (const v of e.values ?? []) out.add(v);
+    for (const f of term.matchFields ?? []) if (f.key === 'metadata.name' && f.operator === 'In') for (const v of f.values ?? []) out.add(v);
+  }
+  return [...out];
+}
+
+/** statefulset-controller が volumeClaimTemplates から作る PVC の名前は <テンプレート名>-<StatefulSet 名>-<序数> */
+function claimTemplateOf(name: string, statefulSets: K8sObject[]): { sts: string; pod: string } | undefined {
+  for (const sts of statefulSets) {
+    for (const tpl of (sts.spec?.volumeClaimTemplates as ClaimTemplate[] | undefined) ?? []) {
+      const prefix = `${tpl.metadata?.name ?? ''}-${sts.metadata.name}-`;
+      const ordinal = name.startsWith(prefix) ? name.slice(prefix.length) : '';
+      if (/^\d+$/.test(ordinal)) return { sts: sts.metadata.name, pod: `${sts.metadata.name}-${ordinal}` };
+    }
+  }
+  return undefined;
+}
+
+const byOwnerThenName = (a: K8sObject, b: K8sObject) => (ownerOf(a)?.name ?? '~').localeCompare(ownerOf(b)?.name ?? '~') || a.metadata.name.localeCompare(b.metadata.name);
+
+const SELECTOR_KINDS = ['Service', 'ReplicaSet', 'Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'PodDisruptionBudget'];
 
 function buildGraph(cluster: ClusterState): Graph {
   const nodes: GNode[] = [];
   const add = (kind: string, obj: K8sObject, faint = false) => nodes.push({ key: keyOf(kind, obj.metadata.name), kind, name: obj.metadata.name, obj, faint });
 
-  const pods = listOf(cluster, 'Pod').sort((a, b) => (ownerOf(a)?.name ?? '~').localeCompare(ownerOf(b)?.name ?? '~') || a.metadata.name.localeCompare(b.metadata.name));
-  const rss = listOf(cluster, 'ReplicaSet').sort((a, b) => (ownerOf(a)?.name ?? '~').localeCompare(ownerOf(b)?.name ?? '~') || a.metadata.name.localeCompare(b.metadata.name));
-  for (const kind of ['Website', 'Deployment', 'Service', 'PodDisruptionBudget']) for (const o of listOf(cluster, kind)) add(kind, o);
+  const pods = listOf(cluster, 'Pod').sort(byOwnerThenName);
+  const rss = listOf(cluster, 'ReplicaSet').sort(byOwnerThenName);
+  const statefulSets = listOf(cluster, 'StatefulSet');
+  for (const kind of ['Website', 'Deployment', 'StatefulSet', 'DaemonSet', 'CronJob', 'Service', 'PodDisruptionBudget']) for (const o of listOf(cluster, kind)) add(kind, o);
+  for (const o of listOf(cluster, 'Job').sort(byOwnerThenName)) {
+    add('Job', o);
+    if (ownerOf(o)?.kind === 'CronJob') nodes[nodes.length - 1].group = JOB_FROM_CRON;
+  }
   for (const o of rss) add('ReplicaSet', o);
+  for (const o of listOf(cluster, 'ControllerRevision').sort(byOwnerThenName)) add('ControllerRevision', o);
   for (const o of listOf(cluster, 'EndpointSlice')) add('EndpointSlice', o);
   for (const o of pods) add('Pod', o);
   for (const o of listOf(cluster, 'Node')) add('Node', o);
+
+  // PVC: あるもの全部 + Pod が参照しているのに無いもの。volumeClaimTemplates から作られた名前なら「コントローラが作る」列
+  const pvcs = listOf(cluster, 'PersistentVolumeClaim').sort((a, b) => a.metadata.name.localeCompare(b.metadata.name));
+  const referencedPvcs = new Set(pods.flatMap((p) => pvcRefs(p).map((r) => r.name)));
+  const markTemplate = (n: GNode) => {
+    n.template = claimTemplateOf(n.name, statefulSets);
+    if (n.template) n.group = PVC_FROM_TEMPLATE;
+  };
+  for (const o of pvcs) {
+    add('PersistentVolumeClaim', o);
+    markTemplate(nodes[nodes.length - 1]);
+  }
+  for (const name of referencedPvcs) {
+    if (pvcs.some((c) => c.metadata.name === name)) continue;
+    const n: GNode = { key: keyOf('PersistentVolumeClaim', name), kind: 'PersistentVolumeClaim', name, missing: true };
+    markTemplate(n);
+    nodes.push(n);
+  }
+  for (const o of listOf(cluster, 'PersistentVolume').sort((a, b) => (a.spec?.claimRef?.name ?? '').localeCompare(b.spec?.claimRef?.name ?? ''))) add('PersistentVolume', o);
 
   // ConfigMap: 参照されているもの + kube-root-ca.crt 以外のもの。参照されているのに無いものは「無い」箱として出す
   const cmRefs = new Map(pods.map((p) => [p.metadata.name, configMapRefs(p)]));
@@ -232,14 +299,27 @@ function buildGraph(cluster: ClusterState): Graph {
     const pk = keyOf('Pod', p.metadata.name);
     for (const r of cmRefs.get(p.metadata.name) ?? []) link('nameRef', pk, keyOf('ConfigMap', r.name), r.via);
     if (p.spec?.serviceAccountName) link('nameRef', pk, keyOf('ServiceAccount', p.spec.serviceAccountName), 'spec.serviceAccountName');
+    for (const r of pvcRefs(p)) link('nameRef', pk, keyOf('PersistentVolumeClaim', r.name), r.via);
   }
   for (const n of nodes) {
     if (n.kind !== 'EndpointSlice') continue;
     for (const ep of n.obj?.endpoints ?? []) if (ep.targetRef?.kind === 'Pod' && ep.targetRef.name) link('nameRef', n.key, keyOf('Pod', ep.targetRef.name), `endpoints[].targetRef (ready: ${ep.conditions?.ready ? 'true' : 'false'})`);
   }
+  for (const n of nodes) {
+    if (n.kind === 'PersistentVolumeClaim' && n.obj?.spec?.volumeName) {
+      const pv = byKey.get(keyOf('PersistentVolume', n.obj.spec.volumeName))?.obj;
+      const back = pv?.spec?.claimRef?.name === n.name ? ' (PV spec.claimRef → this PVC)' : '';
+      link('nameRef', n.key, keyOf('PersistentVolume', n.obj.spec.volumeName), `spec.volumeName${back}`);
+    }
+    if (n.kind === 'StatefulSet' && n.obj?.spec?.serviceName) link('nameRef', n.key, keyOf('Service', n.obj.spec.serviceName), 'spec.serviceName');
+  }
 
   // 4. 配置
   for (const p of pods) if (p.spec?.nodeName) link('placement', keyOf('Pod', p.metadata.name), keyOf('Node', p.spec.nodeName), 'spec.nodeName');
+  for (const n of nodes) {
+    if (n.kind !== 'PersistentVolume' || !n.obj) continue;
+    for (const node of pvNodes(n.obj)) link('placement', n.key, keyOf('Node', node), 'spec.nodeAffinity.required (kubernetes.io/hostname In)');
+  }
 
   return { nodes, edges: [...edges.values()], byKey, hiddenRootCa };
 }
@@ -250,10 +330,10 @@ function buildGraph(cluster: ClusterState): Graph {
 
 const COLS: Array<{ kinds: string[]; title: Text }> = [
   { kinds: ['Website'], title: { ja: '独自リソース', en: 'Custom' } },
-  { kinds: ['Deployment', 'Service', 'PodDisruptionBudget'], title: { ja: 'あなたの宣言', en: 'Your declarations' } },
-  { kinds: ['ReplicaSet', 'EndpointSlice'], title: { ja: 'コントローラが作る', en: 'Made by controllers' } },
+  { kinds: ['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob', 'Service', 'PodDisruptionBudget'], title: { ja: 'あなたの宣言', en: 'Your declarations' } },
+  { kinds: ['ReplicaSet', JOB_FROM_CRON, 'ControllerRevision', PVC_FROM_TEMPLATE, 'EndpointSlice'], title: { ja: 'コントローラが作る', en: 'Made by controllers' } },
   { kinds: ['Pod'], title: { ja: 'Pod', en: 'Pods' } },
-  { kinds: ['Node', 'ConfigMap', 'ServiceAccount'], title: { ja: 'Pod が指す先', en: 'What Pods point to' } },
+  { kinds: ['Node', 'PersistentVolume', 'PersistentVolumeClaim', 'ConfigMap', 'ServiceAccount'], title: { ja: 'Pod が指す先', en: 'What Pods point to' } },
 ];
 
 const BOX_W = 136;
@@ -273,7 +353,7 @@ function layout(nodes: GNode[]): Layout {
   let x = 8;
   let maxY = TOP + BOX_H;
   for (const col of COLS) {
-    const inCol = col.kinds.flatMap((k) => nodes.filter((n) => n.kind === k));
+    const inCol = col.kinds.flatMap((k) => nodes.filter((n) => (n.group ?? n.kind) === k));
     const isPod = col.kinds.includes('Pod');
     if (!inCol.length && !isPod) continue;
     const sub = isPod ? Math.max(1, Math.ceil(inCol.length / PODS_PER_COLUMN)) : 1;
@@ -311,7 +391,43 @@ const KIND_STYLE: Record<string, { fill: string; stroke: string; text: string; s
   ConfigMap: { fill: '#f7fee7', stroke: '#84cc16', text: '#3f6212', short: 'ConfigMap' },
   ServiceAccount: { fill: '#f8fafc', stroke: '#cbd5e1', text: '#475569', short: 'ServiceAccount' },
   Node: { fill: '#eef2ff', stroke: '#818cf8', text: '#3730a3', short: 'Node' },
+  StatefulSet: { fill: '#fefce8', stroke: '#eab308', text: '#854d0e', short: 'StatefulSet' },
+  DaemonSet: { fill: '#fefce8', stroke: '#ca8a04', text: '#854d0e', short: 'DaemonSet' },
+  Job: { fill: '#f0f9ff', stroke: '#38bdf8', text: '#075985', short: 'Job' },
+  CronJob: { fill: '#f0f9ff', stroke: '#0284c7', text: '#075985', short: 'CronJob' },
+  ControllerRevision: { fill: '#fafaf9', stroke: '#a8a29e', text: '#57534e', short: 'ControllerRevision' },
+  PersistentVolumeClaim: { fill: '#faf5ff', stroke: '#c084fc', text: '#6b21a8', short: 'PVC' },
+  PersistentVolume: { fill: '#faf5ff', stroke: '#9333ea', text: '#6b21a8', short: 'PV' },
 };
+
+/** 「誰が何を作るか」: 種類ごとに、それを読んで動くコンポーネント */
+const MAKERS: Array<{ kind: string; controller: string; makes: Text }> = [
+  { kind: 'Deployment', controller: 'deployment-controller', makes: { ja: 'ReplicaSet を作る', en: 'makes ReplicaSets' } },
+  { kind: 'ReplicaSet', controller: 'replicaset-controller', makes: { ja: 'Pod を作る', en: 'makes Pods' } },
+  {
+    kind: 'StatefulSet',
+    controller: 'statefulset-controller',
+    makes: {
+      ja: 'Pod (db-0, db-1 … と番号付きの名前、前の Pod が Ready になってから次)、volumeClaimTemplates から PVC (Pod より先、ownerReferences なし)、ControllerRevision を作る',
+      en: 'makes Pods (numbered names db-0, db-1 …, the next one after the previous is Ready), PVCs from volumeClaimTemplates (before the Pod, no ownerReferences) and ControllerRevisions',
+    },
+  },
+  { kind: 'DaemonSet', controller: 'daemonset-controller', makes: { ja: '合うノードごとに Pod を 1 つと、ControllerRevision を作る', en: 'makes one Pod per eligible node, and ControllerRevisions' } },
+  { kind: 'CronJob', controller: 'cronjob-controller', makes: { ja: '時刻ごとに Job を作る (名前は <CronJob>-<予定時刻 (分)>)', en: 'makes a Job per tick (named <CronJob>-<scheduled minute>)' } },
+  { kind: 'Job', controller: 'job-controller', makes: { ja: 'Pod を作り、終わった数を数える', en: 'makes Pods and counts the finished ones' } },
+  { kind: 'Service', controller: 'endpointslice-controller', makes: { ja: 'EndpointSlice を作る', en: 'makes EndpointSlices' } },
+  {
+    kind: 'PersistentVolumeClaim',
+    controller: 'persistentvolume-controller',
+    makes: { ja: 'PVC と PV を結ぶ (spec.volumeName)。WaitForFirstConsumer なので Pod が来るまで待つ', en: 'binds PVC and PV (spec.volumeName); with WaitForFirstConsumer it waits for a Pod' },
+  },
+  {
+    kind: 'PersistentVolume',
+    controller: 'local-path-provisioner',
+    makes: { ja: 'scheduler がノードを決めたあとに PV を作り、spec.nodeAffinity にそのノードを書く', en: 'creates the PV after the scheduler picked a node, writing that node into spec.nodeAffinity' },
+  },
+  { kind: 'Pod', controller: 'default-scheduler / kubelet', makes: { ja: 'scheduler が spec.nodeName を書き、そのノードの kubelet が動かす', en: 'the scheduler writes spec.nodeName, that node’s kubelet runs it' } },
+];
 
 const BADGE_HEX: Record<BadgeColor, string> = { slate: '#94a3b8', indigo: '#6366f1', green: '#10b981', amber: '#f59e0b', red: '#e11d48', sky: '#0ea5e9', violet: '#8b5cf6' };
 
@@ -375,7 +491,8 @@ export function RelationMap() {
   const anySel = !!selNode || !!selEdge;
 
   // 統計と多対多
-  const kindCounts = COLS.flatMap((c) => c.kinds).map((k) => ({ kind: k, n: graph.nodes.filter((n) => n.kind === k && !n.missing).length }));
+  const kindCounts = [...new Set(COLS.flatMap((c) => c.kinds).map((k) => k.split('@')[0]))].map((k) => ({ kind: k, n: graph.nodes.filter((n) => n.kind === k && !n.missing).length }));
+  const makers = MAKERS.map((m) => ({ ...m, n: kindCounts.find((k) => k.kind === m.kind)?.n ?? 0 })).filter((m) => m.n > 0);
   const edgeCounts = EDGE_ORDER.map((ty) => ({ ty, n: graph.edges.filter((e) => e.type === ty).length }));
   const selectorEdges = graph.edges.filter((e) => e.type === 'selector');
   const podSelectors = new Map<string, string[]>();
@@ -391,6 +508,18 @@ export function RelationMap() {
       return { h, owners: [...owners] };
     })
     .filter((x) => x.owners.length > 1);
+  // ストレージを通る鎖: Pod → PVC → PV → Node (名前の参照 2 本と配置 1 本)
+  const storageChains = graph.nodes
+    .filter((n) => n.kind === 'Pod')
+    .flatMap((pod) =>
+      graph.edges
+        .filter((e) => e.type === 'nameRef' && e.from === pod.key && graph.byKey.get(e.to)?.kind === 'PersistentVolumeClaim')
+        .map((e) => {
+          const pv = graph.edges.find((x) => x.type === 'nameRef' && x.from === e.to)?.to;
+          const pvNode = pv ? graph.edges.find((x) => x.type === 'placement' && x.from === pv)?.to : undefined;
+          return { pod, pvc: e.to, pv, pvNode: pvNode ? graph.byKey.get(pvNode)?.name : undefined, podNode: pod.obj?.spec?.nodeName };
+        }),
+    );
 
   const missingSample = SAMPLE.filter((s) => !graph.byKey.has(keyOf(s.kind, s.name)));
   const presentSample = SAMPLE.filter((s) => graph.byKey.has(keyOf(s.kind, s.name)));
@@ -663,10 +792,28 @@ export function RelationMap() {
               'However many kinds of object there are, there are only these four kinds of line, and each maps to one field and the component that acts on it.',
             )}
           </p>
+          {makers.length > 0 && (
+            <>
+              <h4 className="mt-3 mb-1 text-xs font-semibold text-slate-700">{t('誰が読んで、何を作るか', 'Who reads it and what it makes')}</h4>
+              <table className="w-full text-xs">
+                <tbody>
+                  {makers.map((m) => (
+                    <tr key={m.kind} className="border-b border-slate-100 align-top">
+                      <td className="py-1 pr-2 whitespace-nowrap">
+                        {KIND_STYLE[m.kind]?.short ?? m.kind} × {m.n}
+                      </td>
+                      <td className="py-1 pr-2 font-mono whitespace-nowrap text-slate-600">{m.controller}</td>
+                      <td className="py-1 text-slate-600">{tr(m.makes)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
         </Card>
         <Card>
           <h3 className="mb-2 text-sm font-semibold">{t('多対多になっているところ', 'Where it is many-to-many')}</h3>
-          {multiPods.length === 0 && spanning.length === 0 ? (
+          {multiPods.length === 0 && spanning.length === 0 && storageChains.length === 0 ? (
             <p className="text-xs text-slate-500">{t('(いまは無い。サンプル一式を作ると現れる)', '(none right now; create the sample set to see some)')}</p>
           ) : (
             <div className="space-y-3 text-xs">
@@ -700,6 +847,50 @@ export function RelationMap() {
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+              {storageChains.length > 0 && (
+                <div>
+                  <div className="font-semibold text-slate-700">
+                    {t('ストレージを通る鎖: Pod → PVC → PV → Node (名前の参照 2 本 + 配置 1 本)', 'Chains through storage: Pod → PVC → PV → Node (two name references + one placement)')}
+                  </div>
+                  <ul className="mt-1 space-y-1">
+                    {storageChains.map((c) => (
+                      <li key={c.pod.key + c.pvc}>
+                        <button type="button" className="font-mono text-indigo-700 hover:underline" onClick={() => pick(c.pod.key)}>
+                          {shortName(c.pod.name, 24)}
+                        </button>{' '}
+                        →{' '}
+                        <button type="button" className="font-mono text-indigo-700 hover:underline" onClick={() => pick(c.pvc)}>
+                          PVC {graph.byKey.get(c.pvc)?.name}
+                        </button>{' '}
+                        →{' '}
+                        {c.pv ? (
+                          <>
+                            <button type="button" className="font-mono text-indigo-700 hover:underline" onClick={() => pick(c.pv ?? '')}>
+                              PV {shortName(graph.byKey.get(c.pv)?.name ?? c.pv, 18)}
+                            </button>{' '}
+                            → <span className="font-mono">{c.pvNode ?? '?'}</span>
+                          </>
+                        ) : (
+                          <span className="text-slate-500">{t('PV はまだ無い (WaitForFirstConsumer: Pod のノードが決まってから作られる)', 'no PV yet (WaitForFirstConsumer: made once the Pod’s node is chosen)')}</span>
+                        )}
+                        <span className="ml-1 text-slate-500">
+                          {c.podNode
+                            ? c.pvNode && c.pvNode !== c.podNode
+                              ? `⚠️ ${t(`Pod は ${c.podNode}`, `Pod is on ${c.podNode}`)}`
+                              : `· ${t(`Pod も ${c.podNode}`, `Pod on ${c.podNode} too`)}`
+                            : `· ${t('Pod はノード未定', 'Pod not scheduled yet')}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-slate-500">
+                    {t(
+                      'local-path の PV はノード上のディレクトリ。PV の spec.nodeAffinity がそのノードを指すので、Pod を消して作り直しても (StatefulSet の db-0 など)、default-scheduler は同じノードにしか置けない。',
+                      'A local-path PV is a directory on a node. Its spec.nodeAffinity names that node, so when the Pod is deleted and recreated (a StatefulSet’s db-0, say), default-scheduler can only place it on the same node.',
+                    )}
+                  </p>
                 </div>
               )}
               <p className="text-slate-500">
@@ -817,6 +1008,15 @@ export function RelationMap() {
           <li>
             <code>kubectl -n demo describe pdb web</code> — {t('disruption-controller が数えた結果 (currentHealthy / disruptionsAllowed)', 'what disruption-controller counted (currentHealthy / disruptionsAllowed)')}
           </li>
+          <li>
+            <code>kubectl -n demo get pvc -o custom-columns=NAME:.metadata.name,VOLUME:.spec.volumeName,NODE:.metadata.annotations.volume\.kubernetes\.io/selected-node</code> — {t('PVC → PV の名前の参照と、scheduler が選んだノード', 'the PVC → PV name reference and the node the scheduler chose')}
+          </li>
+          <li>
+            <code>kubectl get pv -o custom-columns=NAME:.metadata.name,CLAIM:.spec.claimRef.name,NODE:.spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values[0]</code> — {t('PV → Node の配置の線 (nodeAffinity)', 'the PV → Node placement line (nodeAffinity)')}
+          </li>
+          <li>
+            <code>kubectl -n demo get controllerrevisions,jobs -o custom-columns=KIND:.kind,NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind</code> — {t('StatefulSet / DaemonSet / CronJob が作ったもの', 'what StatefulSets / DaemonSets / CronJobs made')}
+          </li>
         </ul>
       </Callout>
 
@@ -833,6 +1033,10 @@ export function RelationMap() {
           </li>
           <li>
             <Link to="/labels/selectors">{t('ラベルとセレクタ', 'Labels and selectors')}</Link> — {t('セレクタの書き方と、API サーバーのエラー', 'selector syntax and the API server’s errors')}
+          </li>
+          <li>
+            <Link to="/workloads/statefulsets">StatefulSets</Link> / <Link to="/workloads/daemonsets">DaemonSets</Link> / <Link to="/workloads/jobs">{t('Job と CronJob', 'Jobs and CronJobs')}</Link> —{' '}
+            {t('この図の新しい箱 (PVC、PV、ControllerRevision、CronJob の Job) を作って見る', 'create the new boxes in this graph (PVC, PV, ControllerRevision, Jobs of a CronJob)')}
           </li>
         </ul>
       </Callout>
@@ -885,7 +1089,23 @@ function edgeWho(e: GEdge, from: GNode, to: GNode): { writer: string; resolver: 
               ? t('endpointslice-controller が Service のために作ったときに書いた', 'Written by endpointslice-controller when it created the slice for the Service')
               : to.kind === 'Website'
                 ? t('website-controller が Server-Side Apply で作ったときに書いた', 'Written by website-controller when it created this with Server-Side Apply')
-                : t('この子を作ったコントローラが書いた', 'Written by the controller that created this child');
+                : from.kind === 'Pod' && to.kind === 'StatefulSet'
+                  ? t(
+                      `statefulset-controller が Pod を作ったときに書いた (Event SuccessfulCreate "Create Pod ${from.name} in StatefulSet ${to.name} successful")`,
+                      `Written by statefulset-controller when it created the Pod (Event SuccessfulCreate "Create Pod ${from.name} in StatefulSet ${to.name} successful")`,
+                    )
+                  : from.kind === 'Pod' && to.kind === 'DaemonSet'
+                    ? t(`daemonset-controller がこのノード用に Pod を作ったときに書いた (Event SuccessfulCreate "Created pod: ${from.name}")`, `Written by daemonset-controller when it created the Pod for this node (Event SuccessfulCreate "Created pod: ${from.name}")`)
+                    : from.kind === 'Pod' && to.kind === 'Job'
+                      ? t('job-controller が Pod を作ったときに書いた (Event SuccessfulCreate)', 'Written by job-controller when it created the Pod (Event SuccessfulCreate)')
+                      : from.kind === 'Job' && to.kind === 'CronJob'
+                        ? t(`cronjob-controller が予定時刻に Job を作ったときに書いた (Event SuccessfulCreate "Created job ${from.name}")`, `Written by cronjob-controller when it created the Job at the scheduled time (Event SuccessfulCreate "Created job ${from.name}")`)
+                        : from.kind === 'ControllerRevision'
+                          ? t(
+                              `${to.kind === 'StatefulSet' ? 'statefulset-controller' : 'daemonset-controller'} が Pod テンプレートの版をここに保存したときに書いた。この版の Pod はラベル controller-revision-hash にこの名前を持つ`,
+                              `Written by ${to.kind === 'StatefulSet' ? 'statefulset-controller' : 'daemonset-controller'} when it saved a version of the Pod template here. Pods of this version carry this name in the label controller-revision-hash`,
+                            )
+                          : t('この子を作ったコントローラが書いた', 'Written by the controller that created this child');
       return {
         writer,
         resolver: t(
@@ -906,7 +1126,13 @@ function edgeWho(e: GEdge, from: GNode, to: GNode): { writer: string; resolver: 
             ? t('replicaset-controller: replicas に数える。ラベルが合わなくなると ownerReferences を外して代わりを作る (実測で 3 秒以内)', 'replicaset-controller: counts it toward replicas. When the labels stop matching it removes the ownerReferences and creates a replacement (within 3 s measured)')
             : from.kind === 'Deployment'
               ? t('deployment-controller: この selector に pod-template-hash を足したものを各 ReplicaSet に書く。どの Pod が誰のものかは実線 (ownerReferences) が決める', 'deployment-controller: writes this selector plus pod-template-hash into each ReplicaSet. Which Pod belongs to whom is decided by the solid lines (ownerReferences)')
-              : t('disruption-controller: currentHealthy に数える。Eviction API は minAvailable を下回る退避を 429 で断る', 'disruption-controller: counts it in currentHealthy. The Eviction API refuses evictions below minAvailable with 429');
+              : from.kind === 'StatefulSet'
+                ? t('statefulset-controller: 番号付きの自分の Pod として数える (status.replicas / readyReplicas)', 'statefulset-controller: counts it as one of its numbered Pods (status.replicas / readyReplicas)')
+                : from.kind === 'DaemonSet'
+                  ? t('daemonset-controller: ノードごとの Pod として数える (desiredNumberScheduled / numberReady)', 'daemonset-controller: counts it as the Pod of its node (desiredNumberScheduled / numberReady)')
+                  : from.kind === 'Job'
+                    ? t('job-controller: active / succeeded / failed を数える。selector を省くと API サーバーが補ったものがここに入る', 'job-controller: counts active / succeeded / failed. If you left the selector out, this is the one the API server filled in')
+                    : t('disruption-controller: currentHealthy に数える。Eviction API は minAvailable を下回る退避を 429 で断る', 'disruption-controller: counts it in currentHealthy. The Eviction API refuses evictions below minAvailable with 429');
       return { writer, resolver };
     }
     case 'nameRef': {
@@ -915,6 +1141,44 @@ function edgeWho(e: GEdge, from: GNode, to: GNode): { writer: string; resolver: 
           writer: t('endpointslice-controller が endpoints[].targetRef に Pod の名前を書いた', 'endpointslice-controller wrote the Pod’s name into endpoints[].targetRef'),
           resolver: t('各ノードの kube-proxy が EndpointSlice のアドレスを転送ルールにする', 'kube-proxy on every node turns the EndpointSlice addresses into forwarding rules'),
         };
+      if (from.kind === 'StatefulSet')
+        return {
+          writer: t(`あなたが StatefulSet ${from.name} の spec.serviceName に書いた名前`, `The name you wrote in StatefulSet ${from.name}’s spec.serviceName`),
+          resolver: t(
+            `statefulset-controller が各 Pod に spec.hostname = Pod 名、spec.subdomain = ${to.name} として写す。headless Service ${to.name} と組んで Pod ごとの DNS 名に使われる`,
+            `statefulset-controller copies it into every Pod as spec.subdomain = ${to.name} (with spec.hostname = the Pod name). Together with the headless Service ${to.name} it gives each Pod its own DNS name`,
+          ),
+        };
+      if (from.kind === 'PersistentVolumeClaim') {
+        const path = (to.obj?.spec?.local as { path?: string } | undefined)?.path;
+        return {
+          writer: t(
+            'persistentvolume-controller が PV と結んだときに書いた (PVC の注釈 pv.kubernetes.io/bound-by-controller: yes)。PV は local-path-provisioner が spec.claimRef をこの PVC にして作った',
+            'Written by persistentvolume-controller when it bound the PV (PVC annotation pv.kubernetes.io/bound-by-controller: yes). The PV was created by local-path-provisioner with spec.claimRef pointing at this PVC',
+          ),
+          resolver: t(
+            `Pod のノードの kubelet が PV をマウントする${path ? ` (ノード上のディレクトリ ${path})` : ''}`,
+            `The kubelet on the Pod’s node mounts the PV${path ? ` (a directory on the node: ${path})` : ''}`,
+          ),
+        };
+      }
+      if (to.kind === 'PersistentVolumeClaim') {
+        const owner = from.obj ? ownerOf(from.obj) : undefined;
+        const pvcNode = to.obj?.metadata.annotations?.['volume.kubernetes.io/selected-node'];
+        return {
+          writer:
+            owner?.kind === 'StatefulSet'
+              ? t(
+                  `statefulset-controller が volumeClaimTemplates から書いた (<テンプレート名>-<Pod 名>)。PVC は Pod より先に作られる (Event "Create Claim … Pod ${from.name} in StatefulSet ${owner.name} success")`,
+                  `Written by statefulset-controller from volumeClaimTemplates (<template>-<pod name>). The PVC is created before the Pod (Event "Create Claim … Pod ${from.name} in StatefulSet ${owner.name} success")`,
+                )
+              : t('Pod の spec を書いた人 (テンプレートなら、あなた)', 'Whoever wrote the Pod spec (you, if it came from a template)'),
+          resolver: t(
+            `default-scheduler: WaitForFirstConsumer なので、この Pod のノードを決めてから PVC に volume.kubernetes.io/selected-node を書き${pvcNode ? ` (いまは ${pvcNode})` : ''}、それから PV が作られる。その後 kubelet がマウントする`,
+            `default-scheduler: with WaitForFirstConsumer it first picks this Pod’s node and writes volume.kubernetes.io/selected-node on the PVC${pvcNode ? ` (now ${pvcNode})` : ''}; only then is the PV created. The kubelet mounts it afterwards`,
+          ),
+        };
+      }
       const node = from.obj?.spec?.nodeName;
       if (to.kind === 'ServiceAccount')
         return {
@@ -930,6 +1194,17 @@ function edgeWho(e: GEdge, from: GNode, to: GNode): { writer: string; resolver: 
       };
     }
     case 'placement':
+      if (from.kind === 'PersistentVolume')
+        return {
+          writer: t(
+            `local-path-provisioner が、最初の Pod がスケジュールされたノード (${to.name}) に PV を作ったときに spec.nodeAffinity に書いた`,
+            `Written into spec.nodeAffinity by local-path-provisioner when it created the PV on the node the first Pod was scheduled to (${to.name})`,
+          ),
+          resolver: t(
+            `default-scheduler: この PV に結ばれた PVC を使う後の Pod は ${to.name} にしか置けない (データがそのノードのディレクトリにあるから)`,
+            `default-scheduler: later Pods using the PVC bound to this PV can only be placed on ${to.name} (the data is a directory on that node)`,
+          ),
+        };
       return {
         writer: t('default-scheduler が 1 回だけ書いた (binding、Event Scheduled)', 'default-scheduler wrote it exactly once (binding, Event Scheduled)'),
         resolver: t(`${to.name} の kubelet がコンテナを動かし、status を報告する`, `The kubelet on ${to.name} runs the containers and reports status`),
@@ -967,6 +1242,21 @@ function NodeDetail({ node, graph, visible, onPick, onPickEdge }: { node: GNode;
   const mine = visible.filter((e) => e.from === node.key || e.to === node.key);
   const labels = Object.entries(node.obj?.metadata.labels ?? {});
   const selector = node.obj?.spec?.selector && SELECTOR_KINDS.includes(node.kind) ? selectorText(node.obj.spec.selector) : '';
+  const st = node.obj?.status;
+  const num = (k: string) => Number(st?.[k] ?? 0);
+  const statusLine = !st
+    ? ''
+    : node.kind === 'StatefulSet'
+      ? `replicas ${num('replicas')} · ready ${num('readyReplicas')} · current ${num('currentReplicas')} · updated ${num('updatedReplicas')}`
+      : node.kind === 'DaemonSet'
+        ? `desired ${num('desiredNumberScheduled')} · current ${num('currentNumberScheduled')} · ready ${num('numberReady')} · updated ${num('updatedNumberScheduled')}`
+        : node.kind === 'Job'
+          ? `active ${num('active')} · succeeded ${num('succeeded')} · failed ${num('failed')}`
+          : node.kind === 'PersistentVolumeClaim' || node.kind === 'PersistentVolume'
+            ? `phase ${st.phase ?? '—'}`
+            : '';
+  const selectedNode = node.kind === 'PersistentVolumeClaim' ? node.obj?.metadata.annotations?.['volume.kubernetes.io/selected-node'] : undefined;
+  const pvPath = node.kind === 'PersistentVolume' ? (node.obj?.spec?.local as { path?: string } | undefined)?.path : undefined;
   return (
     <Card className="space-y-2 text-xs">
       <div>
@@ -986,13 +1276,52 @@ function NodeDetail({ node, graph, visible, onPick, onPickEdge }: { node: GNode;
                 `Pod が名前で参照しているが、存在しない。API サーバーは Pod をそのまま受け付け、kubelet が起動時に "configmap \"${node.name}\" not found" で止まる (実測と同じ形)。`,
                 `A Pod references it by name, but it does not exist. The API server accepted the Pod anyway; the kubelet stops at start-up with "configmap \"${node.name}\" not found" (the measured pattern).`,
               )
-            : t('Pod が名前で参照しているが、存在しない。', 'A Pod references it by name, but it does not exist.')}
+            : node.kind === 'PersistentVolumeClaim' && node.template
+              ? t(
+                  `Pod が名前で参照しているが、存在しない。statefulset-controller はふつう PVC を Pod より先に作る (Event "Create Claim ${node.name} Pod ${node.template.pod} in StatefulSet ${node.template.sts} success")。`,
+                  `A Pod references it by name, but it does not exist. statefulset-controller normally creates the PVC before the Pod (Event "Create Claim ${node.name} Pod ${node.template.pod} in StatefulSet ${node.template.sts} success").`,
+                )
+              : t('Pod が名前で参照しているが、存在しない。', 'A Pod references it by name, but it does not exist.')}
         </Callout>
       )}
       {node.kind === 'Pod' && node.obj && (
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge color={podStatusColor(node.obj)}>{podStatusText(node.obj)}</Badge>
           <span className="text-slate-500">{node.obj.spec?.nodeName ? `node: ${node.obj.spec.nodeName}` : t('ノード未定 (Pending)', 'no node yet (Pending)')}</span>
+        </div>
+      )}
+      {statusLine && <div className="font-mono text-[11px] text-slate-600">{statusLine}</div>}
+      {node.kind === 'PersistentVolumeClaim' && !node.missing && (
+        <div className="space-y-0.5 text-slate-600">
+          {node.template ? (
+            <div>
+              {t(
+                `statefulset-controller が StatefulSet ${node.template.sts} の volumeClaimTemplates から Pod ${node.template.pod} のために作った。ownerReferences が無い (既定の保持ポリシー) ので、持ち主の線は出ず、ガベージコレクタも StatefulSet と一緒には消さない。`,
+                `statefulset-controller made it from the volumeClaimTemplates of StatefulSet ${node.template.sts} for Pod ${node.template.pod}. It has no ownerReferences (default retention policy), so there is no owner line and the garbage collector does not delete it together with the StatefulSet.`,
+              )}
+            </div>
+          ) : (
+            <div>{t('あなた (か誰か) が直接作った PVC。', 'A PVC created directly by you (or someone).')}</div>
+          )}
+          {selectedNode && (
+            <div>
+              <code>volume.kubernetes.io/selected-node: {selectedNode}</code> — {t('default-scheduler が Pod のノードを決めて書いた (WaitForFirstConsumer)', 'written by default-scheduler once it chose the Pod’s node (WaitForFirstConsumer)')}
+            </div>
+          )}
+        </div>
+      )}
+      {node.kind === 'PersistentVolume' && node.obj && (
+        <div className="space-y-0.5 text-slate-600">
+          {node.obj.spec?.claimRef?.name && (
+            <div>
+              <code>spec.claimRef</code> → PVC {node.obj.spec.claimRef.name}
+            </div>
+          )}
+          {pvPath && (
+            <div>
+              <code>spec.local.path</code> {pvPath} — {t('ノード上のディレクトリ (local-path-provisioner が作った)', 'a directory on the node (made by local-path-provisioner)')}
+            </div>
+          )}
         </div>
       )}
       {selector && (

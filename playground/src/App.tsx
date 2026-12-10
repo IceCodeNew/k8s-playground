@@ -7,22 +7,32 @@ import { Link, useLocation } from './lib/router';
 import { useTrace } from './lib/trace';
 import { Config } from './pages/Config';
 import { Controller } from './pages/Controller';
+import { Containers } from './pages/Containers';
 import { ControlLoop } from './pages/ControlLoop';
 import { Crd } from './pages/Crd';
+import { DaemonSets } from './pages/DaemonSets';
+import { Deployments } from './pages/Deployments';
 import { Events } from './pages/Events';
 import { Explorer } from './pages/Explorer';
 import { Home } from './pages/Home';
+import { Jobs } from './pages/Jobs';
 import { Maintenance } from './pages/Maintenance';
+import { NodeBasics } from './pages/NodeBasics';
 import { NodeFailure } from './pages/NodeFailure';
 import { Ownership } from './pages/Ownership';
+import { Pdb } from './pages/Pdb';
+import { Pods } from './pages/Pods';
 import { Probes } from './pages/Probes';
 import { Rbac } from './pages/Rbac';
 import { RelationMap } from './pages/RelationMap';
+import { ReplicaSets } from './pages/ReplicaSets';
 import { Resources } from './pages/Resources';
 import { Rollout } from './pages/Rollout';
 import { Scheduling } from './pages/Scheduling';
 import { Selectors } from './pages/Selectors';
 import { Services } from './pages/Services';
+import { StatefulSets } from './pages/StatefulSets';
+import { Taints } from './pages/Taints';
 import { Watch } from './pages/Watch';
 import { Writes } from './pages/Writes';
 
@@ -30,6 +40,18 @@ type NavItem = { to: string; label: Text; page: ComponentType };
 
 const NAV: Array<{ title: Text; items: NavItem[] }> = [
   { title: { ja: 'はじめに', en: 'Start here' }, items: [{ to: '/', label: { ja: 'この playground について', en: 'About this playground' }, page: Home }] },
+  {
+    title: { ja: 'ワークロードの基本', en: 'Workload basics' },
+    items: [
+      { to: '/workloads/pods', label: { ja: 'Pod', en: 'Pods' }, page: Pods },
+      { to: '/workloads/containers', label: { ja: 'コンテナ', en: 'Containers' }, page: Containers },
+      { to: '/workloads/replicasets', label: { ja: 'ReplicaSet', en: 'ReplicaSets' }, page: ReplicaSets },
+      { to: '/workloads/deployments', label: { ja: 'Deployment', en: 'Deployments' }, page: Deployments },
+      { to: '/workloads/statefulsets', label: { ja: 'StatefulSet', en: 'StatefulSets' }, page: StatefulSets },
+      { to: '/workloads/daemonsets', label: { ja: 'DaemonSet', en: 'DaemonSets' }, page: DaemonSets },
+      { to: '/workloads/jobs', label: { ja: 'Job と CronJob', en: 'Jobs and CronJobs' }, page: Jobs },
+    ],
+  },
   {
     title: { ja: 'API と制御ループ', en: 'The API and control loops' },
     items: [
@@ -51,13 +73,16 @@ const NAV: Array<{ title: Text; items: NavItem[] }> = [
   {
     title: { ja: 'ノードとスケジューリング', en: 'Nodes and scheduling' },
     items: [
+      { to: '/nodes/node', label: { ja: 'Node', en: 'Nodes' }, page: NodeBasics },
+      { to: '/nodes/taints', label: { ja: 'Taint と Toleration', en: 'Taints and tolerations' }, page: Taints },
       { to: '/nodes/scheduling', label: { ja: 'どのノードに置くか', en: 'Where Pods go' }, page: Scheduling },
+      { to: '/nodes/pdb', label: { ja: 'PodDisruptionBudget', en: 'PodDisruptionBudgets' }, page: Pdb },
       { to: '/nodes/maintenance', label: { ja: 'ノードの保守 (cordon / drain)', en: 'Node maintenance (cordon / drain)' }, page: Maintenance },
       { to: '/nodes/failure', label: { ja: 'ノード障害とハートビート', en: 'Node failure and heartbeats' }, page: NodeFailure },
     ],
   },
   {
-    title: { ja: 'ワークロード', en: 'Workloads' },
+    title: { ja: 'ワークロードの運用', en: 'Running workloads' },
     items: [
       { to: '/workloads/rollout', label: { ja: 'ローリングアップデート', en: 'Rolling updates' }, page: Rollout },
       { to: '/workloads/probes', label: { ja: 'readiness と liveness', en: 'Readiness and liveness' }, page: Probes },
