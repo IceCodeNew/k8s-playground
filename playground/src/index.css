@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-800 antialiased;
+}
+
+/* 説明文中のインラインコード */
+.prose-kc code {
+  @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-slate-700;
+}
+
+.prose-kc p + p {
+  @apply mt-2;
+}
+
+.prose-kc a {
+  @apply text-indigo-600 underline underline-offset-2 hover:text-indigo-800;
+}
+
+.prose-kc ul {
+  @apply list-disc space-y-1 pl-5;
+}
+
+.prose-kc ol {
+  @apply list-decimal space-y-1 pl-5;
+}
+
+@keyframes flash {
+  from {
+    background-color: rgb(224 231 255);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.flash {
+  animation: flash 1.5s ease-out;
+}

@@ -1,0 +1,3 @@
+admin-token,admin,uid-admin,"system:masters"
+alice-token,alice,uid-alice,"developers"
+bob-token,bob,uid-bob,"viewers"

@@ -1,0 +1,109 @@
+name: k8s-playground
+
+# 3 ノードの Kubernetes (k3s) をコンテナで起動する。
+# control-plane: kube-apiserver / controller-manager / scheduler / etcd 相当 (kine + SQLite) と kubelet。
+#                本番のコントロールプレーンと同じく NoSchedule の taint を付け、普通の Pod は置かない。
+# worker-1 / worker-2: kubelet + kube-proxy + flannel だけの agent。Pod はここで動く。
+# どのノードも privileged (中で containerd が Pod のコンテナを動かすため)。
+# /var/lib/rancher/k3s などはイメージが宣言した匿名ボリュームなので、docker compose down で消え、次の up で初期状態から作り直される。
+x-k3s: &k3s
+  image: rancher/k3s:v1.37.3-k3s1
+  privileged: true
+  tmpfs:
+    - /run
+    - /var/run
+  ulimits:
+    nproc: 65535
+    nofile:
+      soft: 65535
+      hard: 65535
+
+services:
+  control-plane:
+    <<: *k3s
+    hostname: control-plane
+    command:
+      - server
+      - --node-name=control-plane
+      # 学習に使わないアドオンは止める (CoreDNS だけ残す)
+      - --disable=traefik,servicelb,metrics-server,local-storage
+      - --node-taint=node-role.kubernetes.io/control-plane:NoSchedule
+      - --node-label=topology.kubernetes.io/zone=zone-a
+      # playground コンテナは https://control-plane:6443 で接続する (証明書の SAN に入れる)
+      - --tls-san=control-plane
+      # デモ用の固定トークン (admin / alice / bob)。k3s/tokens.csv
+      - --kube-apiserver-arg=token-auth-file=/etc/rancher/k3s/tokens.csv
+    environment:
+      K3S_TOKEN: k8s-playground-node-join-token
+      # 管理者の kubeconfig を ./kubeconfig/kubeconfig.yaml に書き出す (ホストの kubectl と playground の CA 検証に使う)
+      K3S_KUBECONFIG_OUTPUT: /output/kubeconfig.yaml
+      K3S_KUBECONFIG_MODE: "644"
+    ports:
+      - "127.0.0.1:6443:6443" # kube-apiserver
+      - "127.0.0.1:30080:30080" # demo の NodePort Service
+    volumes:
+      - ./k3s/tokens.csv:/etc/rancher/k3s/tokens.csv:ro
+      # k3s の auto-deploy: このディレクトリの YAML を起動時に apply する (demo 名前空間と RBAC)
+      - ./k3s/manifests/playground-seed.yaml:/var/lib/rancher/k3s/server/manifests/playground-seed.yaml:ro
+      - ./kubeconfig:/output
+    healthcheck:
+      test: ["CMD", "kubectl", "get", "--raw=/readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+  worker-1:
+    <<: *k3s
+    hostname: worker-1
+    command:
+      - agent
+      - --node-name=worker-1
+      - --node-label=topology.kubernetes.io/zone=zone-a
+      - --node-label=disktype=ssd
+    environment:
+      K3S_URL: https://control-plane:6443
+      K3S_TOKEN: k8s-playground-node-join-token
+    depends_on:
+      control-plane:
+        condition: service_healthy
+
+  worker-2:
+    <<: *k3s
+    hostname: worker-2
+    command:
+      - agent
+      - --node-name=worker-2
+      - --node-label=topology.kubernetes.io/zone=zone-b
+      - --node-label=disktype=hdd
+    environment:
+      K3S_URL: https://control-plane:6443
+      K3S_TOKEN: k8s-playground-node-join-token
+    depends_on:
+      control-plane:
+        condition: service_healthy
+
+  playground:
+    build: ./playground
+    environment:
+      PORT: "3100"
+      PLAYGROUND_URL: http://localhost:3100
+      # ブラウザとホストの kubectl から見える URL (トレースにはこちらを記録する)
+      KUBE_PUBLIC_URL: https://127.0.0.1:6443
+      # compose 内部で実際に接続する URL (証明書の SAN に control-plane を入れてある)
+      KUBE_INTERNAL_URL: https://control-plane:6443
+      NODEPORT_PUBLIC_URL: http://127.0.0.1:30080
+      NODEPORT_INTERNAL_URL: http://control-plane:30080
+      DEMO_NAMESPACE: demo
+      # kube-apiserver の CA 証明書をここから読む
+      KUBECONFIG_FILE: /kube/kubeconfig.yaml
+      # スケジューリングのページの「seed の値に戻す」で読む
+      SEED_NODES_FILE: /app/seed/nodes.json
+    ports:
+      - "127.0.0.1:3100:3100"
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    volumes:
+      - ./kubeconfig:/kube:ro
+      - ./k3s/seed:/app/seed:ro

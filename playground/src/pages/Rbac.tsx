@@ -1,0 +1,718 @@
+import { useState } from 'react';
+import { HttpExchange } from '../components/HttpExchange';
+import { JsonView } from '../components/JsonView';
+import { JwtView } from '../components/JwtView';
+import { ResultSummary } from '../components/ResultSummary';
+import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { listOf, useCluster } from '../lib/cluster';
+import { send, responseJson } from '../lib/http';
+import { t, tr, type Text } from '../lib/i18n';
+import { CT, kpath, kubeSpec, RES, type Identity } from '../lib/kube';
+import { Link } from '../lib/router';
+import { useRun } from '../lib/trace';
+
+type SaToken = { token: string; label: string };
+type UserInfo = { username?: string; uid?: string; groups?: string[]; extra?: Record<string, string[]> };
+type ResourceRule = { verbs?: string[]; apiGroups?: string[]; resources?: string[]; resourceNames?: string[] };
+type NonResourceRule = { verbs?: string[]; nonResourceURLs?: string[] };
+
+const SEED_BINDINGS = ['developers-edit', 'viewers-view'];
+const FM = { key: 'fieldManager', value: 'playground' };
+const RBAC_GROUP = 'rbac.authorization.k8s.io';
+
+/** identity picker の値 → kubeSpec の identity */
+function toIdentity(key: string, tokens: SaToken[]): Identity {
+  if (key === 'admin' || key === 'alice' || key === 'bob' || key === 'none') return key;
+  return tokens.find((x) => x.label === key) ?? 'none';
+}
+
+type AccessPreset = { id: string; ok: boolean; identity: 'admin' | 'alice' | 'bob' | 'none'; title: Text; explain: Text; path: string };
+
+const ACCESS_PRESETS: AccessPreset[] = [
+  {
+    id: 'admin-secrets',
+    ok: true,
+    identity: 'admin',
+    title: { ja: 'admin: demo の Secret 一覧', en: 'admin: list Secrets in demo' },
+    explain: { ja: '200。admin は system:masters グループなので RBAC を見ずに通る', en: '200. admin is in system:masters, which passes without looking at RBAC' },
+    path: kpath(RES.secrets),
+  },
+  {
+    id: 'alice-secrets',
+    ok: true,
+    identity: 'alice',
+    title: { ja: 'alice: demo の Secret 一覧', en: 'alice: list Secrets in demo' },
+    explain: { ja: '200。ClusterRole edit には Secret の読み書きが含まれる', en: '200. ClusterRole edit includes reading and writing Secrets' },
+    path: kpath(RES.secrets),
+  },
+  {
+    id: 'bob-secrets',
+    ok: false,
+    identity: 'bob',
+    title: { ja: 'bob: demo の Secret 一覧', en: 'bob: list Secrets in demo' },
+    explain: {
+      ja: '403 Forbidden "secrets is forbidden: User \"bob\" cannot list resource \"secrets\" in API group \"\" in the namespace \"demo\""。view は Secret を含まない (bob も Pod の一覧なら 200)',
+      en: '403 Forbidden "secrets is forbidden: User \"bob\" cannot list resource \"secrets\" in API group \"\" in the namespace \"demo\"". view excludes Secrets (bob gets 200 for Pods)',
+    },
+    path: kpath(RES.secrets),
+  },
+  {
+    id: 'none-secrets',
+    ok: false,
+    identity: 'none',
+    title: { ja: 'トークンなし: demo の Secret 一覧', en: 'No token: list Secrets in demo' },
+    explain: {
+      ja: '401 Unauthorized (message "Unauthorized")。誰なのか分からないので、権限の話にすらならない。間違ったトークンでも同じ 401',
+      en: '401 Unauthorized (message "Unauthorized"). Nobody knows who you are, so permissions never come up. A wrong token gives the same 401',
+    },
+    path: kpath(RES.secrets),
+  },
+  {
+    id: 'alice-nodes',
+    ok: false,
+    identity: 'alice',
+    title: { ja: 'alice: ノード一覧', en: 'alice: list Nodes' },
+    explain: {
+      ja: '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope"。RoleBinding は名前空間の中にしか効かない',
+      en: '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope". A RoleBinding only works inside its namespace',
+    },
+    path: kpath(RES.nodes),
+  },
+  {
+    id: 'alice-kube-system',
+    ok: false,
+    identity: 'alice',
+    title: { ja: 'alice: kube-system の Pod 一覧', en: 'alice: list Pods in kube-system' },
+    explain: {
+      ja: '403 "pods is forbidden: User \"alice\" cannot list resource \"pods\" in API group \"\" in the namespace \"kube-system\""。edit は demo でだけ',
+      en: '403 "pods is forbidden: User \"alice\" cannot list resource \"pods\" in API group \"\" in the namespace \"kube-system\"". edit applies in demo only',
+    },
+    path: kpath(RES.pods, undefined, undefined, 'kube-system'),
+  },
+];
+
+type GrantPreset = { id: string; ok: boolean; identity: 'admin' | 'alice' | 'bob'; title: Text; explain: Text; method: 'POST' | 'PATCH'; path: string; body: unknown; contentType?: string; dryRun?: boolean };
+
+const podDeleterBinding = (name: string) => ({
+  apiVersion: `${RBAC_GROUP}/v1`,
+  kind: 'RoleBinding',
+  metadata: { name },
+  subjects: [{ kind: 'User', apiGroup: RBAC_GROUP, name: 'bob' }],
+  roleRef: { kind: 'Role', apiGroup: RBAC_GROUP, name: 'pod-deleter' },
+});
+
+const GRANT_PRESETS: GrantPreset[] = [
+  {
+    id: 'role',
+    ok: true,
+    identity: 'admin',
+    title: { ja: 'admin: Role pod-deleter を作る', en: 'admin: create Role pod-deleter' },
+    explain: { ja: '201。pods に delete だけを許す Role。Role は「何ができるか」の一覧で、まだ誰にも付いていない', en: '201. A Role allowing only delete on pods. A Role is a list of “what may be done”; nobody has it yet' },
+    method: 'POST',
+    path: kpath(RES.roles),
+    body: { apiVersion: `${RBAC_GROUP}/v1`, kind: 'Role', metadata: { name: 'pod-deleter' }, rules: [{ apiGroups: [''], resources: ['pods'], verbs: ['delete'] }] },
+  },
+  {
+    id: 'binding',
+    ok: true,
+    identity: 'admin',
+    title: { ja: 'admin: bob に結びつける (RoleBinding)', en: 'admin: bind it to bob (RoleBinding)' },
+    explain: {
+      ja: '201。このあと Step 3 で bob の「delete pods」を聞くと allowed true、reason "RBAC: allowed by RoleBinding \"bob-pod-deleter/demo\" of Role \"pod-deleter\" to User \"bob\""。view はそのまま残る (RBAC は足し算だけ)',
+      en: '201. Asking bob’s “delete pods” in Step 3 now gives allowed true with reason "RBAC: allowed by RoleBinding \"bob-pod-deleter/demo\" of Role \"pod-deleter\" to User \"bob\"". view stays (RBAC only adds)',
+    },
+    method: 'POST',
+    path: kpath(RES.rolebindings),
+    body: podDeleterBinding('bob-pod-deleter'),
+  },
+  {
+    id: 'alice-rb',
+    ok: false,
+    identity: 'alice',
+    title: { ja: 'alice が RoleBinding を作る', en: 'alice creates a RoleBinding' },
+    explain: {
+      ja: '403 "rolebindings.rbac.authorization.k8s.io is forbidden: User \"alice\" cannot create resource \"rolebindings\" in API group \"rbac.authorization.k8s.io\" in the namespace \"demo\""。edit は RBAC のオブジェクトを含まない',
+      en: '403 "rolebindings.rbac.authorization.k8s.io is forbidden: User \"alice\" cannot create resource \"rolebindings\" in API group \"rbac.authorization.k8s.io\" in the namespace \"demo\"". edit does not include RBAC objects',
+    },
+    method: 'POST',
+    path: kpath(RES.rolebindings),
+    body: podDeleterBinding('bob-by-alice'),
+  },
+  {
+    id: 'bob-crb',
+    ok: false,
+    identity: 'bob',
+    title: { ja: 'bob が自分を cluster-admin にする', en: 'bob makes himself cluster-admin' },
+    explain: {
+      ja: '403 "clusterrolebindings.rbac.authorization.k8s.io is forbidden: User \"bob\" cannot create resource \"clusterrolebindings\" in API group \"rbac.authorization.k8s.io\" at the cluster scope"',
+      en: '403 "clusterrolebindings.rbac.authorization.k8s.io is forbidden: User \"bob\" cannot create resource \"clusterrolebindings\" in API group \"rbac.authorization.k8s.io\" at the cluster scope"',
+    },
+    method: 'POST',
+    path: `/apis/${RBAC_GROUP}/v1/clusterrolebindings`,
+    body: {
+      apiVersion: `${RBAC_GROUP}/v1`,
+      kind: 'ClusterRoleBinding',
+      metadata: { name: 'bob-cluster-admin' },
+      subjects: [{ kind: 'User', apiGroup: RBAC_GROUP, name: 'bob' }],
+      roleRef: { kind: 'ClusterRole', apiGroup: RBAC_GROUP, name: 'cluster-admin' },
+    },
+  },
+  {
+    id: 'roleref',
+    ok: false,
+    identity: 'admin',
+    title: { ja: 'viewers-view の roleRef を edit に変える', en: 'Change viewers-view’s roleRef to edit' },
+    explain: {
+      ja: '422 "RoleBinding.rbac.authorization.k8s.io \"viewers-view\" is invalid: roleRef: Invalid value: {\"APIGroup\":\"rbac.authorization.k8s.io\",\"Kind\":\"ClusterRole\",\"Name\":\"edit\"}: field is immutable"。変えるなら作り直す。dryRun=All なので seed は変わらない',
+      en: '422 "RoleBinding.rbac.authorization.k8s.io \"viewers-view\" is invalid: roleRef: Invalid value: {\"APIGroup\":\"rbac.authorization.k8s.io\",\"Kind\":\"ClusterRole\",\"Name\":\"edit\"}: field is immutable". Recreate it instead. dryRun=All, so the seed is untouched',
+    },
+    method: 'PATCH',
+    path: kpath(RES.rolebindings, 'viewers-view'),
+    contentType: CT.merge,
+    body: { roleRef: { apiGroup: RBAC_GROUP, kind: 'ClusterRole', name: 'edit' } },
+    dryRun: true,
+  },
+  {
+    id: 'missing-role',
+    ok: true,
+    identity: 'admin',
+    title: { ja: '存在しない Role への RoleBinding', en: 'RoleBinding to a missing Role' },
+    explain: {
+      ja: '201 で受け付けられる (dryRun=All なので保存はしない)。RBAC は Role があるかを確かめない。名前で参照しているだけで、Role を後から作れば効き始める',
+      en: '201, accepted (dryRun=All, so not stored). RBAC does not check that the Role exists. It is only a name reference; create the Role later and it starts working',
+    },
+    method: 'POST',
+    path: kpath(RES.rolebindings),
+    body: {
+      apiVersion: `${RBAC_GROUP}/v1`,
+      kind: 'RoleBinding',
+      metadata: { name: 'bob-ghost' },
+      subjects: [{ kind: 'User', apiGroup: RBAC_GROUP, name: 'bob' }],
+      roleRef: { kind: 'Role', apiGroup: RBAC_GROUP, name: 'does-not-exist' },
+    },
+    dryRun: true,
+  },
+];
+
+type OrderPreset = { id: string; method: 'GET' | 'DELETE'; title: Text; explain: Text };
+
+const ORDER_PRESETS: OrderPreset[] = [
+  {
+    id: 'delete',
+    method: 'DELETE',
+    title: { ja: 'bob: DELETE pods/nope', en: 'bob: DELETE pods/nope' },
+    explain: {
+      ja: '403 "pods \"nope\" is forbidden: User \"bob\" cannot delete resource \"pods\" in API group \"\" in the namespace \"demo\""。nope は存在しないのに 404 ではない。認可はオブジェクトを探す前に行われる (pod-deleter を付けた後なら 404)',
+      en: '403 "pods \"nope\" is forbidden: User \"bob\" cannot delete resource \"pods\" in API group \"\" in the namespace \"demo\"". nope does not exist, yet it is not a 404: authorization happens before the lookup (after binding pod-deleter it becomes 404)',
+    },
+  },
+  {
+    id: 'get',
+    method: 'GET',
+    title: { ja: 'bob: GET pods/nope', en: 'bob: GET pods/nope' },
+    explain: { ja: '404 NotFound "pods \"nope\" not found"。view で get は許されるので、認可を通ってから探して、ない', en: '404 NotFound "pods \"nope\" not found". view allows get, so it passes authorization, then the lookup finds nothing' },
+  },
+];
+
+export function Rbac() {
+  const cluster = useCluster();
+  const [tokens, setTokens] = useState<SaToken[]>([]);
+  const idOptions = [
+    { value: 'admin', label: 'admin (system:masters)' },
+    { value: 'alice', label: 'alice (developers)' },
+    { value: 'bob', label: 'bob (viewers)' },
+    { value: 'none', label: t('なし (トークンなし)', 'none (no token)') },
+    ...tokens.map((x) => ({ value: x.label, label: x.label })),
+  ];
+
+  const who = useRun();
+  const [whoId, setWhoId] = useState('alice');
+  const access = useRun();
+  const [accessId, setAccessId] = useState('admin-secrets');
+  const [accessOk, setAccessOk] = useState(true);
+  const ssar = useRun();
+  const [ssarId, setSsarId] = useState('bob');
+  const [verb, setVerb] = useState('delete');
+  const [resource, setResource] = useState('pods');
+  const [group, setGroup] = useState('');
+  const [namespace, setNamespace] = useState('demo');
+  const rules = useRun();
+  const grant = useRun();
+  const [grantId, setGrantId] = useState('role');
+  const [grantOk, setGrantOk] = useState(true);
+  const order = useRun();
+  const [orderId, setOrderId] = useState('delete');
+  const sa = useRun();
+  const [ttl, setTtl] = useState(3600);
+  const [ttlOk, setTtlOk] = useState(true);
+  const [saToken, setSaToken] = useState('');
+  const saUse = useRun();
+  const [busy, setBusy] = useState(false);
+
+  const ap = ACCESS_PRESETS.find((p) => p.id === accessId) ?? ACCESS_PRESETS[0];
+  const gp = GRANT_PRESETS.find((p) => p.id === grantId) ?? GRANT_PRESETS[0];
+  const op = ORDER_PRESETS.find((p) => p.id === orderId) ?? ORDER_PRESETS[0];
+
+  const whoInfo = responseJson<{ status?: { userInfo?: UserInfo } }>(who.last?.entry)?.status?.userInfo;
+  const ssarStatus = responseJson<{ status?: { allowed?: boolean; denied?: boolean; reason?: string } }>(ssar.last?.entry)?.status;
+  const rulesStatus = responseJson<{ status?: { incomplete?: boolean; resourceRules?: ResourceRule[]; nonResourceRules?: NonResourceRule[] } }>(rules.last?.entry)?.status;
+
+  const roles = listOf(cluster, 'Role');
+  const bindings = listOf(cluster, 'RoleBinding');
+  const readerSa = cluster.objects['ServiceAccount/demo/reader'];
+  const created = bindings.filter((b) => !SEED_BINDINGS.includes(b.metadata.name));
+  const podDeleter = roles.find((r) => r.metadata.name === 'pod-deleter');
+
+  async function cleanupGrants() {
+    setBusy(true);
+    try {
+      const names = new Set(['bob-pod-deleter', ...bindings.map((b) => b.metadata.name).filter((n) => n.startsWith('bob-'))]);
+      for (const name of names) await send(kubeSpec({ label: t(`RoleBinding ${name} を削除`, `Delete RoleBinding ${name}`), method: 'DELETE', path: kpath(RES.rolebindings, name) }));
+      await send(kubeSpec({ label: t('Role pod-deleter を削除', 'Delete Role pod-deleter'), method: 'DELETE', path: kpath(RES.roles, 'pod-deleter') }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cleanupSa() {
+    setBusy(true);
+    try {
+      await send(kubeSpec({ label: t('ServiceAccount reader を削除', 'Delete ServiceAccount reader'), method: 'DELETE', path: kpath(RES.serviceaccounts, 'reader') }));
+      setTokens((xs) => xs.filter((x) => x.label !== 'sa:reader'));
+      setSaToken('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const ruleCell = (xs: string[] | undefined) => (xs && xs.length > 0 ? xs.join(', ') : '—');
+
+  return (
+    <Page
+      title={t('認証と認可 (RBAC)', 'Authentication and RBAC')}
+      lead={t(
+        <>
+          <p>
+            kube-apiserver はリクエストごとに 2 つのことを順に確かめます。<strong>認証</strong> (あなたは誰か: トークンからユーザー名とグループを決める) と<strong>認可</strong> (その人はこの動詞をこのリソースに使ってよいか: RBAC)。失敗すると、それぞれ 401 と 403 になります。
+          </p>
+          <p>このページでは 4 つの ID で同じリクエストを送り比べ、権限を足し、ServiceAccount のトークンを発行して、その違いを本物の応答で確かめます。</p>
+        </>,
+        <>
+          <p>
+            For every request kube-apiserver checks two things in order: <strong>authentication</strong> (who are you: turn the token into a username and groups) and <strong>authorization</strong> (may that person use this verb on this resource: RBAC). Failing them gives 401 and 403 respectively.
+          </p>
+          <p>On this page you send the same request as four identities, add a permission and issue a ServiceAccount token, and see the difference in real responses.</p>
+        </>,
+      )}
+    >
+      <Card>
+        <h3 className="mb-2 text-sm font-semibold">{t('このページの ID', 'Identities on this page')}</h3>
+        <table className="w-full text-xs">
+          <tbody>
+            {[
+              ['admin', 'admin-token', 'system:masters', t('RBAC を通らずに何でもできる', 'Skips RBAC; can do anything')],
+              ['alice', 'alice-token', 'developers', t('RoleBinding developers-edit → ClusterRole edit (demo だけ)', 'RoleBinding developers-edit → ClusterRole edit (demo only)')],
+              ['bob', 'bob-token', 'viewers', t('RoleBinding viewers-view → ClusterRole view (demo だけ)', 'RoleBinding viewers-view → ClusterRole view (demo only)')],
+              ['none', '—', '—', t('Authorization ヘッダーなし → 401', 'No Authorization header → 401')],
+              ...tokens.map((x) => [x.label, t('このページで発行', 'issued on this page'), 'system:serviceaccounts', t('ServiceAccount のトークン (JWT)', 'A ServiceAccount token (JWT)')]),
+            ].map(([id, tok, groups, what]) => (
+              <tr key={id} className="border-b border-slate-100 align-top">
+                <td className="w-40 py-1 pr-2 font-mono font-semibold">{id}</td>
+                <td className="w-40 py-1 pr-2 font-mono">{tok}</td>
+                <td className="w-44 py-1 pr-2 font-mono">{groups}</td>
+                <td className="py-1 text-slate-600">{what}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+
+      <Step n={1} title={t('私は誰? (SelfSubjectReview)', 'Who am I? (SelfSubjectReview)')} done={!!whoInfo}>
+        <Field label={t('ID', 'Identity')}>
+          <Select value={whoId} onChange={setWhoId} options={idOptions} />
+        </Field>
+        <Expectation ok={whoId !== 'none'}>
+          {whoId === 'none'
+            ? t('401 Unauthorized。トークンがないと「私は誰?」すら聞けない (k3s は匿名アクセスを切っている)', '401 Unauthorized. Without a token you cannot even ask “who am I?” (k3s has anonymous access off)')
+            : t(
+                '201 で status.userInfo が返る。例: alice → username "alice", groups ["developers","system:authenticated"]。admin → ["system:masters","system:authenticated"]。認証を通った人には必ず system:authenticated が付く',
+                '201 with status.userInfo. E.g. alice → username "alice", groups ["developers","system:authenticated"]; admin → ["system:masters","system:authenticated"]. Everyone who authenticates gets system:authenticated',
+              )}
+        </Expectation>
+        <HttpExchange
+          spec={kubeSpec({
+            label: t(`${whoId} として SelfSubjectReview`, `SelfSubjectReview as ${whoId}`),
+            method: 'POST',
+            path: kpath(RES.selfsubjectreviews),
+            identity: toIdentity(whoId, tokens),
+            body: { apiVersion: 'authentication.k8s.io/v1', kind: 'SelfSubjectReview' },
+          })}
+          runId={who.runId}
+          sendLabel={t('聞く (POST)', 'Ask (POST)')}
+          onResponse={who.finish}
+        />
+        {who.last && <ResultSummary entry={who.last.entry} expectOk={whoId !== 'none'} />}
+        {whoInfo && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge color="indigo">username: {whoInfo.username}</Badge>
+            {(whoInfo.groups ?? []).map((g) => (
+              <Badge key={g} color={g === 'system:authenticated' ? 'slate' : 'violet'}>
+                {g}
+              </Badge>
+            ))}
+            {whoInfo.extra && <JsonView value={whoInfo.extra} />}
+          </div>
+        )}
+      </Step>
+
+      <Step n={2} title={t('同じリクエストを別の ID で', 'The same request as different identities')}>
+        <div className="flex flex-wrap gap-2">
+          {ACCESS_PRESETS.map((p) => (
+            <Button key={p.id} small variant={p.id === accessId ? 'primary' : 'secondary'} onClick={() => setAccessId(p.id)}>
+              {p.ok ? '✅' : '❌'} {tr(p.title)}
+            </Button>
+          ))}
+        </div>
+        <Expectation ok={ap.ok}>{tr(ap.explain)}</Expectation>
+        <HttpExchange
+          spec={kubeSpec({ label: tr(ap.title), path: ap.path, identity: ap.identity })}
+          runId={access.runId}
+          sendLabel={t('一覧 (GET)', 'List (GET)')}
+          onResponse={(e) => {
+            setAccessOk(ap.ok);
+            access.finish(e);
+          }}
+        />
+        {access.last && <ResultSummary entry={access.last.entry} expectOk={accessOk} />}
+        <Callout kind="tip" title={t('401 と 403 の違い', '401 vs 403')}>
+          {t(
+            <>
+              <strong>401 = 「あなたは誰?」</strong>: トークンがない・間違っている (認証の失敗)。<strong>403 = 「あなたは分かったが、それは許されていない」</strong>: 認証は通り、RBAC が拒否した。403 の message には User 名・動詞・リソース・API グループ・名前空間 (または at the cluster scope) が全部入っているので、どの Role を足せばよいかが読み取れます。
+            </>,
+            <>
+              <strong>401 = “who are you?”</strong>: the token is missing or wrong (authentication failed). <strong>403 = “I know who you are, but that is not allowed”</strong>: authentication passed and RBAC refused. A 403 message carries the user, verb, resource, API group and namespace (or “at the cluster scope”), so it tells you which Role is missing.
+            </>,
+          )}
+        </Callout>
+      </Step>
+
+      <Step n={3} title={t('やってよいか聞く (can-i)', 'Ask before acting (can-i)')}>
+        <div className="grid gap-3 md:grid-cols-5">
+          <Field label={t('ID', 'Identity')}>
+            <Select value={ssarId} onChange={setSsarId} options={idOptions.filter((o) => o.value !== 'none')} />
+          </Field>
+          <Field label="verb">
+            <input className={`${inputBase} w-full`} value={verb} onChange={(e) => setVerb(e.target.value)} />
+          </Field>
+          <Field label="resource">
+            <input className={`${inputBase} w-full`} value={resource} onChange={(e) => setResource(e.target.value)} />
+          </Field>
+          <Field label="group" hint={t('core は空', 'empty for core')}>
+            <input className={`${inputBase} w-full`} value={group} onChange={(e) => setGroup(e.target.value)} />
+          </Field>
+          <Field label="namespace" hint={t('空ならクラスタ全体', 'empty = cluster scope')}>
+            <input className={`${inputBase} w-full`} value={namespace} onChange={(e) => setNamespace(e.target.value)} />
+          </Field>
+        </div>
+        <Expectation ok>
+          {t(
+            '201 で status.allowed が返る。bob の delete pods → {allowed:false} (reason なし)。alice の create deployments (group apps) → allowed true、reason "RBAC: allowed by RoleBinding \"developers-edit/demo\" of ClusterRole \"edit\" to Group \"developers\""。どの RoleBinding が許したかまで分かる',
+            '201 with status.allowed. bob delete pods → {allowed:false} (no reason). alice create deployments (group apps) → allowed true, reason "RBAC: allowed by RoleBinding \"developers-edit/demo\" of ClusterRole \"edit\" to Group \"developers\"". It even names the RoleBinding that allowed it',
+          )}
+        </Expectation>
+        <HttpExchange
+          spec={kubeSpec({
+            label: t(`${ssarId} は ${verb} ${resource} できる?`, `Can ${ssarId} ${verb} ${resource}?`),
+            method: 'POST',
+            path: kpath(RES.selfsubjectaccessreviews),
+            identity: toIdentity(ssarId, tokens),
+            body: { apiVersion: 'authorization.k8s.io/v1', kind: 'SelfSubjectAccessReview', spec: { resourceAttributes: { verb, resource, group, ...(namespace ? { namespace } : {}) } } },
+          })}
+          runId={ssar.runId}
+          sendLabel={t('聞く (POST)', 'Ask (POST)')}
+          onResponse={ssar.finish}
+        />
+        {ssar.last && <ResultSummary entry={ssar.last.entry} expectOk />}
+        {ssarStatus && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge color={ssarStatus.allowed ? 'green' : 'red'}>allowed: {String(!!ssarStatus.allowed)}</Badge>
+            {ssarStatus.reason && <code className="break-all">{ssarStatus.reason}</code>}
+          </div>
+        )}
+        <p className="text-sm text-slate-600">{t('1 つずつ聞く代わりに、「demo で bob ができること全部」も聞けます。', 'Instead of asking one by one, you can also ask for “everything bob can do in demo”.')}</p>
+        <Expectation ok>{t('201。status.incomplete false、resourceRules 15 行 (selfsubject* の create、configmaps / pods / services … の get/list/watch など) と nonResourceRules', '201. status.incomplete false, 15 resourceRules (create on selfsubject*, get/list/watch on configmaps / pods / services …) plus nonResourceRules')}</Expectation>
+        <HttpExchange
+          spec={kubeSpec({ label: t('bob が demo でできること (SelfSubjectRulesReview)', 'What bob can do in demo (SelfSubjectRulesReview)'), method: 'POST', path: kpath(RES.selfsubjectrulesreviews), identity: 'bob', body: { apiVersion: 'authorization.k8s.io/v1', kind: 'SelfSubjectRulesReview', spec: { namespace: 'demo' } } })}
+          runId={rules.runId}
+          sendLabel={t('聞く (POST)', 'Ask (POST)')}
+          onResponse={rules.finish}
+        />
+        {rules.last && <ResultSummary entry={rules.last.entry} expectOk />}
+        {rulesStatus?.resourceRules && (
+          <Card>
+            <h3 className="mb-2 text-sm font-semibold">
+              {t(`resourceRules (${rulesStatus.resourceRules.length} 行)`, `resourceRules (${rulesStatus.resourceRules.length} rows)`)} <Badge>incomplete: {String(!!rulesStatus.incomplete)}</Badge>
+            </h3>
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-slate-500">
+                  <th className="w-48 py-1 pr-2">verbs</th>
+                  <th className="w-40 py-1 pr-2">apiGroups</th>
+                  <th className="py-1 pr-2">resources</th>
+                  <th className="w-28 py-1">resourceNames</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                {rulesStatus.resourceRules.map((r, i) => (
+                  <tr key={i} className="border-b border-slate-100 align-top">
+                    <td className="py-1 pr-2">{ruleCell(r.verbs)}</td>
+                    <td className="py-1 pr-2">{(r.apiGroups ?? []).map((g) => (g === '' ? '""' : g)).join(', ')}</td>
+                    <td className="py-1 pr-2 break-all">{ruleCell(r.resources)}</td>
+                    <td className="py-1">{ruleCell(r.resourceNames)}</td>
+                  </tr>
+                ))}
+                {(rulesStatus.nonResourceRules ?? []).map((r, i) => (
+                  <tr key={`n${i}`} className="border-b border-slate-100 align-top text-slate-500">
+                    <td className="py-1 pr-2">{ruleCell(r.verbs)}</td>
+                    <td className="py-1 pr-2">nonResourceURLs</td>
+                    <td className="py-1 pr-2 break-all" colSpan={2}>
+                      {ruleCell(r.nonResourceURLs)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        )}
+      </Step>
+
+      <Step n={4} title={t('権限を足す (Role + RoleBinding)', 'Grant a permission (Role + RoleBinding)')} done={!!podDeleter && bindings.some((b) => b.metadata.name === 'bob-pod-deleter')}>
+        <div className="flex flex-wrap gap-2">
+          {GRANT_PRESETS.map((p) => (
+            <Button key={p.id} small variant={p.id === grantId ? 'primary' : 'secondary'} onClick={() => setGrantId(p.id)}>
+              {p.ok ? '✅' : '❌'} {tr(p.title)}
+            </Button>
+          ))}
+        </div>
+        <Expectation ok={gp.ok}>{tr(gp.explain)}</Expectation>
+        <HttpExchange
+          spec={kubeSpec({
+            label: tr(gp.title),
+            method: gp.method,
+            path: gp.path,
+            identity: gp.identity,
+            contentType: gp.contentType,
+            params: [FM, ...(gp.dryRun ? [{ key: 'dryRun', value: 'All', hint: t('検証だけして保存しない', 'Validate but do not store') }] : [])],
+            body: gp.body,
+          })}
+          runId={grant.runId}
+          sendLabel={t('送る', 'Send')}
+          onResponse={(e) => {
+            setGrantOk(gp.ok);
+            grant.finish(e);
+          }}
+        />
+        {grant.last && (
+          <ResultSummary entry={grant.last.entry} expectOk={grantOk}>
+            {t('付けたあとは Step 3 で bob / delete / pods / demo を聞き直してみてください。', 'After granting, ask bob / delete / pods / demo again in Step 3.')}
+          </ResultSummary>
+        )}
+        <Card>
+          <h3 className="mb-2 text-sm font-semibold">{t('demo の Role と RoleBinding (ライブ)', 'Roles and RoleBindings in demo (live)')}</h3>
+          <div className="space-y-1 text-xs">
+            {bindings.map((b) => (
+              <div key={b.metadata.name} className={`flex flex-wrap items-center gap-2 rounded px-2 py-1 ${SEED_BINDINGS.includes(b.metadata.name) ? '' : 'bg-amber-50'}`}>
+                <Badge color={SEED_BINDINGS.includes(b.metadata.name) ? 'slate' : 'amber'}>{SEED_BINDINGS.includes(b.metadata.name) ? 'seed' : t('追加', 'added')}</Badge>
+                <span className="font-mono font-semibold">RoleBinding {b.metadata.name}</span>
+                <span className="font-mono text-slate-600">
+                  {(b.subjects ?? []).map((s) => `${s.kind} ${s.name}`).join(', ')} → {b.roleRef?.kind} {b.roleRef?.name}
+                </span>
+              </div>
+            ))}
+            {roles.map((r) => (
+              <div key={r.metadata.name} className="flex flex-wrap items-center gap-2 rounded bg-amber-50 px-2 py-1">
+                <Badge color="amber">{t('追加', 'added')}</Badge>
+                <span className="font-mono font-semibold">Role {r.metadata.name}</span>
+                <span className="font-mono text-slate-600">{(r.rules ?? []).map((x) => `${(x.resources ?? []).join(',')}: ${(x.verbs ?? []).join(',')}`).join(' / ')}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Button variant="secondary" small disabled={busy || (!podDeleter && created.every((b) => !b.metadata.name.startsWith('bob-')))} onClick={() => void cleanupGrants()}>
+          {t('pod-deleter と bob-* の RoleBinding を削除', 'Delete pod-deleter and the bob-* RoleBindings')}
+        </Button>
+      </Step>
+
+      <Step n={5} title={t('確かめる順番: 認可が先、探すのは後', 'Order of checks: authorize first, look up later')}>
+        <div className="flex flex-wrap gap-2">
+          {ORDER_PRESETS.map((p) => (
+            <Button key={p.id} small variant={p.id === orderId ? 'primary' : 'secondary'} onClick={() => setOrderId(p.id)}>
+              ❌ {tr(p.title)}
+            </Button>
+          ))}
+        </div>
+        <Expectation ok={false}>{tr(op.explain)}</Expectation>
+        <HttpExchange spec={kubeSpec({ label: tr(op.title), method: op.method, path: kpath(RES.pods, 'nope'), identity: 'bob' })} runId={order.runId} sendLabel={op.method} onResponse={order.finish} />
+        {order.last && <ResultSummary entry={order.last.entry} expectOk={false} />}
+        <p className="text-xs text-slate-600">
+          {t(
+            '権限のない人には「ある / ない」すら教えない、という順番です。だから 403 は「そのオブジェクトがある」ことを意味しません。',
+            'Someone without permission is not even told whether the object exists. So a 403 does not mean the object is there.',
+          )}
+        </p>
+      </Step>
+
+      <Step n={6} title={t('ServiceAccount: Pod やプログラムの ID', 'ServiceAccount: an identity for Pods and programs')} done={!!saToken}>
+        <p className="text-sm text-slate-600">
+          {t(
+            'ユーザー (alice / bob) は Kubernetes の外 (ここではトークンファイル) で決まりますが、ServiceAccount は API のオブジェクトです。作って、トークンを発行し (TokenRequest)、それで API を呼びます。',
+            'Users (alice / bob) are defined outside Kubernetes (a token file here), but a ServiceAccount is an API object. You create it, issue a token (TokenRequest), and call the API with it.',
+          )}
+        </p>
+        <Expectation ok>{t('201。名前空間 demo に ServiceAccount reader ができる (409 ならもうある)', '201. ServiceAccount reader appears in demo (409 means it already exists)')}</Expectation>
+        <HttpExchange
+          spec={kubeSpec({ label: t('ServiceAccount reader を作成', 'Create ServiceAccount reader'), method: 'POST', path: kpath(RES.serviceaccounts), params: [FM], body: { apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'reader' } } })}
+          runId={sa.runId}
+          sendLabel={t('作成 (POST)', 'Create (POST)')}
+          onResponse={sa.finish}
+        />
+        <Field label="expirationSeconds" hint={t('60 にすると 422 (10 分未満は不可)', '60 gives 422 (under 10 minutes is refused)')}>
+          <div className="flex gap-2">
+            <input type="number" className={`${inputBase} w-28`} value={ttl} onChange={(e) => setTtl(Number(e.target.value))} />
+            <Button small variant={ttl === 3600 ? 'primary' : 'secondary'} onClick={() => setTtl(3600)}>
+              ✅ 3600
+            </Button>
+            <Button small variant={ttl === 60 ? 'primary' : 'secondary'} onClick={() => setTtl(60)}>
+              ❌ 60
+            </Button>
+          </div>
+        </Field>
+        <Expectation ok={ttl >= 600}>
+          {ttl >= 600
+            ? t(
+                '201 TokenRequest。status.token が JWT。ペイロードは aud ["https://kubernetes.default.svc.cluster.local","k3s"]、iss "https://kubernetes.default.svc.cluster.local"、sub "system:serviceaccount:demo:reader"、kubernetes.io {namespace, serviceaccount {name, uid}}、exp/iat/nbf/jti',
+                '201 TokenRequest. status.token is a JWT whose payload has aud ["https://kubernetes.default.svc.cluster.local","k3s"], iss "https://kubernetes.default.svc.cluster.local", sub "system:serviceaccount:demo:reader", kubernetes.io {namespace, serviceaccount {name, uid}} and exp/iat/nbf/jti',
+              )
+            : t('422 "spec.expirationSeconds: Invalid value: 60: may not specify a duration less than 10 minutes"', '422 "spec.expirationSeconds: Invalid value: 60: may not specify a duration less than 10 minutes"')}
+        </Expectation>
+        <HttpExchange
+          spec={kubeSpec({ label: t('reader のトークンを発行 (TokenRequest)', 'Issue a token for reader (TokenRequest)'), method: 'POST', path: kpath(RES.serviceaccounts, 'reader', 'token'), body: { apiVersion: 'authentication.k8s.io/v1', kind: 'TokenRequest', spec: { expirationSeconds: ttl } } })}
+          runId={sa.runId}
+          disabled={!readerSa}
+          sendLabel={t('発行 (POST)', 'Issue (POST)')}
+          onResponse={(e) => {
+            setTtlOk(ttl >= 600);
+            sa.finish(e);
+            const tok = responseJson<{ status?: { token?: string } }>(e)?.status?.token;
+            if (tok) {
+              setSaToken(tok);
+              setTokens((xs) => [...xs.filter((x) => x.label !== 'sa:reader'), { label: 'sa:reader', token: tok }]);
+            }
+          }}
+        />
+        {sa.last && <ResultSummary entry={sa.last.entry} expectOk={sa.last.entry.request?.url.endsWith('/token') ? ttlOk : true} />}
+        {saToken && (
+          <>
+            <JwtView raw={saToken} />
+            <p className="text-xs text-slate-600">{t('ID の選択肢に sa:reader が加わりました。Step 1 で聞けば username は system:serviceaccount:demo:reader。', 'sa:reader is now in the identity pickers. Ask in Step 1 and the username is system:serviceaccount:demo:reader.')}</p>
+            <Expectation ok={false}>
+              {t(
+                '403 "pods is forbidden: User \"system:serviceaccount:demo:reader\" cannot list resource \"pods\" …"。認証は通った (誰かは分かった) が、reader にはまだ何の Role も付いていない',
+                '403 "pods is forbidden: User \"system:serviceaccount:demo:reader\" cannot list resource \"pods\" …". Authentication worked (we know who it is), but reader has no Role yet',
+              )}
+            </Expectation>
+            <HttpExchange spec={kubeSpec({ label: t('reader として Pod を一覧', 'List Pods as reader'), path: kpath(RES.pods), identity: { token: saToken, label: 'sa:reader' } })} runId={saUse.runId} onResponse={saUse.finish} />
+            {saUse.last && <ResultSummary entry={saUse.last.entry} expectOk={false} />}
+          </>
+        )}
+        <Button variant="secondary" small disabled={busy || !readerSa} onClick={() => void cleanupSa()}>
+          {t('ServiceAccount reader を削除', 'Delete ServiceAccount reader')}
+        </Button>
+      </Step>
+
+      <Section title={t('エラーの意味', 'What the errors mean')}>
+        <Card>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-slate-500">
+                <th className="w-40 py-1 pr-2">{t('エラー', 'Error')}</th>
+                <th className="py-1 pr-2">{t('原因', 'Cause')}</th>
+                <th className="w-64 py-1">{t('対処', 'Fix')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-slate-100 align-top">
+                <td className="py-1.5 pr-2 font-mono">401 Unauthorized</td>
+                <td className="py-1.5 pr-2">{t('誰か分からない: トークンがない・間違い・期限切れ。/version や /healthz でも同じ', 'Unknown caller: token missing, wrong or expired. Same even for /version and /healthz')}</td>
+                <td className="py-1.5">{t('正しい Authorization: Bearer <token> を付ける', 'Send a valid Authorization: Bearer <token>')}</td>
+              </tr>
+              <tr className="border-b border-slate-100 align-top">
+                <td className="py-1.5 pr-2 font-mono">403 Forbidden</td>
+                <td className="py-1.5 pr-2">{t('誰かは分かったが RBAC が許していない。message に User / 動詞 / リソース / 名前空間が入る', 'Known caller, but RBAC does not allow it. The message names user / verb / resource / namespace')}</td>
+                <td className="py-1.5">{t('必要なルールを持つ Role を RoleBinding で付ける (権限のある人が)', 'Have someone with permission bind a Role with the needed rule')}</td>
+              </tr>
+              <tr className="border-b border-slate-100 align-top">
+                <td className="py-1.5 pr-2 font-mono">404 NotFound</td>
+                <td className="py-1.5 pr-2">{t('認可は通ったが、オブジェクトがない', 'Authorized, but the object does not exist')}</td>
+                <td className="py-1.5">{t('名前と名前空間を確かめる', 'Check the name and namespace')}</td>
+              </tr>
+              <tr className="align-top">
+                <td className="py-1.5 pr-2 font-mono">422 Invalid</td>
+                <td className="py-1.5 pr-2">{t('roleRef の変更 (field is immutable)、TokenRequest の期限が 10 分未満', 'Changing roleRef (field is immutable), or a TokenRequest under 10 minutes')}</td>
+                <td className="py-1.5">{t('RoleBinding は消して作り直す。expirationSeconds は 600 以上', 'Delete and recreate the RoleBinding; use expirationSeconds ≥ 600')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </Card>
+      </Section>
+
+      <Callout kind="warn" title={t('system:masters は RBAC を通らない', 'system:masters bypasses RBAC')}>
+        {t(
+          'admin (system:masters) が何でもできるのは、cluster-admin が付いているからではなく、このグループが認可の判定そのものを飛ばすからです。RoleBinding を消しても止められません。普段使いの ID には使わないのが原則です。',
+          'admin (system:masters) can do anything not because cluster-admin is bound, but because this group skips the authorization decision itself. Deleting RoleBindings cannot stop it. As a rule, do not use it as an everyday identity.',
+        )}
+      </Callout>
+
+      <Callout kind="k8s" title={t('kubectl で同じものを見る', 'See the same with kubectl')}>
+        <ul>
+          <li>
+            <code>kubectl auth whoami</code> — {t('Step 1 と同じ SelfSubjectReview', 'the same SelfSubjectReview as Step 1')}
+          </li>
+          <li>
+            <code>kubectl auth can-i delete pods -n demo --as bob</code> / <code>kubectl auth can-i --list -n demo</code> — {t('Step 3 (--as は admin のなりすまし)', 'Step 3 (--as is admin impersonating)')}
+          </li>
+          <li>
+            <code>kubectl -n demo create role pod-deleter --verb=delete --resource=pods</code> / <code>kubectl -n demo create rolebinding bob-pod-deleter --role=pod-deleter --user=bob</code>
+          </li>
+          <li>
+            <code>kubectl -n demo create token reader --duration=1h</code> — {t('Step 6 の TokenRequest', 'the TokenRequest of Step 6')}
+          </li>
+          <li>
+            {t(
+              <>
+                注意: k3s の admin kubeconfig で <code>kubectl --token=bob-token auth whoami</code> としても Username は system:admin のまま (クライアント証明書が先に認証される)。bob として試すなら <code>kubectl config set-credentials bob --token=bob-token</code> してから <code>kubectl --user=bob get secrets -n demo</code> → <code>Error from server (Forbidden): secrets is forbidden: User "bob" cannot list resource "secrets" in API group "" in the namespace "demo"</code>
+              </>,
+              <>
+                Caution: with k3s’s admin kubeconfig, <code>kubectl --token=bob-token auth whoami</code> still says system:admin (the client certificate authenticates first). To act as bob, run <code>kubectl config set-credentials bob --token=bob-token</code>, then <code>kubectl --user=bob get secrets -n demo</code> → <code>Error from server (Forbidden): secrets is forbidden: User "bob" cannot list resource "secrets" in API group "" in the namespace "demo"</code>
+              </>,
+            )}
+          </li>
+        </ul>
+      </Callout>
+
+      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
+        <ul>
+          <li>
+            <Link to="/extend/controller">{t('自作コントローラ', 'A home-made controller')}</Link> — {t('ServiceAccount + Role で動くプログラム。ルールを 1 行消すと 403', 'A program running as a ServiceAccount + Role. Remove one rule and it gets 403')}
+          </li>
+          <li>
+            <Link to="/basics/resources">{t('API リソース', 'API resources')}</Link> — {t('動詞 × リソース × API グループ = RBAC のルールの形', 'verb × resource × API group = the shape of an RBAC rule')}
+          </li>
+          <li>
+            <Link to="/inspect/explorer">{t('エクスプローラ', 'Explorer')}</Link> — {t('ID を変えて何が見えるか試す', 'Try what each identity can see')}
+          </li>
+        </ul>
+      </Callout>
+    </Page>
+  );
+}

@@ -1,0 +1,24 @@
+{
+  "_comment": "docker-compose.yml の k3s のフラグ (--node-label / --node-taint) と同じ値。スケジューリングのページの「seed の値に戻す」が読む。playground から変更できるラベルは managedLabels のキーだけ",
+  "managedLabels": ["disktype", "gpu", "topology.kubernetes.io/zone"],
+  "nodes": [
+    {
+      "name": "control-plane",
+      "role": "control-plane",
+      "labels": { "topology.kubernetes.io/zone": "zone-a" },
+      "taints": [{ "key": "node-role.kubernetes.io/control-plane", "effect": "NoSchedule" }]
+    },
+    {
+      "name": "worker-1",
+      "role": "worker",
+      "labels": { "topology.kubernetes.io/zone": "zone-a", "disktype": "ssd" },
+      "taints": []
+    },
+    {
+      "name": "worker-2",
+      "role": "worker",
+      "labels": { "topology.kubernetes.io/zone": "zone-b", "disktype": "hdd" },
+      "taints": []
+    }
+  ]
+}
