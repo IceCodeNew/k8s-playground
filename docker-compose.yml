@@ -25,8 +25,8 @@ services:
     command:
       - server
       - --node-name=control-plane
-      # 学習に使わないアドオンは止める (CoreDNS だけ残す)
-      - --disable=traefik,servicelb,metrics-server,local-storage
+      # 学習に使わないアドオンは止める (CoreDNS と local-path-provisioner は残す。後者は StatefulSet の PVC を各ノードのディレクトリで用意する)
+      - --disable=traefik,servicelb,metrics-server
       - --node-taint=node-role.kubernetes.io/control-plane:NoSchedule
       - --node-label=topology.kubernetes.io/zone=zone-a
       # playground コンテナは https://control-plane:6443 で接続する (証明書の SAN に入れる)

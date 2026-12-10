@@ -65,6 +65,34 @@ export const KIND_INFO: Record<string, { what: Text; actor: Text }> = {
     what: { ja: 'Pod テンプレートの版ごとに ReplicaSet を作り、入れ替える', en: 'Creates one ReplicaSet per Pod template version and rolls between them' },
     actor: { ja: 'deployment-controller', en: 'deployment-controller' },
   },
+  StatefulSet: {
+    what: { ja: 'Pod に 0, 1, 2 … の番号付きの名前と番号ごとの PVC を与え、番号順に作り・消す', en: 'Gives Pods numbered names (0, 1, 2 …) and a PVC per number, and creates / removes them in order' },
+    actor: { ja: 'statefulset-controller', en: 'statefulset-controller' },
+  },
+  DaemonSet: {
+    what: { ja: '条件に合うノードごとに Pod を 1 つずつ置く', en: 'Runs one Pod on every matching node' },
+    actor: { ja: 'daemonset-controller', en: 'daemonset-controller' },
+  },
+  Job: {
+    what: { ja: '終わるまで Pod を動かし、成功の回数を数える', en: 'Runs Pods to completion and counts the successes' },
+    actor: { ja: 'job-controller', en: 'job-controller' },
+  },
+  CronJob: {
+    what: { ja: 'cron 形式の時刻表に従って Job を作る', en: 'Creates Jobs on a cron schedule' },
+    actor: { ja: 'cronjob-controller', en: 'cronjob-controller' },
+  },
+  ControllerRevision: {
+    what: { ja: 'StatefulSet / DaemonSet の Pod テンプレートの版 (履歴)', en: 'A saved version (history) of a StatefulSet / DaemonSet Pod template' },
+    actor: { ja: 'statefulset-controller / daemonset-controller', en: 'statefulset-controller / daemonset-controller' },
+  },
+  PersistentVolumeClaim: {
+    what: { ja: 'ストレージの要求 (容量・アクセスモード・StorageClass)。Pod は名前で参照する', en: 'A request for storage (size, access mode, StorageClass), referenced from Pods by name' },
+    actor: { ja: 'provisioner が PV を作り、persistentvolume-controller が PVC と結ぶ', en: 'A provisioner creates a PV; persistentvolume-controller binds it to the PVC' },
+  },
+  PersistentVolume: {
+    what: { ja: '実際のストレージ 1 つ (ここでは local-path がノードのディレクトリを割り当てる)', en: 'One actual piece of storage (here local-path hands out a directory on one node)' },
+    actor: { ja: 'local-path-provisioner が作り、PVC が消えると消す', en: 'local-path-provisioner creates it and deletes it when the PVC goes away' },
+  },
   Service: {
     what: { ja: 'ラベルセレクタに合う Pod 群への安定した名前と仮想 IP', en: 'A stable name and virtual IP for the Pods matching a label selector' },
     actor: { ja: 'endpointslice-controller が EndpointSlice を作り、各ノードの kube-proxy が転送ルールにする', en: 'endpointslice-controller writes EndpointSlices; kube-proxy on every node turns them into forwarding rules' },
@@ -118,6 +146,12 @@ export const LANES: Record<string, { label: Text; className: string }> = {
   nodeport: { label: { ja: 'NodePort (kube-proxy)', en: 'NodePort (kube-proxy)' }, className: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
   'deployment-controller': { label: { ja: 'deployment-controller', en: 'deployment-controller' }, className: 'bg-amber-100 text-amber-800 border-amber-300' },
   'replicaset-controller': { label: { ja: 'replicaset-controller', en: 'replicaset-controller' }, className: 'bg-orange-100 text-orange-800 border-orange-300' },
+  'statefulset-controller': { label: { ja: 'statefulset-controller', en: 'statefulset-controller' }, className: 'bg-sky-100 text-sky-800 border-sky-300' },
+  'daemonset-controller': { label: { ja: 'daemonset-controller', en: 'daemonset-controller' }, className: 'bg-blue-100 text-blue-800 border-blue-300' },
+  'cronjob-controller': { label: { ja: 'cronjob-controller', en: 'cronjob-controller' }, className: 'bg-purple-100 text-purple-800 border-purple-300' },
+  'job-controller': { label: { ja: 'job-controller', en: 'job-controller' }, className: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200' },
+  'persistentvolume-controller': { label: { ja: 'persistentvolume-controller', en: 'persistentvolume-controller' }, className: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
+  'local-path-provisioner': { label: { ja: 'local-path-provisioner', en: 'local-path-provisioner' }, className: 'bg-stone-100 text-stone-800 border-stone-300' },
   'default-scheduler': { label: { ja: 'scheduler', en: 'scheduler' }, className: 'bg-violet-100 text-violet-800 border-violet-300' },
   'endpointslice-controller': { label: { ja: 'endpointslice-controller', en: 'endpointslice-controller' }, className: 'bg-teal-100 text-teal-800 border-teal-300' },
   'taint-eviction-controller': { label: { ja: 'taint-eviction-controller', en: 'taint-eviction-controller' }, className: 'bg-rose-100 text-rose-800 border-rose-300' },

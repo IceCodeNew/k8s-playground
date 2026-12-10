@@ -36,7 +36,16 @@ export function TracePanel({ onClose }: { onClose: () => void }) {
     .slice()
     .reverse();
   return (
-    <aside className="flex h-full w-[460px] shrink-0 flex-col border-l border-slate-200 bg-white">
+    <aside className="relative flex h-full w-[460px] shrink-0 flex-col border-l border-slate-200 bg-white">
+      {/* 左の縁のつまみ: 押すと閉じる (閉じたあとは右端の帯から開く) */}
+      <button
+        type="button"
+        onClick={onClose}
+        title={t('HTTP トレースを閉じる', 'Close the HTTP trace')}
+        className="absolute top-1/2 -left-3.5 z-10 flex h-14 w-3.5 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-slate-300 bg-white text-xs text-slate-500 shadow-sm hover:bg-indigo-50 hover:text-indigo-700"
+      >
+        ⟩
+      </button>
       <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
         <h2 className="text-sm font-semibold whitespace-nowrap text-slate-900">{t('HTTP トレース', 'HTTP trace')}</h2>
         <Badge>{entries.length}</Badge>
@@ -44,8 +53,8 @@ export function TracePanel({ onClose }: { onClose: () => void }) {
         <Button variant="ghost" small onClick={() => void clearTrace()}>
           {t('クリア', 'Clear')}
         </Button>
-        <Button variant="ghost" small onClick={onClose} title={t('閉じる', 'Close')}>
-          ✕
+        <Button variant="ghost" small onClick={onClose} title={t('HTTP トレースを閉じる', 'Close the HTTP trace')}>
+          ⟩
         </Button>
       </div>
       <label className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1 text-[11px] text-slate-600">

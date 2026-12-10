@@ -111,8 +111,8 @@ const TOURS: Array<{ to: string; title: Text; body: Text }> = [
     to: '/extend/controller',
     title: { ja: '6. コントローラを自分で動かす', en: '6. Run a controller yourself' },
     body: {
-      ja: 'CRD Website と、それを Deployment + Service にする 200 行のコントローラ。止めると何も起きない',
-      en: 'A Website CRD and a 200-line controller that turns it into a Deployment + Service. Stop it and nothing happens',
+      ja: 'CRD Website と、それを Deployment + Service にする約 300 行のコントローラ。止めると何も起きない',
+      en: 'A Website CRD and a ~300-line controller that turns it into a Deployment + Service. Stop it and nothing happens',
     },
   },
 ];

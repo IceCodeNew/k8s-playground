@@ -34,6 +34,8 @@ export type K8sObject = {
   };
   spec?: {
     nodeName?: string;
+    /** PersistentVolume: 結ばれている PVC */
+    claimRef?: { namespace?: string; name?: string };
     replicas?: number;
     unschedulable?: boolean;
     taints?: Taint[];
@@ -79,9 +81,17 @@ const SOURCES: Source[] = [
   { kind: 'Pod', path: `/api/v1/namespaces/${ns}/pods` },
   { kind: 'ReplicaSet', path: `/apis/apps/v1/namespaces/${ns}/replicasets` },
   { kind: 'Deployment', path: `/apis/apps/v1/namespaces/${ns}/deployments` },
+  { kind: 'StatefulSet', path: `/apis/apps/v1/namespaces/${ns}/statefulsets` },
+  { kind: 'DaemonSet', path: `/apis/apps/v1/namespaces/${ns}/daemonsets` },
+  { kind: 'ControllerRevision', path: `/apis/apps/v1/namespaces/${ns}/controllerrevisions` },
+  { kind: 'Job', path: `/apis/batch/v1/namespaces/${ns}/jobs` },
+  { kind: 'CronJob', path: `/apis/batch/v1/namespaces/${ns}/cronjobs` },
   { kind: 'Service', path: `/api/v1/namespaces/${ns}/services` },
   { kind: 'EndpointSlice', path: `/apis/discovery.k8s.io/v1/namespaces/${ns}/endpointslices` },
   { kind: 'ConfigMap', path: `/api/v1/namespaces/${ns}/configmaps` },
+  { kind: 'PersistentVolumeClaim', path: `/api/v1/namespaces/${ns}/persistentvolumeclaims` },
+  // PV はクラスタ全体のもの。demo の PVC と結ばれたもの (local-path は作るときに claimRef を入れる) だけ持つ
+  { kind: 'PersistentVolume', path: '/api/v1/persistentvolumes', keep: (o) => o.spec?.claimRef?.namespace === ns },
   { kind: 'PodDisruptionBudget', path: `/apis/policy/v1/namespaces/${ns}/poddisruptionbudgets` },
   { kind: 'ServiceAccount', path: `/api/v1/namespaces/${ns}/serviceaccounts` },
   { kind: 'Role', path: `/apis/rbac.authorization.k8s.io/v1/namespaces/${ns}/roles` },
@@ -123,6 +133,10 @@ export type ChangeDetail =
   | { what: 'unschedulable'; value: boolean }
   | { what: 'finalizers'; finalizers: string[] }
   | { what: 'status' }
+  /** ワークロードの status を 1 行にしたもの (フィールド名は API のまま) */
+  | { what: 'counts'; text: string }
+  /** WaitForFirstConsumer の PVC に、スケジューラが選んだノードを書いた */
+  | { what: 'selectedNode'; node: string }
   | { what: 'modified' };
 
 export type Change = {
@@ -175,6 +189,7 @@ function laneOfManager(manager: string | undefined): string | null {
   if (!manager || manager === 'k3s') return null;
   if (manager === 'website-controller') return 'website-controller';
   if (manager === 'playground-admin') return 'playground';
+  if (manager === 'local-path-provisioner') return 'local-path-provisioner';
   if (manager.startsWith('deploy@') || manager.startsWith('helm')) return 'k3s-addon';
   return 'browser';
 }
@@ -184,6 +199,44 @@ const restarts = (pod: K8sObject) => (pod.status?.containerStatuses ?? []).reduc
 const ctrlOwner = (o: K8sObject) => o.metadata.ownerReferences?.find((r) => r.controller) ?? o.metadata.ownerReferences?.[0];
 const taintList = (node: K8sObject) => (node.spec?.taints ?? []).map((x) => `${x.key}${x.value ? `=${x.value}` : ''}:${x.effect}`);
 const nodeReadyCond = (node: K8sObject) => node.status?.conditions?.find((c) => c.type === 'Ready');
+
+/** 持ち主の種類 → その子を作るコントローラ (k3s では manager がすべて "k3s" なので、持ち主から決める) */
+const CREATED_BY: Record<string, string> = {
+  ReplicaSet: 'replicaset-controller',
+  Deployment: 'deployment-controller',
+  StatefulSet: 'statefulset-controller',
+  DaemonSet: 'daemonset-controller',
+  Job: 'job-controller',
+  CronJob: 'cronjob-controller',
+};
+
+/** ワークロードの種類 → status を書くコントローラ */
+const WORKLOAD_CONTROLLER: Record<string, string> = { StatefulSet: 'statefulset-controller', DaemonSet: 'daemonset-controller', Job: 'job-controller', CronJob: 'cronjob-controller' };
+
+/** ワークロードの status を 1 行に (フィールド名は API のまま) */
+function workloadCounts(kind: string, o: K8sObject): string {
+  const s = o.status ?? {};
+  const n = (k: string) => (typeof s[k] === 'number' ? (s[k] as number) : 0);
+  switch (kind) {
+    case 'StatefulSet':
+      return `replicas ${n('replicas')} · ready ${n('readyReplicas')} · current ${n('currentReplicas')} · updated ${n('updatedReplicas')}`;
+    case 'DaemonSet':
+      return `desired ${n('desiredNumberScheduled')} · current ${n('currentNumberScheduled')} · ready ${n('numberReady')} · updated ${n('updatedNumberScheduled')}`;
+    case 'Job': {
+      const conds = (s.conditions ?? []).filter((c) => c.status === 'True').map((c) => c.type);
+      return `active ${n('active')} · succeeded ${n('succeeded')} · failed ${n('failed')}${conds.length ? ` · ${conds.join(', ')}` : ''}`;
+    }
+    case 'CronJob': {
+      const active = Array.isArray(s.active) ? s.active.length : 0;
+      const last = typeof s.lastScheduleTime === 'string' ? s.lastScheduleTime.slice(11, 19) : '—';
+      return `active ${active} · lastScheduleTime ${last}`;
+    }
+  }
+  return '';
+}
+
+/** spec が変わらない status の細かい変化 (probe の時刻など) は流さない種類 */
+const QUIET_KINDS = new Set(['Pod', 'Node', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob', 'PersistentVolumeClaim', 'PersistentVolume', 'ControllerRevision']);
 
 function labelDiff(prev: K8sObject, next: K8sObject): ChangeDetail | null {
   const a = prev.metadata.labels ?? {};
@@ -206,7 +259,15 @@ function describe(kind: string, type: Change['type'], obj: K8sObject, prev: K8sO
     if (type !== 'ADDED') return null;
     const controller = obj.reportingController || obj.deprecatedSource?.component || 'unknown';
     const instance = obj.reportingInstance || obj.deprecatedSource?.host;
-    const actor = controller === 'kubelet' && instance ? `kubelet/${instance}` : controller === 'node-controller' ? 'node-lifecycle-controller' : controller;
+    const actor =
+      controller === 'kubelet' && instance
+        ? `kubelet/${instance}`
+        : controller === 'node-controller'
+          ? 'node-lifecycle-controller'
+          : // local-path-provisioner は "rancher.io/local-path_<Pod 名>_<uuid>" と名乗る
+            controller.startsWith('rancher.io/local-path')
+            ? 'local-path-provisioner'
+            : controller;
     return { actor, details: [{ what: 'event', reason: obj.reason ?? '', note: obj.note ?? '', type: obj.type ?? 'Normal', regarding: { kind: obj.regarding?.kind ?? '', name: obj.regarding?.name ?? '' } }] };
   }
 
@@ -219,9 +280,10 @@ function describe(kind: string, type: Change['type'], obj: K8sObject, prev: K8sO
   if (type === 'ADDED') {
     let actor = userLane ?? 'k3s';
     if (!userLane) {
-      if (kind === 'Pod' && owner?.kind === 'ReplicaSet') actor = 'replicaset-controller';
-      else if (kind === 'ReplicaSet' && owner?.kind === 'Deployment') actor = 'deployment-controller';
+      if (owner && CREATED_BY[owner.kind]) actor = CREATED_BY[owner.kind];
       else if (kind === 'EndpointSlice') actor = 'endpointslice-controller';
+      // volumeClaimTemplates から PVC を作るのは statefulset-controller (保持ポリシーが既定の Retain なら持ち主は付かない)
+      else if (kind === 'PersistentVolumeClaim') actor = 'statefulset-controller';
     }
     const details: ChangeDetail[] = [{ what: 'created', ...(owner ? { owner: { kind: owner.kind, name: owner.name } } : {}) }];
     if (kind === 'EndpointSlice') details.push({ what: 'endpoints', ...endpointsOf(obj) });
@@ -304,13 +366,44 @@ function describe(kind: string, type: Change['type'], obj: K8sObject, prev: K8sO
       if (!!prev.spec?.unschedulable !== !!obj.spec?.unschedulable) details.push({ what: 'unschedulable', value: !!obj.spec?.unschedulable });
       break;
     }
+    case 'StatefulSet':
+    case 'DaemonSet':
+    case 'Job':
+    case 'CronJob': {
+      if (prev.spec?.replicas !== obj.spec?.replicas) details.push({ what: 'replicas', from: prev.spec?.replicas, to: obj.spec?.replicas });
+      const before = workloadCounts(kind, prev);
+      const after = workloadCounts(kind, obj);
+      if (before !== after) {
+        details.push({ what: 'counts', text: after });
+        if (statusWrite || sameGeneration) actor = WORKLOAD_CONTROLLER[kind];
+      }
+      break;
+    }
+    case 'PersistentVolumeClaim': {
+      const node = obj.metadata.annotations?.['volume.kubernetes.io/selected-node'];
+      if (node && node !== prev.metadata.annotations?.['volume.kubernetes.io/selected-node']) {
+        details.push({ what: 'selectedNode', node });
+        actor = 'default-scheduler';
+      }
+      // phase (Pending → Bound) を書くのは PV と PVC を結ぶ persistentvolume-controller だけ
+      if (prev.status?.phase !== obj.status?.phase) {
+        details.push({ what: 'phase', from: prev.status?.phase, to: obj.status?.phase });
+        actor = 'persistentvolume-controller';
+      }
+      break;
+    }
+    case 'PersistentVolume':
+      if (prev.status?.phase !== obj.status?.phase) {
+        details.push({ what: 'phase', from: prev.status?.phase, to: obj.status?.phase });
+        actor = 'persistentvolume-controller';
+      }
+      break;
     case 'Website':
       if (JSON.stringify(prev.status ?? null) !== JSON.stringify(obj.status ?? null)) details.push({ what: 'status' });
       break;
   }
   if (!details.length) {
-    // status の細かい変化 (probe の時刻など) は流さない
-    if (kind === 'Pod' || kind === 'Node' || kind === 'Deployment' || kind === 'ReplicaSet') return null;
+    if (QUIET_KINDS.has(kind)) return null;
     details.push({ what: 'modified' });
   }
   return { actor, details, manager: writer.manager };

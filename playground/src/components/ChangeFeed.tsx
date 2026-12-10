@@ -49,6 +49,10 @@ function detailText(d: ChangeDetail): ReactNode {
       return `finalizers: [${d.finalizers.join(', ')}]`;
     case 'status':
       return t('status を更新', 'status updated');
+    case 'counts':
+      return d.text;
+    case 'selectedNode':
+      return t(`スケジューラがノード ${d.node} を選んだ (volume.kubernetes.io/selected-node)`, `the scheduler picked node ${d.node} (volume.kubernetes.io/selected-node)`);
     case 'modified':
       return t('更新', 'modified');
   }

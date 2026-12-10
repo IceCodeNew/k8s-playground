@@ -6,7 +6,8 @@ type OwnerRef = { apiVersion?: string; kind: string; name: string; uid: string; 
 export type Condition = { type: string; status: string; reason?: string; message?: string; lastTransitionTime?: string; lastHeartbeatTime?: string };
 export type Taint = { key: string; value?: string; effect: string; timeAdded?: string };
 type ContainerState = { waiting?: { reason?: string; message?: string }; running?: { startedAt?: string }; terminated?: { reason?: string; exitCode?: number; message?: string } };
-export type ContainerStatus = { name: string; ready?: boolean; restartCount?: number; image?: string; state?: ContainerState; lastState?: ContainerState };
+export type ContainerStatus = { name: string; ready?: boolean; started?: boolean; restartCount?: number; image?: string; state?: ContainerState; lastState?: ContainerState };
+export type Toleration = { key?: string; operator?: string; value?: string; effect?: string; tolerationSeconds?: number };
 
 export type K8sObject = {
   apiVersion?: string;
@@ -37,14 +38,36 @@ export type K8sObject = {
     type?: string;
     clusterIP?: string;
     ports?: Array<{ name?: string; port?: number; targetPort?: number | string; nodePort?: number }>;
-    containers?: Array<{ name: string; image?: string; args?: string[] }>;
+    containers?: Array<{ name: string; image?: string; args?: string[]; command?: string[]; resources?: { requests?: Record<string, string>; limits?: Record<string, string> } }>;
+    /** restartPolicy: 'Always' の init コンテナはサイドカー */
+    initContainers?: Array<{ name: string; image?: string; restartPolicy?: string }>;
+    tolerations?: Toleration[];
     serviceAccountName?: string;
+    /** StatefulSet: Pod ごとの DNS 名に使う headless Service */
+    serviceName?: string;
+    podManagementPolicy?: string;
+    /** PersistentVolume: 結ばれている PVC / PersistentVolumeClaim: 結ばれている PV */
+    claimRef?: { namespace?: string; name?: string };
+    volumeName?: string;
+    storageClassName?: string;
+    /** CronJob */
+    schedule?: string;
+    suspend?: boolean;
+    /** PodDisruptionBudget */
+    minAvailable?: number | string;
+    maxUnavailable?: number | string;
     [k: string]: unknown;
   };
   status?: {
     phase?: string;
     conditions?: Condition[];
     containerStatuses?: ContainerStatus[];
+    initContainerStatuses?: ContainerStatus[];
+    qosClass?: string;
+    hostIP?: string;
+    /** Node */
+    capacity?: Record<string, string>;
+    allocatable?: Record<string, string>;
     podIP?: string;
     replicas?: number;
     readyReplicas?: number;
@@ -96,6 +119,10 @@ export type ChangeDetail =
   | { what: 'unschedulable'; value: boolean }
   | { what: 'finalizers'; finalizers: string[] }
   | { what: 'status' }
+  /** ワークロードの status を 1 行にしたもの (フィールド名は API のまま) */
+  | { what: 'counts'; text: string }
+  /** WaitForFirstConsumer の PVC に、スケジューラが選んだノードを書いた */
+  | { what: 'selectedNode'; node: string }
   | { what: 'modified' };
 
 /** watch で見えた 1 つの変化 (サーバーの informer.ts と同じ形) */
@@ -212,6 +239,17 @@ export function podRestarts(pod: K8sObject): number {
 /** kubectl get pods の STATUS 列に近いもの */
 export function podStatusText(pod: K8sObject): string {
   if (pod.metadata.deletionTimestamp) return 'Terminating';
+  // init コンテナ: kubectl と同じく、まだ終わっていない最初のものを見る (起動済みのサイドカーは済んだものとして数える)
+  const initSpecs = pod.spec?.initContainers ?? [];
+  const inits = pod.status?.initContainerStatuses ?? [];
+  for (let i = 0; i < inits.length; i++) {
+    const c = inits[i];
+    const sidecar = initSpecs.find((s) => s.name === c.name)?.restartPolicy === 'Always';
+    if (c.state?.terminated?.exitCode === 0 || (sidecar && c.started)) continue;
+    if (c.state?.terminated) return c.state.terminated.reason ? `Init:${c.state.terminated.reason}` : `Init:ExitCode:${c.state.terminated.exitCode ?? '?'}`;
+    if (c.state?.waiting?.reason && c.state.waiting.reason !== 'PodInitializing') return `Init:${c.state.waiting.reason}`;
+    return `Init:${i}/${initSpecs.length}`;
+  }
   for (const c of pod.status?.containerStatuses ?? []) {
     if (c.state?.waiting?.reason) return c.state.waiting.reason;
     if (c.state?.terminated?.reason) return c.state.terminated.reason;

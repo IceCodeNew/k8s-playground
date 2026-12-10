@@ -174,8 +174,15 @@ export function App() {
           <Link to="/inspect/events" className="whitespace-nowrap hover:text-indigo-300">
             {t('イベント', 'Events')}
           </Link>
-          <button type="button" className="whitespace-nowrap hover:text-indigo-300" onClick={() => toggleTrace(!traceOpen)}>
-            {t('HTTP トレース', 'HTTP trace')} {traceOpen ? '◂' : '▸'} <Badge color="indigo">{trace.length}</Badge>
+          <button
+            type="button"
+            aria-pressed={traceOpen}
+            title={traceOpen ? t('HTTP トレースを閉じる', 'Close the HTTP trace') : t('HTTP トレースを開く', 'Open the HTTP trace')}
+            className={`flex items-center gap-1.5 rounded px-2 py-1 whitespace-nowrap ${traceOpen ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
+            onClick={() => toggleTrace(!traceOpen)}
+          >
+            {t('HTTP トレース', 'HTTP trace')} <Badge color="indigo">{trace.length}</Badge>
+            <span aria-hidden>{traceOpen ? '⟩' : '⟨'}</span>
           </button>
           <LangSwitch lang={lang} />
         </nav>
@@ -200,7 +207,21 @@ export function App() {
         <main className="min-w-0 flex-1 overflow-y-auto">
           <Page key={path} />
         </main>
-        {traceOpen && <TracePanel onClose={() => toggleTrace(false)} />}
+        {traceOpen ? (
+          <TracePanel onClose={() => toggleTrace(false)} />
+        ) : (
+          // 閉じているあいだは右端に細い帯を残す。押すと開く (件数も見える)
+          <button
+            type="button"
+            onClick={() => toggleTrace(true)}
+            title={t('HTTP トレースを開く', 'Open the HTTP trace')}
+            className="flex w-9 shrink-0 flex-col items-center gap-2 border-l border-slate-200 bg-white py-3 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+          >
+            <span aria-hidden className="text-sm">⟨</span>
+            <span className="text-xs font-semibold whitespace-nowrap [writing-mode:vertical-rl]">{t('HTTP トレース', 'HTTP trace')}</span>
+            <Badge color="indigo">{trace.length}</Badge>
+          </button>
+        )}
       </div>
       <JwtModal />
     </div>

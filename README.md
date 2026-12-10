@@ -64,7 +64,7 @@ The cluster state lives in the k3s containers’ anonymous volumes, so `down` (w
 
 - **Menu on the left**: pick a topic
 - **Page in the middle**: go through steps ① ② ③ … from top to bottom. Each experiment shows what to expect (✅ succeeds / ❌ rejected — and why) before you send, and a result summary after. Failure cases are experiments too
-- **HTTP trace on the right**: the HTTP the playground sent (click to open request / response) and, as teal “seen via watch” rows, the Events and status changes the cluster components wrote in response. Toggle it with “HTTP trace” in the top bar
+- **HTTP trace on the right**: the HTTP the playground sent (click to open request / response) and, as teal “seen via watch” rows, the Events and status changes the cluster components wrote in response. Close it with the ⟩ tab on its left edge (or “HTTP trace” in the top bar) to give the page more room; while closed, a slim bar on the right edge shows the number of entries and opens it again
 - **Live views**: the nodes × Pods board, the change feed and the sequence diagrams update through the playground server’s informer (LIST + WATCH), the same mechanism controllers use
 
 ### Users

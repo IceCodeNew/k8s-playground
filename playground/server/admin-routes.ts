@@ -29,21 +29,24 @@ const SEED_OBJECTS: Record<string, true> = { 'RoleBinding/developers-edit': true
 const RESET_KINDS: Array<{ kind: string; path: (name: string) => string }> = [
   { kind: 'Website', path: (n) => `/apis/example.com/v1/namespaces/${ns}/websites/${n}` },
   { kind: 'Deployment', path: (n) => `/apis/apps/v1/namespaces/${ns}/deployments/${n}` },
+  { kind: 'StatefulSet', path: (n) => `/apis/apps/v1/namespaces/${ns}/statefulsets/${n}` },
+  { kind: 'DaemonSet', path: (n) => `/apis/apps/v1/namespaces/${ns}/daemonsets/${n}` },
+  { kind: 'CronJob', path: (n) => `/apis/batch/v1/namespaces/${ns}/cronjobs/${n}` },
+  { kind: 'Job', path: (n) => `/apis/batch/v1/namespaces/${ns}/jobs/${n}` },
   { kind: 'ReplicaSet', path: (n) => `/apis/apps/v1/namespaces/${ns}/replicasets/${n}` },
   { kind: 'Pod', path: (n) => `/api/v1/namespaces/${ns}/pods/${n}` },
   { kind: 'Service', path: (n) => `/api/v1/namespaces/${ns}/services/${n}` },
   { kind: 'ConfigMap', path: (n) => `/api/v1/namespaces/${ns}/configmaps/${n}` },
   { kind: 'PodDisruptionBudget', path: (n) => `/apis/policy/v1/namespaces/${ns}/poddisruptionbudgets/${n}` },
+  // StatefulSet の PVC は既定 (Retain) では StatefulSet を消しても残る。Pod が消えてから消す
+  { kind: 'PersistentVolumeClaim', path: (n) => `/api/v1/namespaces/${ns}/persistentvolumeclaims/${n}` },
   { kind: 'Role', path: (n) => `/apis/rbac.authorization.k8s.io/v1/namespaces/${ns}/roles/${n}` },
   { kind: 'RoleBinding', path: (n) => `/apis/rbac.authorization.k8s.io/v1/namespaces/${ns}/rolebindings/${n}` },
   { kind: 'ServiceAccount', path: (n) => `/api/v1/namespaces/${ns}/serviceaccounts/${n}` },
 ];
 
-/** informer が見ていない種類 (Secret / Job) は LIST して片付ける */
-const EXTRA_KINDS: Array<{ kind: string; list: string }> = [
-  { kind: 'Secret', list: `/api/v1/namespaces/${ns}/secrets` },
-  { kind: 'Job', list: `/apis/batch/v1/namespaces/${ns}/jobs` },
-];
+/** informer が見ていない種類 (Secret) は LIST して片付ける */
+const EXTRA_KINDS: Array<{ kind: string; list: string }> = [{ kind: 'Secret', list: `/api/v1/namespaces/${ns}/secrets` }];
 
 async function resetDemo(): Promise<{ deleted: string[]; failed: string[] }> {
   stopController();
@@ -69,7 +72,8 @@ async function resetDemo(): Promise<{ deleted: string[]; failed: string[] }> {
       ...traceLabel(`片付け: ${kind} ${o.metadata.name} を削除`, `Clean up: delete ${kind} ${o.metadata.name}`),
       runId,
       method: 'DELETE',
-      url: api(`${path}${kind === 'Job' ? '?propagationPolicy=Background' : ''}`),
+      // Job / CronJob の REST の既定は子を残す (orphan)。Pod まで消すために Background を指定する
+      url: api(`${path}${kind === 'Job' || kind === 'CronJob' ? '?propagationPolicy=Background' : ''}`),
       headers: admin(),
     });
     (r.status < 300 || r.status === 404 ? deleted : failed).push(`${kind}/${o.metadata.name}`);
