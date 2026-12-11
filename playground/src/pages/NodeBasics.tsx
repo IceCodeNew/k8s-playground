@@ -363,7 +363,7 @@ export function NodeBasics() {
               className="mt-2 text-xs text-slate-600"
               items={[
                 t('この環境では cpu・memory・pods は capacity = allocatable (予約なし)。ephemeral-storage だけ allocatable が小さい。3 台とも Docker VM を見ているので cpu 18 / memory 8122268Ki / pods 110', 'Here cpu, memory and pods have capacity = allocatable (nothing reserved); only ephemeral-storage is smaller. All three nodes see the Docker VM: cpu 18 / memory 8122268Ki / pods 110', '此处 cpu、memory 和 pods 的 capacity 与 allocatable 相等（没有预留），只有 ephemeral-storage 的 allocatable 较小。3 个节点都使用同一台 Docker 虚拟机的资源（cpu 18 / memory 8122268Ki / pods 110）'),
-                t('conditions は MemoryPressure / DiskPressure / PIDPressure / Ready の 4 つ。Pressure は False が健康、Ready は True が健康。NetworkUnavailable はこのクラスタのノードには無い', 'The conditions are MemoryPressure / DiskPressure / PIDPressure / Ready. Pressures are healthy when False, Ready when True. NetworkUnavailable does not exist on this cluster’s nodes', '此处的节点条件包括 MemoryPressure、DiskPressure、PIDPressure 和 Ready。健康时，压力条件为 False，Ready 为 True。此集群的节点没有 NetworkUnavailable 条件'),
+                t('conditions は MemoryPressure / DiskPressure / PIDPressure / Ready の 4 つ。Pressure は False が健康、Ready は True が健康。NetworkUnavailable はこのクラスタのノードには無い', 'The conditions are MemoryPressure / DiskPressure / PIDPressure / Ready. Pressures are healthy when False, Ready when True. NetworkUnavailable does not exist on this cluster’s nodes', '此处的节点状况包括 MemoryPressure、DiskPressure、PIDPressure 和 Ready。健康时，压力条件为 False，Ready 为 True。此集群的节点没有 NetworkUnavailable 条件'),
                 t('managedFields (GET の応答で見える) は k3s では manager "k3s" (labels・podCIDR・status) と "playground" (あなたが変えた taints など) だけ。k3s は controller-manager と kubelet が 1 プロセスなので、上の「書く人」は Kubernetes の役割で書いている', 'managedFields (visible in the GET response) show only manager "k3s" (labels, podCIDR, status) and "playground" (taints etc. you changed). k3s runs controller-manager and kubelet in one process, so “Written by” above names the Kubernetes roles', 'GET 响应的 managedFields 只显示 "k3s"（标签、podCIDR、status）和 "playground"（本实验中修改的污点等）两个管理器。k3s 在同一个进程中运行 controller-manager 和 kubelet，因此上方的写入方按 Kubernetes 组件列出'),
               ]}
             />
@@ -575,7 +575,7 @@ export function NodeBasics() {
           after={(last, entries) => (
             <>
               {entries.length > 0 && <SequenceDiagram entries={entries} />}
-              <ChangeFeed since={last.since} kinds={['Node', 'Pod', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent', '发送请求后监视到的变更')} />
+              <ChangeFeed since={last.since} kinds={['Node', 'Pod', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent', '发送请求后 通过 Watch 观察到的变更')} />
             </>
           )}
         />

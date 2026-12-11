@@ -116,7 +116,7 @@ export function Selectors() {
 
   return (
     <Page
-      title={t('ラベルセレクタで絞り込む', 'Querying with label selectors', '用标签选择算符查询')}
+      title={t('ラベルセレクタで絞り込む', 'Querying with label selectors', '用标签选择器查询')}
       lead={t(
         <>
           <p>
@@ -132,9 +132,9 @@ export function Selectors() {
         </>,
         <>
           <p>
-            标签是对象上的<strong>字符串键值对</strong>，标签选择算符用这些标签<strong>查询对象</strong>。Service 和 Pod 之间没有持久化的关联，控制器每次计算选择结果时都会重新查询。
+            标签是对象上的<strong>字符串键值对</strong>，标签选择器用这些标签<strong>查询对象</strong>。Service 和 Pod 之间没有持久化的关联，控制器每次计算选择结果时都会重新查询。
           </p>
-          <p>向 API 服务器发送同样的查询，验证语法规则，并查看控制器和调度器在何处使用选择算符。</p>
+          <p>向 API 服务器发送同样的查询，验证语法规则，并查看控制器和调度器在何处使用选择器。</p>
         </>,
       )}
     >
@@ -165,7 +165,7 @@ export function Selectors() {
         {labelPreset ? (
           <Expectation ok={labelPreset.ok}>{tr(labelPreset.explain)}</Expectation>
         ) : (
-          <Expectation ok={reqs !== null}>{reqs ? t('ブラウザの下見では読めた。API サーバーの判定を見よう', 'The browser preview could parse it. See what the API server says', '浏览器预览已解析该选择算符。发送请求查看 API 服务器的结果。') : t('ブラウザの下見では読めなかった。API サーバーのエラー文を見よう', 'The browser preview could not parse it. See the API server’s error text', '浏览器预览无法解析该选择算符。发送请求查看 API 服务器的错误消息。')}</Expectation>
+          <Expectation ok={reqs !== null}>{reqs ? t('ブラウザの下見では読めた。API サーバーの判定を見よう', 'The browser preview could parse it. See what the API server says', '浏览器预览已解析该选择器。发送请求查看 API 服务器的结果。') : t('ブラウザの下見では読めなかった。API サーバーのエラー文を見よう', 'The browser preview could not parse it. See the API server’s error text', '浏览器预览无法解析该选择器。发送请求查看 API 服务器的错误消息。')}</Expectation>
         )}
         <HttpExchange
           spec={kubeSpec({
@@ -318,12 +318,12 @@ export function Selectors() {
           items={[
             t('値: 空文字か、英数字・- _ . からなり先頭と末尾が英数字 (正規表現はエラー文のとおり)', 'Value: empty, or alphanumerics plus - _ . starting and ending with an alphanumeric (regex as in the error text)', '标签值可以为空，也可以使用字母、数字和 - _ .，但首尾必须是字母或数字。正则表达式见错误消息。'),
             t('キー: 任意の接頭辞 (DNS 名) + / + 名前。kubernetes.io/ や k8s.io/ の接頭辞は Kubernetes 自身が使う', 'Key: an optional prefix (DNS name) + / + name. The kubernetes.io/ and k8s.io/ prefixes are used by Kubernetes itself', '标签键由名称和可选前缀组成，前缀是 DNS 名称，用 / 分隔。Kubernetes 自身使用 kubernetes.io/ 和 k8s.io/ 前缀。'),
-            t('任意の文字列を載せたいならラベルではなく annotations (セレクタでは引けない)', 'For arbitrary strings use annotations instead (not selectable)', '任意字符串可写入注解，选择算符无法按注解筛选对象。'),
+            t('任意の文字列を載せたいならラベルではなく annotations (セレクタでは引けない)', 'For arbitrary strings use annotations instead (not selectable)', '任意字符串可写入注解，选择器无法按注解筛选对象。'),
           ]}
         />
       </Step>
 
-      <Section title={t('誰がどこでセレクタを評価するか', 'Who evaluates selectors where', '选择算符由谁计算、在哪里计算')}>
+      <Section title={t('誰がどこでセレクタを評価するか', 'Who evaluates selectors where', '选择器由谁计算、在哪里计算')}>
         <Card>
           <FieldList rows={EVALUATORS.map((r) => ({ term: r.who, desc: tr(r.what), meta: tr(r.sel) }))} />
         </Card>
@@ -398,8 +398,8 @@ export function Selectors() {
 
       <Related
         links={[
-          { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices', 'Service 与 EndpointSlice'), why: t('セレクタが通信先を決める', 'A selector decides where traffic goes', '选择算符决定流量去向') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('ラベルを外すと ReplicaSet が手放す', 'Remove a label and the ReplicaSet lets go', '移除标签后，ReplicaSet 会释放该 Pod') },
+          { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices', 'Service 与 EndpointSlice'), why: t('セレクタが通信先を決める', 'A selector decides where traffic goes', '选择器决定流量去向') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('ラベルを外すと ReplicaSet が手放す', 'Remove a label and the ReplicaSet lets go', '移除标签后，ReplicaSet 会释放该 Pod') },
           { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling', '调度'), why: t('ノードのラベルと nodeSelector', 'Node labels and nodeSelector', '节点标签与 nodeSelector') },
           { to: '/labels/map', label: t('関係マップ', 'Relation map', '关系图') },
         ]}

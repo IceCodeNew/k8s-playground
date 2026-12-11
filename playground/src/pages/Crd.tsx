@@ -123,7 +123,7 @@ const CREATE_PRESETS: CreatePreset[] = [
     explain: {
       ja: '201 だが応答ヘッダーに Warning: unknown field "spec.color"。フィールドは捨てられる (pruning)。ここでは dryRun=All なので保存はされない',
       en: '201, but the response carries Warning: unknown field "spec.color" and the field is dropped (pruning). dryRun=All here, so nothing is stored',
-      'zh-CN': '201，但响应头包含 Warning: unknown field "spec.color"，该字段已被丢弃（pruning）。本页使用 dryRun=All，因此不会保存。',
+      'zh-CN': '201，但响应头包含 Warning: unknown field "spec.color"，该字段已被剪裁（pruning）。本页使用 dryRun=All，因此不会保存。',
     },
     name: 'colorful',
     spec: { message: 'with a color', color: 'red' },
@@ -501,7 +501,7 @@ export function Crd() {
           { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller', '编写控制器'), why: t('Website を実際に動かす', 'Make Websites actually run', '让 Website 实际运行') },
           { to: '/basics/resources', label: t('API リソース', 'API resources', 'API 资源'), why: t('どの型も同じ形のパスとオブジェクト', 'Every type has the same shape of path and object', '了解各资源类型共用的路径和对象结构') },
           { to: '/basics/writes', label: t('書き込みの種類', 'Kinds of writes', '写入方式'), why: t('dryRun / fieldValidation / PATCH の種類', 'dryRun / fieldValidation / patch types', 'dryRun、fieldValidation 与 PATCH 类型') },
-          { to: '/access/rbac', label: t('認証と認可 (RBAC)', 'Authentication and RBAC', '身份验证与鉴权（RBAC）'), why: t('websites/status にだけ権限を付ける', 'Grant permission on websites/status only', '仅对 websites/status 授予权限') },
+          { to: '/access/rbac', label: t('認証と認可 (RBAC)', 'Authentication and RBAC', '身份认证与鉴权（RBAC）'), why: t('websites/status にだけ権限を付ける', 'Grant permission on websites/status only', '仅对 websites/status 授予权限') },
         ]}
       />
     </Page>

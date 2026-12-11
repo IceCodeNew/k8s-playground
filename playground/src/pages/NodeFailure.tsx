@@ -362,7 +362,7 @@ export function NodeFailure() {
             <code>kubectl -n kube-node-lease get leases -o custom-columns=NAME:.metadata.name,RENEW:.spec.renewTime</code>
           </li>
           <li>
-            <code>kubectl get nodes -w</code> / <code>kubectl describe node worker-2</code> — {t('Conditions と Taints', 'Conditions and Taints', '查看 Conditions（节点条件）和 Taints（污点）')}
+            <code>kubectl get nodes -w</code> / <code>kubectl describe node worker-2</code> — {t('Conditions と Taints', 'Conditions and Taints', '查看 Conditions（节点状况）和 Taints（污点）')}
           </li>
           <li>
             <code>kubectl -n demo get pod -o jsonpath='{'{.items[0].spec.tolerations}'}'</code> — {t('既定で足された toleration (300 秒)', 'the default tolerations (300 s)', '默认容忍度（300 秒）')}

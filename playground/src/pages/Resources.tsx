@@ -375,7 +375,7 @@ export function Resources() {
           {t(
             'すべての種類が spec / status を持つわけではありません。ConfigMap は data を持ち (設定値そのもので、閉じるべき差が無い)、Event は spec を持ちません (起きたことの記録)。それでも apiVersion / kind / metadata は必ずあります。',
             'Not every kind has spec / status. A ConfigMap has data (it is the settings themselves, with no gap to close) and an Event has no spec (it is a record of what happened). apiVersion / kind / metadata are always there.',
-            '并非所有种类都有 spec 和 status。ConfigMap 的 data 直接存储配置值，无需协调。Event 记录已发生的事件，因此没有 spec。所有种类都有 apiVersion、kind 和 metadata。',
+            '并非所有类别（Kind）的对象都有 spec 和 status。ConfigMap 的 data 直接存储配置值，无需调谐。Event 记录已发生的事件，因此没有 spec。所有类别的对象都有 apiVersion、kind 和 metadata。',
           )}
         </Note>
       </Step>
@@ -438,7 +438,7 @@ export function Resources() {
             className="mt-2"
             items={[
               t('core は /api/v1、それ以外は /apis/<group>/<version>', 'core is /api/v1, everything else /apis/<group>/<version>', '核心组使用 /api/v1，其他组使用 /apis/<group>/<version>'),
-              t('名前空間付きなら /namespaces/<ns>', 'Namespaced kinds add /namespaces/<ns>', '命名空间级资源的路径包含 /namespaces/<ns>'),
+              t('名前空間付きなら /namespaces/<ns>', 'Namespaced kinds add /namespaces/<ns>', '作用域为命名空间的资源，其路径包含 /namespaces/<ns>'),
               t('名前を付けると 1 件、付けないと一覧', 'With a name you get one object, without it a list', '指定名称则获取单个对象，留空则获取列表'),
               t('サブリソースは名前のあと', 'Subresources come after the name', '子资源写在名称后面'),
             ]}
@@ -616,7 +616,7 @@ export function Resources() {
       <Related
         links={[
           { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('spec を書くと、誰が status を埋めるか', 'who fills status after you write spec', '写入 spec 后，由谁填写 status') },
-          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion', '监视与 resourceVersion'), why: t('?watch=1 で変化を受け取る', 'receive changes with ?watch=1', '通过 ?watch=1 接收变更') },
+          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion', 'Watch 与 resourceVersion'), why: t('?watch=1 で変化を受け取る', 'receive changes with ?watch=1', '通过 ?watch=1 接收变更') },
           { to: '/basics/writes', label: t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply', '更新冲突与服务器端应用'), why: t('PUT / PATCH / apply の違い', 'PUT vs PATCH vs apply', 'PUT、PATCH 和 apply 的区别') },
           { to: '/inspect/explorer', label: t('エクスプローラ', 'Explorer', '资源浏览器'), why: t('どの種類も同じ画面で見られる', 'every kind in one viewer', '在同一界面查看各种资源') },
         ]}

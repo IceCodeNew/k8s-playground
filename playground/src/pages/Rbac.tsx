@@ -298,7 +298,7 @@ export function Rbac() {
 
   return (
     <Page
-      title={t('認証と認可 (RBAC)', 'Authentication and RBAC', '身份验证与鉴权（RBAC）')}
+      title={t('認証と認可 (RBAC)', 'Authentication and RBAC', '身份认证与鉴权（RBAC）')}
       lead={t(
         <>
           <p>kube-apiserver はリクエストごとに 2 つのことを順に確かめます。失敗すると、それぞれ 401 と 403 になります。</p>
@@ -325,9 +325,9 @@ export function Rbac() {
           <p>On this page you send the same request as four identities, add a permission and issue a ServiceAccount token, and see the difference in real responses.</p>
         </>,
         <>
-          <p>kube-apiserver 先对请求执行身份验证，再鉴权。</p>
+          <p>kube-apiserver 先对请求执行身份认证，再鉴权。</p>
           <ul>
-            <li><strong>身份验证</strong>从令牌中确定调用者的用户名和所属组。认证失败时返回 401。</li>
+            <li><strong>身份认证</strong>从令牌中确定调用者的用户名和所属组。认证失败时返回 401。</li>
             <li><strong>鉴权</strong>使用 RBAC 判断调用者能否对指定资源执行该动词。鉴权失败时返回 403。</li>
           </ul>
           <p>使用 4 种身份发送相同请求，再添加权限并签发 ServiceAccount 令牌，对比实际响应。</p>
@@ -365,7 +365,7 @@ export function Rbac() {
             : t(
                 '201 で status.userInfo が返る。例: alice → username "alice", groups ["developers","system:authenticated"]。admin → ["system:masters","system:authenticated"]。認証を通った人には必ず system:authenticated が付く',
                 '201 with status.userInfo. E.g. alice → username "alice", groups ["developers","system:authenticated"]; admin → ["system:masters","system:authenticated"]. Everyone who authenticates gets system:authenticated',
-                '返回 201，响应中包含 status.userInfo。例如，alice → username "alice"，groups ["developers","system:authenticated"]；admin → ["system:masters","system:authenticated"]。通过身份验证的调用者都属于 system:authenticated 组。',
+                '返回 201，响应中包含 status.userInfo。例如，alice → username "alice"，groups ["developers","system:authenticated"]；admin → ["system:masters","system:authenticated"]。通过身份认证的调用者都属于 system:authenticated 组。',
               )}
         </Expectation>
         <HttpExchange
@@ -418,7 +418,7 @@ export function Rbac() {
                   <strong>401 = “who are you?”</strong>: the token is missing or wrong (authentication failed).
                 </>,
                 <>
-                  令牌缺失或有误时，身份验证失败并返回 <strong>401</strong>。
+                  令牌缺失或有误时，身份认证失败并返回 <strong>401</strong>。
                 </>,
               )}
             </li>
@@ -431,7 +431,7 @@ export function Rbac() {
                   <strong>403 = “I know who you are, but that is not allowed”</strong>: authentication passed and RBAC refused.
                 </>,
                 <>
-                  身份验证通过后，如果 RBAC 拒绝请求，就会返回 <strong>403</strong>。
+                  身份认证通过后，如果 RBAC 拒绝请求，就会返回 <strong>403</strong>。
                 </>,
               )}
             </li>
@@ -602,7 +602,7 @@ export function Rbac() {
         </Note>
       </Step>
 
-      <Step n={6} title={t('ServiceAccount: Pod やプログラムの ID', 'ServiceAccount: an identity for Pods and programs', 'ServiceAccount：Pod 和程序使用的身份')} done={!!saToken}>
+      <Step n={6} title={t('ServiceAccount: Pod やプログラムの ID', 'ServiceAccount: an identity for Pods and programs', '服务账号（ServiceAccount）：Pod 和程序使用的身份')} done={!!saToken}>
         <p className="text-sm text-slate-600">
           {t(
             'ユーザー (alice / bob) は Kubernetes の外 (ここではトークンファイル) で決まりますが、ServiceAccount は API のオブジェクトです。作って、トークンを発行し (TokenRequest)、それで API を呼びます。',
@@ -663,7 +663,7 @@ export function Rbac() {
               {t(
                 '403 "pods is forbidden: User \"system:serviceaccount:demo:reader\" cannot list resource \"pods\" …"。認証は通った (誰かは分かった) が、reader にはまだ何の Role も付いていない',
                 '403 "pods is forbidden: User \"system:serviceaccount:demo:reader\" cannot list resource \"pods\" …". Authentication worked (we know who it is), but reader has no Role yet',
-                '403 "pods is forbidden: User \"system:serviceaccount:demo:reader\" cannot list resource \"pods\" …"。身份验证已通过，但尚未为 reader 绑定任何 Role。',
+                '403 "pods is forbidden: User \"system:serviceaccount:demo:reader\" cannot list resource \"pods\" …"。身份认证已通过，但尚未为 reader 绑定任何 Role。',
               )}
             </Expectation>
             <HttpExchange spec={kubeSpec({ label: t('reader として Pod を一覧', 'List Pods as reader', '以 reader 身份列出 Pod'), path: kpath(RES.pods), identity: { token: saToken, label: 'sa:reader' } })} runId={saUse.runId} onResponse={saUse.finish} />
@@ -725,7 +725,7 @@ export function Rbac() {
             <code>kubectl auth whoami</code> — {t('Step 1 と同じ SelfSubjectReview', 'the same SelfSubjectReview as Step 1', '与第 1 步相同的 SelfSubjectReview')}
           </li>
           <li>
-            <code>kubectl auth can-i delete pods -n demo --as bob</code> / <code>kubectl auth can-i --list -n demo</code> — {t('Step 3 (--as は admin のなりすまし)', 'Step 3 (--as is admin impersonating)', '第 3 步（--as 表示由 admin 模拟其他用户）')}
+            <code>kubectl auth can-i delete pods -n demo --as bob</code> / <code>kubectl auth can-i --list -n demo</code> — {t('Step 3 (--as は admin のなりすまし)', 'Step 3 (--as is admin impersonating)', '第 3 步（admin 使用 --as 扮演 bob）')}
           </li>
           <li>
             <code>kubectl -n demo create role pod-deleter --verb=delete --resource=pods</code> / <code>kubectl -n demo create rolebinding bob-pod-deleter --role=pod-deleter --user=bob</code>
@@ -742,7 +742,7 @@ export function Rbac() {
                 Caution: with k3s’s admin kubeconfig, <code>kubectl --token=bob-token auth whoami</code> still says system:admin (the client certificate authenticates first). To act as bob, run <code>kubectl config set-credentials bob --token=bob-token</code>, then <code>kubectl --user=bob get secrets -n demo</code> → <code>Error from server (Forbidden): secrets is forbidden: User "bob" cannot list resource "secrets" in API group "" in the namespace "demo"</code>
               </>,
               <>
-                注意：使用 k3s 的 admin kubeconfig 时，执行 <code>kubectl --token=bob-token auth whoami</code> 仍会显示 Username 为 system:admin，因为客户端证书会先完成身份验证。要以 bob 身份操作，请先运行 <code>kubectl config set-credentials bob --token=bob-token</code>，再运行 <code>kubectl --user=bob get secrets -n demo</code>，此时会返回 <code>Error from server (Forbidden): secrets is forbidden: User "bob" cannot list resource "secrets" in API group "" in the namespace "demo"</code>。
+                注意：使用 k3s 的 admin kubeconfig 时，执行 <code>kubectl --token=bob-token auth whoami</code> 仍会显示 Username 为 system:admin，因为客户端证书会先完成身份认证。要以 bob 身份操作，请先运行 <code>kubectl config set-credentials bob --token=bob-token</code>，再运行 <code>kubectl --user=bob get secrets -n demo</code>，此时会返回 <code>Error from server (Forbidden): secrets is forbidden: User "bob" cannot list resource "secrets" in API group "" in the namespace "demo"</code>。
               </>,
             )}
           </li>

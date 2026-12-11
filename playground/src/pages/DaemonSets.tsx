@@ -122,11 +122,11 @@ const CREATE_PRESETS: Preset[] = [
   {
     id: 'mismatch',
     ok: false,
-    title: { ja: 'selector がテンプレートのラベルに合わない', en: 'Selector does not match the template labels', 'zh-CN': '标签选择算符与模板标签不匹配' },
+    title: { ja: 'selector がテンプレートのラベルに合わない', en: 'Selector does not match the template labels', 'zh-CN': '标签选择器与模板标签不匹配' },
     explain: {
       ja: '422 Invalid "DaemonSet.apps \\"node-agent\\" is invalid: spec.template.metadata.labels: Invalid value: {\\"app\\":\\"node-agent\\"}: `selector` does not match template `labels`"。selector を書き忘れても同じ 422 になる',
       en: '422 Invalid "DaemonSet.apps \\"node-agent\\" is invalid: spec.template.metadata.labels: Invalid value: {\\"app\\":\\"node-agent\\"}: `selector` does not match template `labels`". Omitting the selector gives the same 422',
-      'zh-CN': '422 Invalid "DaemonSet.apps \\"node-agent\\" is invalid: spec.template.metadata.labels: Invalid value: {\\"app\\":\\"node-agent\\"}: `selector` does not match template `labels`"。省略标签选择算符也会返回相同的 422',
+      'zh-CN': '422 Invalid "DaemonSet.apps \\"node-agent\\" is invalid: spec.template.metadata.labels: Invalid value: {\\"app\\":\\"node-agent\\"}: `selector` does not match template `labels`"。省略标签选择器也会返回相同的 422',
     },
     manifest: () => agentDs({ selectorApp: 'other' }),
   },
@@ -667,7 +667,7 @@ export function DaemonSets() {
             {t(
               'DaemonSet node-agent と node-agent-ssd を DELETE します。Pod と ControllerRevision はガベージコレクタが消す (実測: 3 秒以内)。ノードを変えたなら Step 4 の「seed の値に戻す」も押してください。',
               'Sends DELETE for the DaemonSets node-agent and node-agent-ssd. The garbage collector removes their Pods and ControllerRevisions (measured: within 3 s). If you changed nodes, also press “reset to seed” in Step 4.',
-              '为 DaemonSet node-agent 和 node-agent-ssd 发送 DELETE。垃圾回收器会删除其 Pod 和 ControllerRevision（实测：3 秒内）。如果修改过节点，请在第 4 步点击“恢复到初始状态”。',
+              '为 DaemonSet node-agent 和 node-agent-ssd 发送 DELETE。垃圾收集器会删除其 Pod 和 ControllerRevision（实测：3 秒内）。如果修改过节点，请在第 4 步点击“恢复到初始状态”。',
             )}
           </p>
           <div className="flex items-center gap-3">
@@ -696,8 +696,8 @@ export function DaemonSets() {
             </thead>
             <tbody>
               {[
-                ['422 `selector` does not match template `labels`', t('selector がテンプレートのラベルに合わない、または書いていない', 'The selector does not match the template labels, or is missing', '标签选择算符与模板标签不匹配，或未设置'), t('テンプレートのラベルが selector を含むようにする', 'Make the template labels include the selector', '让模板标签包含标签选择算符')],
-                ['422 spec.selector: … field is immutable', t('作成後に selector を変えようとした', 'Tried to change the selector after creation', '创建后尝试修改标签选择算符'), t('別の名前で作り直す', 'Recreate under another name', '以其他名称重新创建')],
+                ['422 `selector` does not match template `labels`', t('selector がテンプレートのラベルに合わない、または書いていない', 'The selector does not match the template labels, or is missing', '标签选择器与模板标签不匹配，或未设置'), t('テンプレートのラベルが selector を含むようにする', 'Make the template labels include the selector', '让模板标签包含标签选择器')],
+                ['422 spec.selector: … field is immutable', t('作成後に selector を変えようとした', 'Tried to change the selector after creation', '创建后尝试修改标签选择器'), t('別の名前で作り直す', 'Recreate under another name', '以其他名称重新创建')],
                 ['422 maxUnavailable: … cannot be 0 when maxSurge is 0', t('入れ替えの余地がない', 'No room to replace anything', '没有空间替换任何 Pod'), t('どちらかを 1 以上にする (既定は maxUnavailable 1)', 'Set one of them to 1 or more (default maxUnavailable 1)', '将其中一个设为 1 或更大（默认 maxUnavailable 1）')],
                 ['Warning: unknown field "spec.replicas"', t('DaemonSet に replicas はない (201 で保存されるが無視)', 'DaemonSets have no replicas (stored with 201, field dropped)', 'DaemonSet 没有 replicas（仍以 201 保存，但字段被丢弃）'), t('数はノードのラベル・taint で調整する', 'Control the count via node labels / taints', '通过节点标签 / 污点控制数量')],
                 ['409 AlreadyExists', t('同じ名前の DaemonSet がある', 'A DaemonSet with that name exists', '同名 DaemonSet 已存在'), t('PATCH で変えるか、消してから作る', 'PATCH it, or delete and recreate', '通过 PATCH 修改，或删除后重新创建')],
@@ -782,7 +782,7 @@ const STATUS_FIELDS: Array<{ key: string; meaning: Text }> = [
     meaning: {
       ja: '置くべきでないノードで動いている Pod の数。実測: そういうノードに selector に合う素の Pod を置くと同じ秒に SuccessfulDelete され、この値は 0 のままだった',
       en: 'Pods running on nodes that should not have one. Measured: a bare Pod matching the selector on such a node got SuccessfulDelete in the same second, and this stayed 0',
-      'zh-CN': '在不该运行 Pod 的节点上运行的 Pod 数。实测：在此类节点上放置匹配标签选择算符的裸 Pod，会在同一秒内被 SuccessfulDelete，此值保持 0',
+      'zh-CN': '在不该运行 Pod 的节点上运行的 Pod 数。实测：在此类节点上放置匹配标签选择器的裸 Pod，会在同一秒内被 SuccessfulDelete，此值保持 0',
     },
   },
 ];

@@ -178,7 +178,7 @@ type FullObject = {
 };
 
 const TOP_LEVEL: Record<string, Text> = {
-  apiVersion: { ja: 'グループ/版。URL の /api/v1 や /apis/apps/v1 と対応する', en: 'Group/version, matching /api/v1 or /apis/apps/v1 in the URL', 'zh-CN': '组/版本，与 URL 中的 /api/v1 或 /apis/apps/v1 对应' },
+  apiVersion: { ja: 'グループ/版。URL の /api/v1 や /apis/apps/v1 と対応する', en: 'Group/version, matching /api/v1 or /apis/apps/v1 in the URL', 'zh-CN': 'API 组和版本，与 URL 中的 /api/v1 或 /apis/apps/v1 对应' },
   kind: { ja: '種類。ディスカバリの responseKind と同じ', en: 'The kind, same as responseKind in discovery', 'zh-CN': '类型，与发现中的 responseKind 相同' },
   metadata: { ja: 'どの種類でも同じ形: name・namespace・uid・resourceVersion・labels・ownerReferences・managedFields …', en: 'Same shape for every kind: name, namespace, uid, resourceVersion, labels, ownerReferences, managedFields …', 'zh-CN': '所有类型都是相同的形式：name、namespace、uid、resourceVersion、labels、ownerReferences、managedFields …' },
   spec: { ja: 'あるべき姿 (あなたが書く)', en: 'The desired state (you write it)', 'zh-CN': '用户声明的期望状态' },
@@ -480,7 +480,7 @@ export function Explorer() {
         {selected ? (
           <>
             <div className="grid gap-3 sm:grid-cols-4">
-              <Field label={t('種類', 'Type', '类型')}>
+              <Field label={t('種類', 'Type', '类别（Kind）')}>
                 <div className="py-1.5 font-mono text-xs">
                   {selected.kind} <span className="text-slate-400">({gv(selected)})</span>
                 </div>
@@ -801,7 +801,7 @@ export function Explorer() {
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono break-all">403 … at the cluster scope</td>
-                <td className="py-1.5 pr-2">{t('名前空間の RoleBinding しか持たない人がクラスタスコープの種類 (Node など) を読もうとした', 'Someone with only a namespaced RoleBinding tried to read a cluster-scoped type (such as Nodes)', '只拥有命名空间级 RoleBinding 的人尝试读取集群作用域的类型（如 Node）')}</td>
+                <td className="py-1.5 pr-2">{t('名前空間の RoleBinding しか持たない人がクラスタスコープの種類 (Node など) を読もうとした', 'Someone with only a namespaced RoleBinding tried to read a cluster-scoped type (such as Nodes)', '只拥有命名空间范围 RoleBinding 的人尝试读取集群作用域的类型（如 Node）')}</td>
                 <td className="py-1.5">{t('ClusterRoleBinding が要る', 'Needs a ClusterRoleBinding', '需要 ClusterRoleBinding')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">

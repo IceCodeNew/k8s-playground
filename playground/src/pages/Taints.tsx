@@ -467,7 +467,7 @@ export function Taints() {
         </p>
         <PresetPicker
           presets={[
-            { id: 'add', ok: true, title: { ja: 'tol-none に追加 (strategic merge)', en: 'Add to tol-none (strategic merge)', 'zh-CN': '为 tol-none 添加容忍度（策略性合并补丁）' } },
+            { id: 'add', ok: true, title: { ja: 'tol-none に追加 (strategic merge)', en: 'Add to tol-none (strategic merge)', 'zh-CN': '为 tol-none 添加容忍度（策略性 JSON Merge Patch）' } },
             { id: 'replace', ok: false, title: { ja: 'tol-exact の toleration を空にする', en: 'Empty tol-exact’s tolerations', 'zh-CN': '清空 tol-exact 的容忍度' } },
           ]}
           value={fixMode}
@@ -520,7 +520,7 @@ export function Taints() {
           {t(
             'Step 4・5 は control-plane の spec.taints を書き換えます。merge patch は配列を丸ごと置き換えるので、本文には control-plane 自身の taint も必ず入れています (消すとふつうの Pod も control-plane に置かれるようになる)。終わったら各 Step の「control-plane の taint を戻す」か、下の「seed の値に戻す」で戻してください。',
             'Steps 4 and 5 rewrite control-plane’s spec.taints. A merge patch replaces the whole array, so the body always repeats control-plane’s own taint (dropping it would let ordinary Pods land on control-plane). Restore afterwards with “Restore control-plane taints” or “Restore seed values” below.',
-            '第 4 步和第 5 步会重写 control-plane 的 spec.taints。合并补丁会替换整个数组，因此请求体始终包含 control-plane 原有的污点。移除原有污点后，普通 Pod 就能调度到 control-plane。完成后点击下方的“恢复 control-plane 的污点”或“还原初始设置”。',
+            '第 4 步和第 5 步会重写 control-plane 的 spec.taints。JSON Merge Patch 会替换整个数组，因此请求体始终包含 control-plane 原有的污点。移除原有污点后，普通 Pod 就能调度到 control-plane。完成后点击下方的“恢复 control-plane 的污点”或“还原初始设置”。',
           )}
         </Callout>
         <NodeSeedDiff />

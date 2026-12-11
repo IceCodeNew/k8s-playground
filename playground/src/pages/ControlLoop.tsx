@@ -44,7 +44,7 @@ const PRESETS: Preset[] = [
     explain: {
       ja: '422 Invalid "spec.template.metadata.labels: Invalid value: … `selector` does not match template `labels`"。自分が作る Pod を自分のセレクタで数えられない Deployment は保存すらされない',
       en: '422 Invalid "spec.template.metadata.labels: Invalid value: … `selector` does not match template `labels`". A Deployment whose selector cannot count the Pods it creates is not even stored',
-      'zh-CN': '422 Invalid "spec.template.metadata.labels: Invalid value: … `selector` does not match template `labels`"。如果 Deployment 的选择算符无法选出它自己创建的 Pod，API 服务器不会保存该对象。',
+      'zh-CN': '422 Invalid "spec.template.metadata.labels: Invalid value: … `selector` does not match template `labels`"。如果 Deployment 的选择器无法选出它自己创建的 Pod，API 服务器不会保存该对象。',
     },
     manifest: () => webDeployment({ name: 'web-broken', selector: { app: 'api' }, podLabels: { app: 'web', version: 'v1' } }),
   },
@@ -310,7 +310,7 @@ export function ControlLoop() {
                   Delete the ReplicaSet itself → the garbage collector removes its Pods and deployment-controller recreates a ReplicaSet with <strong>the same name</strong> (same pod-template-hash)
                 </>,
                 <>
-                  删除 ReplicaSet 后，垃圾回收器会删除它的 Pod，deployment-controller 随即创建一个<strong>同名</strong>的 ReplicaSet，因为 pod-template-hash 相同。
+                  删除 ReplicaSet 后，垃圾收集器会删除它的 Pod，deployment-controller 随即创建一个<strong>同名</strong>的 ReplicaSet，因为 pod-template-hash 相同。
                 </>,
               )}
             </li>
@@ -345,7 +345,7 @@ export function ControlLoop() {
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">422 Invalid (selector)</td>
                 <td className="py-1.5 pr-2">{t('spec.selector がテンプレートのラベルに合わない、または空', 'spec.selector does not match the template labels, or is empty', 'spec.selector 与模板标签不匹配，或为空')}</td>
-                <td className="py-1.5">{t('テンプレートのラベルがセレクタを含むようにする。selector は作成後に変えられない (field is immutable)', 'Make the template labels include the selector. The selector cannot change after creation (field is immutable)', '让模板标签匹配标签选择算符。selector 在创建后不可更改。')}</td>
+                <td className="py-1.5">{t('テンプレートのラベルがセレクタを含むようにする。selector は作成後に変えられない (field is immutable)', 'Make the template labels include the selector. The selector cannot change after creation (field is immutable)', '让模板标签匹配标签选择器。selector 在创建后不可更改。')}</td>
               </tr>
               <tr className="align-top">
                 <td className="py-1.5 pr-2 font-mono">422 Invalid (Pod)</td>
@@ -373,8 +373,8 @@ export function ControlLoop() {
 
       <Related
         links={[
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('ReplicaSet がどの Pod を「自分のもの」と数えるかはラベルで決まる', 'Labels decide which Pods a ReplicaSet counts as its own', '哪些 Pod 属于 ReplicaSet 由标签决定') },
-          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion', '监视与 resourceVersion'), why: t('コントローラが変化を受け取るしくみ', 'How controllers receive changes', '控制器如何接收变更') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('ReplicaSet がどの Pod を「自分のもの」と数えるかはラベルで決まる', 'Labels decide which Pods a ReplicaSet counts as its own', '哪些 Pod 属于 ReplicaSet 由标签决定') },
+          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion', 'Watch 与 resourceVersion'), why: t('コントローラが変化を受け取るしくみ', 'How controllers receive changes', '控制器如何接收变更') },
           { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller', '编写控制器'), why: t('同じ形のループを自分で動かす', 'Run a loop of the same shape yourself', '自己运行一个相同结构的循环') },
         ]}
       />

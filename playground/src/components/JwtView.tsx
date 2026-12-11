@@ -27,7 +27,7 @@ export function JwtView({ raw }: { raw: string }) {
           <JsonView value={jwt.header} />
         </div>
         <div>
-          <div className="mb-1 font-semibold text-slate-600">{t('ペイロード (クレーム)', 'Payload (claims)', '载荷（声明）')}</div>
+          <div className="mb-1 font-semibold text-slate-600">{t('ペイロード (クレーム)', 'Payload (claims)', '载荷（申领，claims）')}</div>
           <JsonView value={jwt.payload} />
         </div>
       </div>

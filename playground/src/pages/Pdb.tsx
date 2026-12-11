@@ -61,7 +61,7 @@ const FIELDS: Array<[string, Text, Text]> = [
   ['spec.minAvailable', { ja: '最低これだけは Ready で残す (数 or %)', en: 'Keep at least this many Ready (number or %)', 'zh-CN': '至少要保持 Ready 的 Pod 数量（整数或百分比）' }, { ja: 'あなた', en: 'you', 'zh-CN': '操作者' }],
   ['spec.maxUnavailable', { ja: '同時にこれだけまで減ってよい (数 or %)。minAvailable と排他', en: 'At most this many may be down (number or %). Exclusive with minAvailable', 'zh-CN': '允许同时不可用的 Pod 数量上限（整数或百分比）。与 minAvailable 互斥' }, { ja: 'あなた', en: 'you', 'zh-CN': '操作者' }],
   ['spec.unhealthyPodEvictionPolicy', { ja: 'Ready でない Pod の退避を許す条件 (IfHealthyBudget / AlwaysAllow)。省略時はフィールド自体が無い', en: 'When not-Ready Pods may be evicted (IfHealthyBudget / AlwaysAllow). Omitted → the field is absent', 'zh-CN': '控制未就绪的 Pod 何时可以驱逐（IfHealthyBudget / AlwaysAllow）。省略时响应中没有此字段' }, { ja: 'あなた', en: 'you', 'zh-CN': '操作者' }],
-  ['status.expectedPods', { ja: 'セレクタに合う Pod の数', en: 'Number of Pods the selector matches', 'zh-CN': '标签选择算符匹配的 Pod 数量' }, { ja: 'disruption-controller', en: 'disruption-controller', 'zh-CN': 'disruption-controller' }],
+  ['status.expectedPods', { ja: 'セレクタに合う Pod の数', en: 'Number of Pods the selector matches', 'zh-CN': '标签选择器匹配的 Pod 数量' }, { ja: 'disruption-controller', en: 'disruption-controller', 'zh-CN': 'disruption-controller' }],
   ['status.currentHealthy', { ja: 'そのうち Ready な数', en: 'How many of them are Ready', 'zh-CN': '匹配的 Pod 中处于 Ready 的数量' }, { ja: 'disruption-controller', en: 'disruption-controller', 'zh-CN': 'disruption-controller' }],
   ['status.desiredHealthy', { ja: '残すべき Ready の数 (% を数に直した値)', en: 'Ready Pods that must remain (% turned into a number)', 'zh-CN': '必须保持 Ready 的 Pod 数量（百分比转换为整数）' }, { ja: 'disruption-controller', en: 'disruption-controller', 'zh-CN': 'disruption-controller' }],
   ['status.disruptionsAllowed', { ja: 'いま退避してよい数 = currentHealthy − desiredHealthy (0 未満は 0)', en: 'Evictions allowed now = currentHealthy − desiredHealthy (floored at 0)', 'zh-CN': '当前允许的驱逐数等于 currentHealthy 减去 desiredHealthy，最小为 0' }, { ja: 'disruption-controller / Eviction のたびに API サーバーが 1 減らす', en: 'disruption-controller; the API server decrements it on each eviction', 'zh-CN': 'disruption-controller 写入，API 服务器每接受一次驱逐请求就将其减 1' }],
@@ -190,7 +190,7 @@ export function Pdb() {
 
   return (
     <Page
-      title={t('PodDisruptionBudget (PDB)', 'PodDisruptionBudget (PDB)', 'PodDisruptionBudget（Pod 干扰预算，PDB）')}
+      title={t('PodDisruptionBudget (PDB)', 'PodDisruptionBudget (PDB)', 'PodDisruptionBudget（PDB）')}
       lead={t(
         <>
           <p>
@@ -226,14 +226,14 @@ export function Pdb() {
         </>,
         <>
           <p>
-            PodDisruptionBudget 规定一组 Pod 因<strong>自愿驱逐</strong>而同时不可用的上限。节点维护期间执行 drain 等操作时，API 服务器会检查通过 <strong>Eviction API</strong> 提交的驱逐请求。直接发送 DELETE 请求或节点发生故障时，PDB 无法阻止 Pod 不可用。
+            PodDisruptionBudget 规定一组 Pod 因<strong>自愿干扰（例如主动驱逐）</strong>而同时不可用的上限。节点维护期间执行 drain 等操作时，API 服务器会检查通过 <strong>Eviction API</strong> 提交的驱逐请求。直接发送 DELETE 请求或节点发生故障时，PDB 无法阻止 Pod 不可用。
           </p>
           <p>kube-controller-manager 中的 disruption-controller 负责统计 Pod 并写入 status。可以通过真实的 API 验证以下行为。</p>
           <ul>
             <li>minAvailable 和 maxUnavailable 如何取整</li>
             <li>如何解读 status</li>
             <li>Eviction 何时返回 201 或 429</li>
-            <li>标签选择算符未匹配任何 Pod 或匹配范围重叠时会发生什么</li>
+            <li>标签选择器未匹配任何 Pod 或匹配范围重叠时会发生什么</li>
           </ul>
           <p>
             有关 PDB 如何影响 drain，见<Link to="/nodes/maintenance">节点维护</Link>。
@@ -265,7 +265,7 @@ export function Pdb() {
         <Expectation ok={budget.ok}>{tr(budget.explain)}</Expectation>
         {pdb && budget.field !== 'both' && (
           <Note>
-            {t('PDB はもうあるので merge patch で変えます。もう片方のフィールドは null で消します (両方あると 422)。', 'The PDB exists, so this is a merge patch; the other field is set to null to remove it (both → 422).', 'PDB 已存在，本次将发送合并补丁，将另一个字段设为 null 以移除它。同时设置两个字段会返回 422。')}
+            {t('PDB はもうあるので merge patch で変えます。もう片方のフィールドは null で消します (両方あると 422)。', 'The PDB exists, so this is a merge patch; the other field is set to null to remove it (both → 422).', 'PDB 已存在，本次将发送 JSON Merge Patch，将另一个字段设为 null 以移除它。同时设置两个字段会返回 422。')}
           </Note>
         )}
         <HttpExchange
@@ -509,7 +509,7 @@ export function Pdb() {
         links={[
           { to: '/nodes/maintenance', label: t('ノードの保守', 'Node maintenance', '节点维护'), why: t('cordon / drain の中で PDB が退避を止める様子', 'a PDB holding back a drain', 'PDB 如何阻止 drain 继续驱逐') },
           { to: '/workloads/probes', label: t('Probe', 'Probes', '探针'), why: t('Ready / not Ready が決まる仕組み', 'how Ready / not Ready is decided', '如何判断 Pod 是否就绪') },
-          { to: '/labels/selectors', label: t('ラベルセレクタ', 'Label selectors', '标签选择算符'), why: t('PDB が Pod を選ぶ方法', 'how a PDB picks Pods', 'PDB 如何选择 Pod') },
+          { to: '/labels/selectors', label: t('ラベルセレクタ', 'Label selectors', '标签选择器'), why: t('PDB が Pod を選ぶ方法', 'how a PDB picks Pods', 'PDB 如何选择 Pod') },
         ]}
       />
     </Page>

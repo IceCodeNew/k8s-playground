@@ -587,7 +587,7 @@ export function Events() {
                 <td className="py-1.5 pr-2">
                   {t('その種類では fieldSelector に使えないフィールド (Pod で実測: metadata.labels.app)。API ごとに名前も違う (involvedObject ↔ regarding)', 'A field that type does not support in fieldSelector (measured on Pods: metadata.labels.app). The names also differ per API (involvedObject ↔ regarding)', '这种资源的 fieldSelector 不支持该字段（对 Pod 实测的字段为 metadata.labels.app）。不同 API 的字段名也可能不同，例如 involvedObject ↔ regarding')}
                 </td>
-                <td className="py-1.5">{t('使う API のフィールド名にする。ラベルなら labelSelector', 'Use that API’s field name; for labels use labelSelector', '使用对应 API 的字段名。按标签筛选时，使用标签选择算符 labelSelector')}</td>
+                <td className="py-1.5">{t('使う API のフィールド名にする。ラベルなら labelSelector', 'Use that API’s field name; for labels use labelSelector', '使用对应 API 的字段名。按标签筛选时，使用标签选择器 labelSelector')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">401 Unauthorized</td>

@@ -455,7 +455,7 @@ export function Deployments() {
           {t(
             'Deployment → ReplicaSet → Pod は ownerReferences とラベルでつながっている。deployment-controller はテンプレートのハッシュ (pod-template-hash) を ReplicaSet の名前・セレクタ・Pod のラベルに入れるので、版の違う Pod を取り違えない。',
             'Deployment → ReplicaSet → Pod are linked by ownerReferences and labels. deployment-controller puts the template hash (pod-template-hash) into the ReplicaSet name, its selector and the Pod labels, so Pods of different versions are never mixed up.',
-            'Deployment → ReplicaSet → Pod 通过 ownerReferences 和标签关联。deployment-controller 会将模板哈希（pod-template-hash）写入 ReplicaSet 名称、标签选择算符和 Pod 标签，因此不同版本的 Pod 不会混淆。',
+            'Deployment → ReplicaSet → Pod 通过 ownerReferences 和标签关联。deployment-controller 会将模板哈希（pod-template-hash）写入 ReplicaSet 名称、标签选择器和 Pod 标签，因此不同版本的 Pod 不会混淆。',
           )}
         </p>
         <Card>
@@ -463,7 +463,7 @@ export function Deployments() {
           <FieldList
             rows={(
               [
-                ['Deployment spec.replicas / selector / template', { ja: '宣言そのもの。selector は作成後に変えられない', en: 'The declaration itself. The selector is immutable after creation', 'zh-CN': '声明本身。标签选择算符在创建后不可修改' }, { ja: 'あなた', en: 'you', 'zh-CN': '你' }],
+                ['Deployment spec.replicas / selector / template', { ja: '宣言そのもの。selector は作成後に変えられない', en: 'The declaration itself. The selector is immutable after creation', 'zh-CN': '声明本身。标签选择器在创建后不可修改' }, { ja: 'あなた', en: 'you', 'zh-CN': '你' }],
                 ['Deployment spec.strategy / revisionHistoryLimit / paused', { ja: '入れ替え方・残す古い ReplicaSet の数・一時停止 (Step 5〜7)', en: 'How to swap, how many old ReplicaSets to keep, pause (Steps 5–7)', 'zh-CN': '替换方式、保留多少个旧 ReplicaSet、暂停（第 5～7 步）' }, { ja: 'あなた (既定値は API サーバー)', en: 'you (defaults: API server)', 'zh-CN': '你（默认值由 API 服务器填充）' }],
                 ['Deployment metadata.generation', { ja: 'spec が変わるたびに +1 (metadata だけの変更では増えない)', en: '+1 on every spec change (not on metadata-only changes)', 'zh-CN': '每次 spec 变化时 +1（仅修改 metadata 时不增加）' }, 'kube-apiserver'],
                 ['Deployment status.observedGeneration', { ja: 'コントローラが処理し終えた generation', en: 'The generation the controller has processed', 'zh-CN': '控制器已处理到的 generation' }, 'deployment-controller'],
@@ -491,7 +491,7 @@ export function Deployments() {
           spec={kubeSpec({
             label: t('dep-demo の ReplicaSet を取得', 'Get the ReplicaSets of dep-demo', '获取 dep-demo 的 ReplicaSet'),
             path: kpath(RES.replicasets),
-            params: [{ key: 'labelSelector', value: `app=${NAME}`, hint: t('Deployment のセレクタと同じラベルで絞る', 'Filter by the same label as the Deployment selector', '使用与 Deployment 标签选择算符相同的标签筛选') }],
+            params: [{ key: 'labelSelector', value: `app=${NAME}`, hint: t('Deployment のセレクタと同じラベルで絞る', 'Filter by the same label as the Deployment selector', '使用与 Deployment 标签选择器相同的标签筛选') }],
           })}
           runId={look.runId}
           sendLabel={t('取得 (GET)', 'Get (GET)', '获取（GET）')}
@@ -760,7 +760,7 @@ export function Deployments() {
           { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('作成から Pod が動くまでの Event の連鎖', 'the Event chain from creation to running Pods', '从创建到 Pod 运行的 Event 连锁') },
           { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates', '滚动更新'), why: t('maxSurge / maxUnavailable、壊れたイメージ、ロールバック', 'maxSurge / maxUnavailable, a broken image, rollback', 'maxSurge / maxUnavailable、镜像损坏、回滚') },
           { to: '/workloads/replicasets', label: 'ReplicaSet', why: t('Deployment の下で Pod の数を保つもの', 'what keeps the Pod count under a Deployment', 'Deployment 下由什么维持 Pod 数量') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('ownerReferences とラベルで Pod を数えるしくみ', 'how ownerReferences and labels decide which Pods count', 'ownerReferences 和标签如何决定哪些 Pod 算作自己的') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('ownerReferences とラベルで Pod を数えるしくみ', 'how ownerReferences and labels decide which Pods count', 'ownerReferences 和标签如何决定哪些 Pod 算作自己的') },
         ]}
       />
 
@@ -770,7 +770,7 @@ export function Deployments() {
             {t(
               'Deployment dep-demo を削除する。ReplicaSet と Pod はガベージコレクタが消す (実測で 3 秒以内)。このページが作るのはこれだけ。',
               'Deletes Deployment dep-demo. The garbage collector removes its ReplicaSets and Pods (within 3 s, measured). This is the only thing the page creates.',
-              '删除 Deployment dep-demo。垃圾回收器会删除其 ReplicaSet 和 Pod（实测 3 秒内）。这是本页唯一创建的资源。',
+              '删除 Deployment dep-demo。垃圾收集器会删除其 ReplicaSet 和 Pod（实测 3 秒内）。这是本页唯一创建的资源。',
             )}
           </p>
           <div className="flex items-center gap-2">

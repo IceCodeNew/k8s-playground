@@ -190,7 +190,7 @@ function Funnel() {
     <svg viewBox="0 0 640 100" className="w-full max-w-3xl">
       {box(0, 120, t('全ノード', 'All nodes', '所有节点'), '3', '#f1f5f9')}
       {arrow(124)}
-      {box(146, 170, t('フィルタ', 'Filter', '筛选'), t('taint・selector・リソース', 'taints · selector · resources', '污点、选择算符、资源'), '#fef3c7')}
+      {box(146, 170, t('フィルタ', 'Filter', '筛选'), t('taint・selector・リソース', 'taints · selector · resources', '污点、选择器、资源'), '#fef3c7')}
       {arrow(320)}
       {box(342, 120, t('スコア', 'Score', '评分'), t('残りを順位付け', 'rank the rest', '对剩余节点排序'), '#e0e7ff')}
       {arrow(466)}
@@ -440,7 +440,7 @@ export function Scheduling() {
         <p className="text-xs text-slate-500">
           {t('worker-1 の taint (ライブ): ', 'worker-1 taints (live): ', 'worker-1 的污点（实时）：')}
           <span className="font-mono">{(worker1?.spec?.taints ?? []).map(taintText).join(', ') || '—'}</span>
-          {t(' — merge patch は配列を丸ごと置き換えるので、seed で taint のない worker-1 でだけ安全に使える', ' — a merge patch replaces the whole array, which is safe here only because worker-1 has no taints in the seed', '。合并补丁会替换整个数组。worker-1 初始没有污点，因此此处可以直接替换')}
+          {t(' — merge patch は配列を丸ごと置き換えるので、seed で taint のない worker-1 でだけ安全に使える', ' — a merge patch replaces the whole array, which is safe here only because worker-1 has no taints in the seed', '。JSON Merge Patch 会替换整个数组。worker-1 初始没有污点，因此此处可以直接替换')}
         </p>
         <PresetPicker presets={TAINT_PODS} value={taintPresetId} onChange={setTaintPresetId} />
         <Expectation ok={taintPreset.ok}>{tr(taintPreset.explain)}</Expectation>
@@ -487,7 +487,7 @@ export function Scheduling() {
         links={[
           { to: '/nodes/maintenance', label: t('ノードの保守', 'Node maintenance', '节点维护'), why: t('cordon・drain・PDB と NoExecute taint', 'cordon, drain, PDB and NoExecute taints', 'cordon、drain、PDB 和 NoExecute 污点') },
           { to: '/nodes/failure', label: t('ノード障害とハートビート', 'Node failure and heartbeats', '节点故障与心跳'), why: t('ノードが応答しなくなったとき自動で付く taint', 'the taints added automatically when a node stops answering', '节点停止响应时自动添加的污点') },
-          { to: '/labels/selectors', label: t('ラベルとセレクタ', 'Labels and selectors', '标签和标签选择算符'), why: t('nodeSelector もラベルの一致', 'nodeSelector is label matching too', 'nodeSelector 也通过标签匹配节点') },
+          { to: '/labels/selectors', label: t('ラベルとセレクタ', 'Labels and selectors', '标签和标签选择器'), why: t('nodeSelector もラベルの一致', 'nodeSelector is label matching too', 'nodeSelector 也通过标签匹配节点') },
         ]}
       />
     </Page>

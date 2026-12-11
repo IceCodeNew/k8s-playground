@@ -47,7 +47,7 @@ const CASCADE: Array<{ id: Policy; target: 'Deployment' | 'ReplicaSet'; title: T
     explain: {
       ja: '200。`{"kind":"Status","status":"Success"}`。ReplicaSet はすぐ消え、ガベージコレクタがあとから Pod を消す。Deployment 配下の ReplicaSet なら deployment-controller が同じ名前で作り直す',
       en: '200. `{"kind":"Status","status":"Success"}`. The ReplicaSet goes at once and the garbage collector removes the Pods afterwards. If a Deployment owns it, deployment-controller recreates one with the same name',
-      'zh-CN': '200。`{"kind":"Status","status":"Success"}`。ReplicaSet 立即消失，垃圾回收器随后删除 Pod。如果该 ReplicaSet 归某个 Deployment 所有，deployment-controller 会重建一个同名的 ReplicaSet。',
+      'zh-CN': '200。`{"kind":"Status","status":"Success"}`。ReplicaSet 立即消失，垃圾收集器随后删除 Pod。如果该 ReplicaSet 归某个 Deployment 所有，deployment-controller 会重建一个同名的 ReplicaSet。',
     },
   },
 ];
@@ -59,7 +59,7 @@ const FINALIZER: FinPreset[] = [
   {
     id: 'create',
     ok: true,
-    title: { ja: 'ConfigMap protected を作る (finalizer 付き)', en: 'Create ConfigMap protected (with a finalizer)', 'zh-CN': '创建带终结器的 ConfigMap protected' },
+    title: { ja: 'ConfigMap protected を作る (finalizer 付き)', en: 'Create ConfigMap protected (with a finalizer)', 'zh-CN': '创建带 Finalizer 的 ConfigMap protected' },
     explain: { ja: '201。metadata.finalizers [example.com/keep-me]', en: '201. metadata.finalizers [example.com/keep-me]', 'zh-CN': '201。metadata.finalizers 为 [example.com/keep-me]。' },
     spec: () =>
       kubeSpec({
@@ -77,35 +77,35 @@ const FINALIZER: FinPreset[] = [
     explain: {
       ja: '200 で ConfigMap が返る。deletionTimestamp が付き deletionGracePeriodSeconds 0。でも finalizer が残っているので消えず、GET で読める',
       en: '200 with the ConfigMap: deletionTimestamp set, deletionGracePeriodSeconds 0. The finalizer is still there, so it is not removed and GET still reads it',
-      'zh-CN': '返回 200 和 ConfigMap，deletionTimestamp 已设置，deletionGracePeriodSeconds 为 0。终结器仍然存在，因此对象尚未移除，仍可用 GET 读取。',
+      'zh-CN': '返回 200 和 ConfigMap，deletionTimestamp 已设置，deletionGracePeriodSeconds 为 0。Finalizer 仍然存在，因此对象尚未移除，仍可用 GET 读取。',
     },
     spec: () => kubeSpec({ label: t('Delete ConfigMap protected', 'Delete ConfigMap protected', '删除 ConfigMap protected'), method: 'DELETE', path: kpath(RES.configmaps, 'protected') }),
   },
   {
     id: 'add',
     ok: false,
-    title: { ja: '削除中に finalizer を足す', en: 'Add a finalizer while deleting', 'zh-CN': '删除期间添加终结器' },
+    title: { ja: '削除中に finalizer を足す', en: 'Add a finalizer while deleting', 'zh-CN': '删除期间添加 Finalizer' },
     explain: {
       ja: '422 "ConfigMap \\"protected\\" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{\\"example.com/another\\"}"',
       en: '422 "ConfigMap \\"protected\\" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{\\"example.com/another\\"}"',
       'zh-CN': '422 "ConfigMap \\"protected\\" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{\\"example.com/another\\"}"',
     },
     spec: () =>
-      kubeSpec({ label: t('Add finalizer to protected', 'Add finalizer to protected', '为 protected 添加终结器'), method: 'PATCH', path: kpath(RES.configmaps, 'protected'), contentType: CT.merge, params: FM, body: { metadata: { finalizers: ['example.com/keep-me', 'example.com/another'] } } }),
+      kubeSpec({ label: t('Add finalizer to protected', 'Add finalizer to protected', '为 protected 添加 Finalizer'), method: 'PATCH', path: kpath(RES.configmaps, 'protected'), contentType: CT.merge, params: FM, body: { metadata: { finalizers: ['example.com/keep-me', 'example.com/another'] } } }),
   },
   {
     id: 'edit',
     ok: true,
     title: { ja: '削除中に data を変える', en: 'Edit data while deleting', 'zh-CN': '删除期间编辑 data' },
-    explain: { ja: '200。削除中でも中身の変更はできる (finalizer を持つコントローラが後片付けの状態を書けるように)', en: '200. Data can still change while deleting (so the controller owning the finalizer can record cleanup progress)', 'zh-CN': '200。删除期间仍可更改 data，因此负责终结器的控制器可以记录清理进度。' },
+    explain: { ja: '200。削除中でも中身の変更はできる (finalizer を持つコントローラが後片付けの状態を書けるように)', en: '200. Data can still change while deleting (so the controller owning the finalizer can record cleanup progress)', 'zh-CN': '200。删除期间仍可更改 data，因此负责 Finalizer 的控制器可以记录清理进度。' },
     spec: () => kubeSpec({ label: t('Edit data of protected', 'Edit data of protected', '编辑 protected 的 data'), method: 'PATCH', path: kpath(RES.configmaps, 'protected'), contentType: CT.merge, params: FM, body: { data: { note: 'still editable' } } }),
   },
   {
     id: 'remove',
     ok: true,
-    title: { ja: 'finalizer を外す', en: 'Remove the finalizer', 'zh-CN': '移除终结器' },
+    title: { ja: 'finalizer を外す', en: 'Remove the finalizer', 'zh-CN': '移除 Finalizer' },
     explain: { ja: '200。finalizers が空になった瞬間に API サーバーがオブジェクトを消す', en: '200. As soon as finalizers is empty the API server removes the object', 'zh-CN': '200。finalizers 为空后，API 服务器立即移除对象。' },
-    spec: () => kubeSpec({ label: t('Remove finalizers of protected', 'Remove finalizers of protected', '移除 protected 的终结器'), method: 'PATCH', path: kpath(RES.configmaps, 'protected'), contentType: CT.merge, params: FM, body: { metadata: { finalizers: null } } }),
+    spec: () => kubeSpec({ label: t('Remove finalizers of protected', 'Remove finalizers of protected', '移除 protected 的 Finalizer'), method: 'PATCH', path: kpath(RES.configmaps, 'protected'), contentType: CT.merge, params: FM, body: { metadata: { finalizers: null } } }),
   },
   {
     id: 'get',
@@ -122,13 +122,13 @@ const LINKS: Array<{ kind: Text; example: string; writer: Text; reader: Text; wh
     kind: { ja: 'ownerReferences', en: 'ownerReferences', 'zh-CN': '所有者引用（ownerReferences）' },
     example: 'Pod → ReplicaSet → Deployment',
     writer: { ja: '作った / 養子にしたコントローラ (replicaset-controller など)', en: 'The controller that created or adopted it (replicaset-controller …)', 'zh-CN': '创建或收养该对象的控制器，如 replicaset-controller' },
-    reader: { ja: 'ガベージコレクタ (連鎖削除)、コントローラ (自分のものか)', en: 'The garbage collector (cascading delete), controllers (is it mine?)', 'zh-CN': '垃圾回收器用它执行级联删除，控制器用它判断对象是否归自己所有' },
-    when: { ja: 'オブジェクトに uid で保存される。持ち主が消えたとき GC が辿る', en: 'Stored on the object by uid. Followed by the GC when the owner goes', 'zh-CN': '对象中按 uid 保存所有者引用。所有者消失时，垃圾回收器沿引用查找依赖对象。' },
+    reader: { ja: 'ガベージコレクタ (連鎖削除)、コントローラ (自分のものか)', en: 'The garbage collector (cascading delete), controllers (is it mine?)', 'zh-CN': '垃圾收集器用它执行级联删除，控制器用它判断对象是否归自己所有' },
+    when: { ja: 'オブジェクトに uid で保存される。持ち主が消えたとき GC が辿る', en: 'Stored on the object by uid. Followed by the GC when the owner goes', 'zh-CN': '对象中按 uid 保存所有者引用。所有者消失时，垃圾收集器沿引用查找依赖对象。' },
   },
   {
-    kind: { ja: 'label selector', en: 'label selector', 'zh-CN': '标签选择算符' },
+    kind: { ja: 'label selector', en: 'label selector', 'zh-CN': '标签选择器' },
     example: 'Service / ReplicaSet / PDB → Pod',
-    writer: { ja: '人 (selector とラベルを書く)', en: 'People (they write the selector and the labels)', 'zh-CN': '用户编写选择算符并设置标签' },
+    writer: { ja: '人 (selector とラベルを書く)', en: 'People (they write the selector and the labels)', 'zh-CN': '用户编写选择器并设置标签' },
     reader: { ja: 'endpointslice-controller, replicaset-controller, disruption-controller …', en: 'endpointslice-controller, replicaset-controller, disruption-controller …', 'zh-CN': 'endpointslice-controller、replicaset-controller、disruption-controller 等' },
     when: { ja: '保存されない。各コントローラが watch のたびに評価し直す', en: 'Not stored. Each controller re-evaluates on every watch event', 'zh-CN': '不保存匹配结果。每收到一个监视事件，控制器都会重新计算。' },
   },
@@ -205,7 +205,7 @@ export function Ownership() {
 
   return (
     <Page
-      title={t('所有と養子縁組', 'Ownership and adoption', '所有权与收养')}
+      title={t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养')}
       lead={t(
         <>
           <p>
@@ -231,13 +231,13 @@ export function Ownership() {
         </>,
         <>
           <p>
-            ReplicaSet 用标签选择算符统计自己管理的 Pod，并把所有者引用写入 Pod 的 ownerReferences。垃圾回收器根据这些引用执行级联删除。移除匹配标签后，ReplicaSet 会释放该 Pod，使它成为孤立对象。恢复标签后，ReplicaSet 会收养它。
+            ReplicaSet 用标签选择器统计自己管理的 Pod，并把所有者引用写入 Pod 的 ownerReferences。垃圾收集器根据这些引用执行级联删除。移除匹配标签后，ReplicaSet 会释放该 Pod，使它成为孤立对象。恢复标签后，ReplicaSet 会收养它。
           </p>
           <p>按顺序完成以下实验。</p>
           <ul>
             <li>修改 Pod 的标签，观察 ReplicaSet 如何响应</li>
             <li>比较删除传播策略（Orphan、Foreground、Background）</li>
-            <li>观察终结器如何延迟删除</li>
+            <li>观察 Finalizer 如何延迟删除</li>
           </ul>
         </>,
       )}
@@ -280,7 +280,7 @@ export function Ownership() {
                     {t(
                       'RS 名 = <Deployment 名>-<pod-template-hash>。selector に pod-template-hash が入っているので、テンプレートの違う ReplicaSet どうしが同じ Pod を取り合わない。',
                       'RS name = <Deployment name>-<pod-template-hash>. The selector includes pod-template-hash, so ReplicaSets with different templates never fight over the same Pod.',
-                      'ReplicaSet 名称为 <Deployment name>-<pod-template-hash>。选择算符包含 pod-template-hash，因此模板不同的 ReplicaSet 不会争夺同一个 Pod。',
+                      'ReplicaSet 名称为 <Deployment name>-<pod-template-hash>。选择器包含 pod-template-hash，因此模板不同的 ReplicaSet 不会争夺同一个 Pod。',
                     )}
                   </p>
                 </>
@@ -326,7 +326,7 @@ export function Ownership() {
             <Select value={adoptName} onChange={setAdoptPick} options={orphans.map((p) => ({ value: p.metadata.name, label: p.metadata.name }))} />
           </Field>
         ) : (
-          <Callout kind="info">{t('孤児の Pod がありません。先に Step 2 を。', 'No orphan Pod. Do Step 2 first.', '没有孤立的 Pod。请先完成第 2 步。')}</Callout>
+          <Callout kind="info">{t('孤児の Pod がありません。先に Step 2 を。', 'No orphan Pod. Do Step 2 first.', '没有孤儿 Pod。请先完成第 2 步。')}</Callout>
         )}
         <HttpExchange
           spec={kubeSpec({ label: t(`Pod ${adoptName} に app=web`, `Set app=web on Pod ${adoptName}`, `为 Pod ${adoptName} 设置 app=web`), method: 'PATCH', path: kpath(RES.pods, adoptName || '(none)'), contentType: CT.merge, params: FM, body: { metadata: { labels: { app: 'web' } } } })}
@@ -342,7 +342,7 @@ export function Ownership() {
           {t(
             'ReplicaSet は「どの Pod を作ったか」を覚えていません。毎回セレクタで数え直すので、手で作った Pod でもラベルが合えば数に入ります。',
             'A ReplicaSet does not remember which Pods it created. It recounts with its selector every time, so even a hand-made Pod counts if its labels match.',
-            'ReplicaSet 每次都用选择算符重新计数。即使是手动创建的 Pod，只要标签匹配，也会计入。',
+            'ReplicaSet 每次都用选择器重新计数。即使是手动创建的 Pod，只要标签匹配，也会计入。',
           )}
         </Note>
       </Step>
@@ -385,7 +385,7 @@ export function Ownership() {
         {casc.entries.length > 0 && <SequenceDiagram entries={casc.entries} />}
       </Step>
 
-      <Step n={5} title={t('finalizer: 消えるのを待たせる', 'Finalizers: making deletion wait', '终结器如何延迟删除')} done={!!fin.last && !protectedCm}>
+      <Step n={5} title={t('finalizer: 消えるのを待たせる', 'Finalizers: making deletion wait', 'Finalizer 如何延迟删除')} done={!!fin.last && !protectedCm}>
         <PresetPicker presets={FINALIZER} value={finId} onChange={setFinId} />
         <Expectation ok={finPreset.ok}>{tr(finPreset.explain)}</Expectation>
         <HttpExchange
@@ -407,7 +407,7 @@ export function Ownership() {
           {t(
             'Foreground 削除の foregroundDeletion、Orphan の orphan も同じ finalizer のしくみです。finalizer を外すのは、その名前を担当するコントローラの仕事です (ここでは自分が担当)。',
             'foregroundDeletion (Foreground) and orphan (Orphan) are the same finalizer mechanism. Removing a finalizer is the job of the controller responsible for that name (here, you).',
-            'foregroundDeletion（Foreground）和 orphan（Orphan）使用相同的终结器机制。相应的控制器负责移除终结器。在此实验中，请手动移除。',
+            'foregroundDeletion（Foreground）和 orphan（Orphan）使用相同的 Finalizer 机制。相应的控制器负责移除 Finalizer。在此实验中，请手动移除。',
           )}
         </Note>
       </Step>
@@ -453,12 +453,12 @@ export function Ownership() {
             <tbody>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono break-all">422 metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted</td>
-                <td className="py-1.5 pr-2">{t('削除中 (deletionTimestamp あり) のオブジェクトに finalizer を足した', 'Added a finalizer to an object being deleted (deletionTimestamp set)', '试图为删除中的对象添加终结器（deletionTimestamp 已设置）')}</td>
-                <td className="py-1.5">{t('finalizer は作成時か削除前に付ける', 'Add finalizers at creation or before deletion', '在创建时或删除前添加终结器')}</td>
+                <td className="py-1.5 pr-2">{t('削除中 (deletionTimestamp あり) のオブジェクトに finalizer を足した', 'Added a finalizer to an object being deleted (deletionTimestamp set)', '试图为删除中的对象添加 Finalizer（deletionTimestamp 已设置）')}</td>
+                <td className="py-1.5">{t('finalizer は作成時か削除前に付ける', 'Add finalizers at creation or before deletion', '在创建时或删除前添加 Finalizer')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono break-all">404 configmaps &quot;protected&quot; not found</td>
-                <td className="py-1.5 pr-2">{t('finalizer が空になり本当に消えた', 'Finalizers emptied, so it was really removed', '终结器已清空，对象已移除')}</td>
+                <td className="py-1.5 pr-2">{t('finalizer が空になり本当に消えた', 'Finalizers emptied, so it was really removed', 'Finalizer 已清空，对象已移除')}</td>
                 <td className="py-1.5">{t('予想どおり', 'Expected', '符合预期')}</td>
               </tr>
               <tr className="align-top">
@@ -490,10 +490,10 @@ export function Ownership() {
 
       <Related
         links={[
-          { to: '/labels/selectors', label: t('ラベルセレクタで絞り込む', 'Querying with label selectors', '用标签选择算符查询') },
+          { to: '/labels/selectors', label: t('ラベルセレクタで絞り込む', 'Querying with label selectors', '用标签选择器查询') },
           { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices', 'Service 与 EndpointSlice') },
           { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路') },
-          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller', '编写控制器'), why: t('Website を消すと GC が子を消す', 'Deleting a Website lets the GC remove its children', '删除 Website 后，垃圾回收器会移除它的依赖对象') },
+          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller', '编写控制器'), why: t('Website を消すと GC が子を消す', 'Deleting a Website lets the GC remove its children', '删除 Website 后，垃圾收集器会移除它的依赖对象') },
         ]}
       />
     </Page>

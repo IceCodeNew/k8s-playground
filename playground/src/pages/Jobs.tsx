@@ -57,7 +57,7 @@ const JOB_PRESETS: Preset[] = [
     explain: {
       ja: '201、status は {}。job-controller が Pod を 1 つずつ作る (実測 09:45:37 → :42 → :47)。3 つ成功した 15 秒後に Complete。API サーバーが backoffLimit: 6・selector (controller-uid)・Pod テンプレートのラベルを足して返す',
       en: '201 with status {}. job-controller creates one Pod at a time (measured 09:45:37 → :42 → :47) and the Job is Complete 15 s later after 3 successes. The API server adds backoffLimit: 6, a selector (controller-uid) and Pod template labels',
-      'zh-CN': '201，status 为 {}。job-controller 一次创建一个 Pod（实测 09:45:37 → :42 → :47），3 次成功后在 15 秒后 Job 变为 Complete。API 服务器会添加 backoffLimit: 6、标签选择算符（controller-uid）和 Pod 模板标签',
+      'zh-CN': '201，status 为 {}。job-controller 一次创建一个 Pod（实测 09:45:37 → :42 → :47），3 次成功后在 15 秒后 Job 变为 Complete。API 服务器会添加 backoffLimit: 6、标签选择器（controller-uid）和 Pod 模板标签',
     },
     manifest: () => jobManifest('job-once', { completions: 3, parallelism: 1 }, WORK),
   },
@@ -503,7 +503,7 @@ export function Jobs() {
             : t(
                 '200 で {"kind":"Status","status":"Success"} が返り、Warning はなし。ガベージコレクタが Pod も消す (実測 1 秒以内)。kubectl delete job もこれと同じ propagationPolicy: Background を送る',
                 '200 with {"kind":"Status","status":"Success"}, no Warning. The garbage collector deletes the Pods too (measured within 1 s). kubectl delete job sends this same propagationPolicy: Background',
-                '返回 200 和 {"kind":"Status","status":"Success"}，没有 Warning。垃圾回收器会一并删除 Pod（实测 1 秒内）。kubectl delete job 发送的也是相同的 propagationPolicy: Background',
+                '返回 200 和 {"kind":"Status","status":"Success"}，没有 Warning。垃圾收集器会一并删除 Pod（实测 1 秒内）。kubectl delete job 发送的也是相同的 propagationPolicy: Background',
               )}
         </Expectation>
         {jobNames.length > 0 && (
@@ -516,7 +516,7 @@ export function Jobs() {
             label: t(`Job ${delTarget} を削除`, `Delete Job ${delTarget}`, `删除 Job ${delTarget}`),
             method: 'DELETE',
             path: kpath(RES.jobs, delTarget || '(none)'),
-            params: delMode === 'background' ? [{ key: 'propagationPolicy', value: 'Background', hint: t('持ち主を消したら、持ち物 (Pod) もガベージコレクタに消させる', 'Have the garbage collector delete the dependents (Pods) too', '让垃圾回收器同时删除从属对象（Pod）') }] : [],
+            params: delMode === 'background' ? [{ key: 'propagationPolicy', value: 'Background', hint: t('持ち主を消したら、持ち物 (Pod) もガベージコレクタに消させる', 'Have the garbage collector delete the dependents (Pods) too', '让垃圾收集器同时删除从属对象（Pod）') }] : [],
           })}
           runId={del.runId}
           disabled={!delTarget}
@@ -752,7 +752,7 @@ export function Jobs() {
       <Related
         links={[
           { to: '/workloads/pods', label: 'Pods', why: t('Job が作る Pod そのもの (restartPolicy・終了コード)', 'the Pods a Job creates (restartPolicy, exit codes)', 'Job 创建的 Pod（restartPolicy、退出码）') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('ownerReferences と propagationPolicy', 'ownerReferences and propagationPolicy', 'ownerReferences 与 propagationPolicy') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('ownerReferences と propagationPolicy', 'ownerReferences and propagationPolicy', 'ownerReferences 与 propagationPolicy') },
           { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('job-controller も同じ「差を埋める」ループ', 'job-controller is the same “close the gap” loop', 'job-controller 也使用同一个“缩小差距”循环') },
           { to: '/inspect/events', label: 'Events', why: t('コントローラが残す Event を読む', 'read the Events controllers leave', '读取控制器留下的 Event') },
         ]}

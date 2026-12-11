@@ -35,12 +35,12 @@ export function fmtEpoch(sec: number): string {
 
 /** ServiceAccount トークン (TokenRequest API が発行する JWT) のクレームの意味 */
 export const CLAIM_INFO: Record<string, Text> = {
-  iss: { ja: '発行者 (kube-apiserver の --service-account-issuer)', en: 'Issuer (the kube-apiserver --service-account-issuer)', 'zh-CN': '签发者（kube-apiserver 的 --service-account-issuer）' },
+  iss: { ja: '発行者 (kube-apiserver の --service-account-issuer)', en: 'Issuer (the kube-apiserver --service-account-issuer)', 'zh-CN': '签发方（kube-apiserver 的 --service-account-issuer）' },
   sub: { ja: '主体。system:serviceaccount:<名前空間>:<名前> がそのままユーザー名になる', en: 'Subject. system:serviceaccount:<namespace>:<name> becomes the user name as is', 'zh-CN': '主体。用户名采用 system:serviceaccount:<namespace>:<name> 格式，其中 namespace 是命名空间，name 是 ServiceAccount 名称' },
-  aud: { ja: '受け取ってよい相手。既定は kube-apiserver 自身', en: 'Who may accept it. By default, the kube-apiserver itself', 'zh-CN': '允许接受该令牌的对象。默认是 kube-apiserver 自身' },
+  aud: { ja: '受け取ってよい相手。既定は kube-apiserver 自身', en: 'Who may accept it. By default, the kube-apiserver itself', 'zh-CN': '受众，即允许接受该令牌的对象。默认是 kube-apiserver 自身' },
   exp: { ja: '有効期限 (TokenRequest の expirationSeconds、最短 10 分)', en: 'Expiry (TokenRequest expirationSeconds, at least 10 minutes)', 'zh-CN': '有效期（TokenRequest 的 expirationSeconds，最短 10 分钟）' },
   iat: { ja: '発行時刻', en: 'Issued at', 'zh-CN': '签发时间' },
   nbf: { ja: 'この時刻より前は無効', en: 'Not valid before', 'zh-CN': '在此时间之前无效' },
   jti: { ja: 'トークンの ID。SelfSubjectReview の credential-id に出る', en: 'Token ID. Shows up as credential-id in SelfSubjectReview', 'zh-CN': '令牌 ID，出现在 SelfSubjectReview 的 credential-id 中' },
-  'kubernetes.io': { ja: 'Kubernetes 独自: 名前空間・ServiceAccount (と、Pod に結び付けたなら Pod / ノード)', en: 'Kubernetes-specific: namespace, ServiceAccount (and the Pod / node when bound to a Pod)', 'zh-CN': 'Kubernetes 特有的声明，包含命名空间和 ServiceAccount。令牌绑定到 Pod 时，还包括 Pod 和节点' },
+  'kubernetes.io': { ja: 'Kubernetes 独自: 名前空間・ServiceAccount (と、Pod に結び付けたなら Pod / ノード)', en: 'Kubernetes-specific: namespace, ServiceAccount (and the Pod / node when bound to a Pod)', 'zh-CN': 'Kubernetes 特有的申领，包含命名空间和 ServiceAccount。令牌绑定到 Pod 时，还包括 Pod 和节点' },
 };

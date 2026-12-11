@@ -213,7 +213,7 @@ export function Controller() {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold">website-controller</span>
         <Badge color={running ? 'green' : 'slate'}>{running ? t('動いている', 'running', '运行中') : t('止まっている', 'stopped', '已停止')}</Badge>
-        <Badge color="indigo">{t('reconciles', 'reconciles', '协调次数')} {status?.reconciles ?? 0}</Badge>
+        <Badge color="indigo">{t('reconciles', 'reconciles', '调谐次数')} {status?.reconciles ?? 0}</Badge>
         {status?.queue && status.queue.length > 0 && <Badge color="amber">{t('queue:', 'queue:', '队列：')} {status.queue.join(', ')}</Badge>}
         <span className="flex-1" />
         <Button small disabled={busy || running} onClick={() => void control('start')}>
@@ -230,7 +230,7 @@ export function Controller() {
         </div>
         {lastReconcile && (
           <div>
-            {t('最後の reconcile:', 'Last reconcile:', '上次协调：')} <code>{lastReconcile.name}</code> → <code>{lastReconcile.result}</code> {t(`(${secondsSinceReconcile}s 前)`, `(${secondsSinceReconcile}s ago)`, `（${secondsSinceReconcile} 秒前）`)}
+            {t('最後の reconcile:', 'Last reconcile:', '上次调谐：')} <code>{lastReconcile.name}</code> → <code>{lastReconcile.result}</code> {t(`(${secondsSinceReconcile}s 前)`, `(${secondsSinceReconcile}s ago)`, `（${secondsSinceReconcile} 秒前）`)}
           </div>
         )}
         {status?.lastError && <div className="font-mono break-all text-rose-700">lastError: {status.lastError}</div>}
@@ -344,14 +344,14 @@ export function Controller() {
             {t(
               '(2) reconcile は「いまの Website を読み、あるべき子を Server-Side Apply で宣言し、status を書く」だけで、何が変わったかは気にしない。',
               '(2) reconcile only “reads the current Website, declares the desired children with Server-Side Apply, writes status”; it does not care what changed.',
-              '（2）每次协调都读取当前 Website，用服务器端应用（Server-Side Apply）声明子对象的期望状态，再写入 status。无论收到哪种变更，步骤都相同。',
+              '（2）每次调谐都读取当前 Website，用服务器端应用（Server-Side Apply）声明子对象的期望状态，再写入 status。无论收到哪种变更，步骤都相同。',
             )}
           </li>
           <li>
             {t(
               '(3) status だけの変化 (generation が同じ) は無視する。自分の status 更新で無限に回らないためです。',
               '(3) status-only changes (same generation) are ignored, so its own status writes do not loop forever.',
-              '（3）generation 未变时，控制器跳过仅修改 status 的事件，避免自己的写入反复触发协调。',
+              '（3）generation 未变时，控制器跳过仅修改 status 的事件，避免自己的写入反复触发调谐。',
             )}
           </li>
         </ul>
@@ -440,7 +440,7 @@ export function Controller() {
           {t(
             '起動すると、トレースに順に: playground (admin) による ServiceAccount のトークン発行 (TokenRequest 201) → website-controller が Website を LIST → Website の WATCH と、子 Deployment の WATCH (labelSelector=app.kubernetes.io/managed-by=website-controller) の 2 本がストリーミングで開いたままになる',
             'On start the trace shows, in order: playground (admin) issues a ServiceAccount token (TokenRequest 201) → website-controller LISTs Websites → two streaming WATCHes stay open: Websites, and child Deployments (labelSelector=app.kubernetes.io/managed-by=website-controller)',
-            '启动后，playground（admin）先为 ServiceAccount 签发令牌（TokenRequest 201）。website-controller 随后列出 Website，并保持两个流式监视连接，分别监视 Website 和通过标签选择算符匹配的子 Deployment（labelSelector=app.kubernetes.io/managed-by=website-controller）。',
+            '启动后，playground（admin）先为 ServiceAccount 签发令牌（TokenRequest 201）。website-controller 随后列出 Website，并保持两个流式监视连接，分别监视 Website 和通过标签选择器匹配的子 Deployment（labelSelector=app.kubernetes.io/managed-by=website-controller）。',
           )}
         </Expectation>
         {controllerCard}
@@ -484,7 +484,7 @@ export function Controller() {
           {t(
             '201。コントローラが watch で受け取り reconcile: GET website → SSA PATCH deployments/website-hello (初回 201) → SSA PATCH services/website-hello (201) → PATCH websites/hello/status (200)。約 7 秒で Deployment 2/2、status は phase Ready, readyReplicas 2, url …/services/website-hello:http/proxy/。reconcile は合計 2 回 (status だけの変化は無視)',
             '201. The controller receives it via watch and reconciles: GET website → SSA PATCH deployments/website-hello (201 the first time) → SSA PATCH services/website-hello (201) → PATCH websites/hello/status (200). Deployment 2/2 in about 7 s; status phase Ready, readyReplicas 2, url …/services/website-hello:http/proxy/. 2 reconciles in total (status-only changes are ignored)',
-            '201。控制器通过监视收到事件后，依次发出 GET website → SSA PATCH deployments/website-hello（首次返回 201）→ SSA PATCH services/website-hello（201）→ PATCH websites/hello/status（200）。约 7 秒后，Deployment 的 2 个副本均已就绪。status 显示 phase Ready、readyReplicas 2 和 url …/services/website-hello:http/proxy/。控制器共协调 2 次，跳过只修改 status 的事件。',
+            '201。控制器通过监视收到事件后，依次发出 GET website → SSA PATCH deployments/website-hello（首次返回 201）→ SSA PATCH services/website-hello（201）→ PATCH websites/hello/status（200）。约 7 秒后，Deployment 的 2 个副本均已就绪。status 显示 phase Ready、readyReplicas 2 和 url …/services/website-hello:http/proxy/。控制器共调谐 2 次，跳过只修改 status 的事件。',
           )}
         </Expectation>
         {!running && <Callout kind="info">{t('コントローラが止まっていると、Website は保存されるだけで何も起きません (CRD のページと同じ)。', 'With the controller stopped, the Website is only stored and nothing happens (as on the CRD page).', '控制器停止时，API 服务器会保存 Website，子对象暂不创建。这与 CRD 页面的行为相同。')}</Callout>}
@@ -493,7 +493,7 @@ export function Controller() {
             {t(
               'Website hello はもうあります (CRD のページで作った場合など)。このまま送ると 409 AlreadyExists。コントローラは起動時の LIST で既存の Website も reconcile するので、子はもう作られているはずです。作り直すなら Step 7 で削除してから。',
               'Website hello already exists (for example from the CRD page). Sending now returns 409 AlreadyExists. The controller reconciles existing Websites from its startup LIST, so the children should already be there. To start over, delete it in Step 7 first.',
-              'Website hello 已存在，例如之前在 CRD 页面创建过。此时发送请求会返回 409 AlreadyExists。控制器启动时会执行 LIST 并逐个协调已存在的 Website，因此子对象应已创建。如需重新创建，请先在第 7 步删除。',
+              'Website hello 已存在，例如之前在 CRD 页面创建过。此时发送请求会返回 409 AlreadyExists。控制器启动时会执行 LIST 并逐个调谐已存在的 Website，因此子对象应已创建。如需重新创建，请先在第 7 步删除。',
             )}
           </Callout>
         )}
@@ -523,7 +523,7 @@ export function Controller() {
           {t(
             '200。子の Deployment を消すと、コントローラは子の watch で DELETED を受け取り reconcile し、4 秒以内に同じ名前で作り直す。人が子を直接いじっても、あるべき姿 (Website) に戻される',
             '200. Delete the child Deployment and the controller sees DELETED on its child watch, reconciles and recreates it under the same name within 4 s. Editing a child by hand gets reverted to the desired state (the Website)',
-            '200。删除子 Deployment 后，控制器在监视子对象时会收到 DELETED 事件，随即开始协调，在 4 秒内用原来的名称重建 Deployment。手动修改子对象时，控制器也会根据 Website 恢复期望状态。',
+            '200。删除子 Deployment 后，控制器在监视子对象时会收到 DELETED 事件，随即开始调谐，在 4 秒内用原来的名称重建 Deployment。手动修改子对象时，控制器也会根据 Website 恢复期望状态。',
           )}
         </Expectation>
         <HttpExchange
@@ -561,7 +561,7 @@ export function Controller() {
           {t(
             'コントローラを止めて子の Deployment を消すと、消えたまま。Website の status は phase Ready, readyReplicas 2 のまま (古い)。status は「最後に見たときの現実」で、見る係がいなければ更新されない。起動し直すと LIST → reconcile で Deployment が作り直され、status も追いつく',
             'Stop the controller and delete the child Deployment: it stays deleted, and the Website status still says phase Ready, readyReplicas 2 (stale). Status is “reality as last observed”; with nobody observing, it is not updated. Start again → LIST → reconcile recreates the Deployment and status catches up',
-            '停止控制器后删除子 Deployment，控制器暂停期间不会重建它。Website 的 status 继续显示上次观测到的值，即 phase Ready 和 readyReplicas 2。重启控制器后，它先执行 LIST，再通过协调重建 Deployment，并更新 status。',
+            '停止控制器后删除子 Deployment，控制器暂停期间不会重建它。Website 的 status 继续显示上次观测到的值，即 phase Ready 和 readyReplicas 2。重启控制器后，它先执行 LIST，再通过调谐重建 Deployment，并更新 status。',
           )}
         </Expectation>
         {controllerCard}
@@ -581,7 +581,7 @@ export function Controller() {
           {t(
             'LIST から始めるのは、止まっている間の watch イベントは受け取れないからです。コントローラは「何が起きたか」ではなく「いまどうなっているか」から動くので、取りこぼしても追いつけます。',
             'It starts with a LIST because watch events during the downtime are never delivered. A controller acts on “what is the state now”, not “what happened”, so it can catch up after missing events.',
-            '控制器停机期间无法接收监视事件，因此启动时先执行 LIST。控制器从当前状态开始协调，漏掉事件后也能恢复到期望状态。',
+            '控制器停机期间无法接收监视事件，因此启动时先执行 LIST。控制器从当前状态开始调谐，漏掉事件后也能恢复到期望状态。',
           )}
         </Note>
       </Step>
@@ -638,16 +638,16 @@ export function Controller() {
         >
           <p className="text-xs text-slate-500">{t(`添字 ${statusIdx} はライブの Role から求めています。test 操作で、違う行を消してしまうのを防ぎます。`, `Index ${statusIdx} comes from the live Role. The test op prevents removing the wrong rule.`, `索引 ${statusIdx} 从当前 Role 获取。test 操作可防止删除错误的规则。`)}</p>
         </HttpExchange>
-        {rbac.last && <ResultSummary entry={rbac.last.entry} expectOk>{t('次に Step 4 で replicas を変えて reconcile を起こし、上のコントローラのカードと lastError を見てください。', 'Next, change replicas in Step 4 to trigger a reconcile, and watch the controller card and lastError above.', '在第 4 步修改 replicas 触发协调，然后查看上方控制器卡片中的 lastError。')}</ResultSummary>}
+        {rbac.last && <ResultSummary entry={rbac.last.entry} expectOk>{t('次に Step 4 で replicas を変えて reconcile を起こし、上のコントローラのカードと lastError を見てください。', 'Next, change replicas in Step 4 to trigger a reconcile, and watch the controller card and lastError above.', '在第 4 步修改 replicas 触发调谐，然后查看上方控制器卡片中的 lastError。')}</ResultSummary>}
         {status?.lastError && controllerCard}
       </Step>
 
-      <Step n={7} title={t('Website を消す → ガベージコレクタ', 'Delete the Website → the garbage collector', '删除 Website → 垃圾回收器')} done={!!gc.last && !childDeploy}>
+      <Step n={7} title={t('Website を消す → ガベージコレクタ', 'Delete the Website → the garbage collector', '删除 Website → 垃圾收集器')} done={!!gc.last && !childDeploy}>
         <Expectation ok>
           {t(
             '200。コントローラは何もしない (GET が 404 なら終わり)。子の Deployment と Service は ownerReferences で Website を指しているので、ガベージコレクタが消す。片付けのコードを書かなくてよいのは、所有関係を宣言したから',
             '200. The controller does nothing (a 404 on GET ends it). The child Deployment and Service point at the Website via ownerReferences, so the garbage collector deletes them. No cleanup code needed, because ownership was declared',
-            '200。控制器收到 GET 的 404 响应后结束本次协调。子 Deployment 和 Service 的 ownerReferences 指向 Website，因此垃圾回收器会自动删除它们。',
+            '200。控制器收到 GET 的 404 响应后结束本次调谐。子 Deployment 和 Service 的 ownerReferences 指向 Website，因此垃圾收集器会自动删除它们。',
           )}
         </Expectation>
         <HttpExchange
@@ -711,7 +711,7 @@ export function Controller() {
             The loop you ran here (observe → compare with the desired state → close the gap → write status) has the same shape as deployment-controller and replicaset-controller. Kubernetes is less a “container runner” than <strong>an API server anyone can add loops of this shape to</strong>. Declare “what our database is” or “what our site is” as a CRD, close the gap with a controller, and you get the same tools as the built-in types: kubectl, RBAC, watch, GC.
           </>,
           <>
-            deployment-controller 和 replicaset-controller 采用同样的控制回路。它们读取实际状态，与期望状态比较，调整资源，再写入 status。<strong>自定义控制器通过同一个 API 服务器工作</strong>。用 CRD 定义数据库或网站，再由控制器协调，即可像操作内置资源一样使用 kubectl、RBAC、监视和垃圾回收。
+            deployment-controller 和 replicaset-controller 采用同样的控制回路。它们读取实际状态，与期望状态比较，调整资源，再写入 status。<strong>自定义控制器通过同一个 API 服务器工作</strong>。用 CRD 定义数据库或网站，再由控制器调谐，即可像操作内置资源一样使用 kubectl、RBAC、监视和垃圾收集。
           </>,
         )}
       </Callout>
@@ -737,8 +737,8 @@ export function Controller() {
         links={[
           { to: '/extend/crd', label: t('CRD: 自分のリソース型', 'CRDs: your own resource type', '自定义资源定义（CRD）'), why: t('Website 型とスキーマ', 'The Website type and its schema', 'Website 类型及其模式') },
           { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('組み込みのコントローラの連鎖', 'The chain of built-in controllers', '内置控制器的调用链') },
-          { to: '/access/rbac', label: t('認証と認可 (RBAC)', 'Authentication and RBAC', '身份验证与鉴权（RBAC）'), why: t('ServiceAccount と Role', 'ServiceAccounts and Roles', 'ServiceAccount 与 Role') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector', 'ownerReferences 与垃圾回收器') },
+          { to: '/access/rbac', label: t('認証と認可 (RBAC)', 'Authentication and RBAC', '身份认证与鉴权（RBAC）'), why: t('ServiceAccount と Role', 'ServiceAccounts and Roles', 'ServiceAccount 与 Role') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector', 'ownerReferences 与垃圾收集器') },
         ]}
       />
     </Page>

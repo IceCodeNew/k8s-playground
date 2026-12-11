@@ -62,7 +62,7 @@ const PRESETS: Preset[] = [
   {
     id: 'mismatch',
     ok: false,
-    title: { ja: 'selector がテンプレートのラベルに合わない', en: 'Selector does not match the template labels', 'zh-CN': '标签选择算符与模板标签不匹配' },
+    title: { ja: 'selector がテンプレートのラベルに合わない', en: 'Selector does not match the template labels', 'zh-CN': '标签选择器与模板标签不匹配' },
     explain: {
       ja: '422 Invalid "ReplicaSet.apps \"rs-bad\" is invalid: spec.template.metadata.labels: Invalid value: {"app":"rs-demo"}: `selector` does not match template `labels`"。自分の作る Pod を数えられない ReplicaSet は保存されない',
       en: '422 Invalid "ReplicaSet.apps \"rs-bad\" is invalid: spec.template.metadata.labels: Invalid value: {"app":"rs-demo"}: `selector` does not match template `labels`". A ReplicaSet that could not count its own Pods is not stored',
@@ -76,7 +76,7 @@ type Anatomy = { field: string; meaning: Text; who: Text };
 const ANATOMY: Anatomy[] = [
   { field: 'spec.replicas', meaning: { ja: 'あるべき Pod の数', en: 'How many Pods should exist', 'zh-CN': '应存在多少个 Pod' }, who: { ja: 'あなた (scale サブリソースでも)', en: 'you (also via the scale subresource)', 'zh-CN': '用户（也可通过 scale 子资源修改）' } },
   { field: 'spec.selector', meaning: { ja: 'どの Pod を「自分の分」と数えるか。作成後は変えられない', en: 'Which Pods count as its own. Immutable after creation', 'zh-CN': '哪些 Pod 算作自己的。创建后不可修改' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' } },
-  { field: 'spec.template', meaning: { ja: '足りないときに作る Pod のひな形。ラベルは selector に合う必要がある', en: 'Blueprint for Pods it creates when short. Its labels must match the selector', 'zh-CN': '副本不足时用于创建 Pod 的蓝图。其标签必须与标签选择算符匹配' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' } },
+  { field: 'spec.template', meaning: { ja: '足りないときに作る Pod のひな形。ラベルは selector に合う必要がある', en: 'Blueprint for Pods it creates when short. Its labels must match the selector', 'zh-CN': '副本不足时用于创建 Pod 的蓝图。其标签必须与标签选择器匹配' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' } },
   { field: 'metadata.generation', meaning: { ja: 'spec が変わるたびに増える番号 (scale でも増える)', en: 'Bumped on every spec change (scale too)', 'zh-CN': '每次 spec 变化时递增（调整副本数也会递增）' }, who: { ja: 'API サーバー', en: 'API server', 'zh-CN': 'API 服务器' } },
   { field: 'status.replicas', meaning: { ja: '今ある (自分のものと数えた) Pod の数', en: 'Pods it currently owns', 'zh-CN': '当前拥有的 Pod' }, who: { ja: 'replicaset-controller', en: 'replicaset-controller', 'zh-CN': 'replicaset-controller' } },
   { field: 'status.fullyLabeledReplicas', meaning: { ja: 'テンプレートのラベルを全部持つ Pod の数', en: 'Pods carrying all template labels', 'zh-CN': '带有全部模板标签的 Pod' }, who: { ja: 'replicaset-controller', en: 'replicaset-controller', 'zh-CN': 'replicaset-controller' } },
@@ -160,7 +160,7 @@ export function ReplicaSets() {
             ReplicaSet 只负责维持“<strong>N</strong> 个使用此模板的 Pod 存在”。
           </p>
           <ul>
-            <li>它通过标签选择算符统计 Pod</li>
+            <li>它通过标签选择器统计 Pod</li>
             <li>数量不足时按模板创建 Pod，数量过多时删除 Pod</li>
             <li>这项工作由 kube-controller-manager 中的 replicaset-controller 完成</li>
           </ul>
@@ -348,7 +348,7 @@ export function ReplicaSets() {
         </Callout>
       </Step>
 
-      <Step n={5} title={t('selector は変えられない', 'The selector cannot change', '标签选择算符不可修改')}>
+      <Step n={5} title={t('selector は変えられない', 'The selector cannot change', '标签选择器不可修改')}>
         <Expectation ok={false}>
           {t(
             '422 "ReplicaSet.apps \"rs-demo\" is invalid: spec.selector: Invalid value: {"matchLabels":{"app":"rs-demo","tier":"x"}}: field is immutable"。テンプレートに tier=x を足しても selector の変更は拒否される',
@@ -358,7 +358,7 @@ export function ReplicaSets() {
         </Expectation>
         <HttpExchange
           spec={kubeSpec({
-            label: t('selector を変える', 'Change the selector', '修改标签选择算符'),
+            label: t('selector を変える', 'Change the selector', '修改标签选择器'),
             method: 'PATCH',
             path: kpath(RES.replicasets, NAME),
             body: { spec: { selector: { matchLabels: { app: NAME, tier: 'x' } }, template: { metadata: { labels: { tier: 'x' } } } } },
@@ -405,7 +405,7 @@ export function ReplicaSets() {
         {stray.entries.length > 0 && <SequenceDiagram entries={stray.entries} />}
         {stray.last && <ChangeFeed since={stray.last.since} kinds={['Pod', 'Event']} />}
         <Note>
-          {t(<>セレクタに合う持ち主のない Pod を引き取る「養子縁組」の詳細は <Link to="/labels/ownership">所有と養子縁組</Link> で。</>, <>Details of adopting ownerless matching Pods are on <Link to="/labels/ownership">Ownership and adoption</Link>.</>, <>接管符合标签且没有属主的 Pod，详见<Link to="/labels/ownership">所有权与收养</Link>。</>)}
+          {t(<>セレクタに合う持ち主のない Pod を引き取る「養子縁組」の詳細は <Link to="/labels/ownership">所有と養子縁組</Link> で。</>, <>Details of adopting ownerless matching Pods are on <Link to="/labels/ownership">Ownership and adoption</Link>.</>, <>接管符合标签且没有属主的 Pod，详见<Link to="/labels/ownership">属主关系与收养</Link>。</>)}
         </Note>
       </Step>
 
@@ -414,14 +414,14 @@ export function ReplicaSets() {
           {t(
             '200 {"kind":"Status","status":"Success"}。既定 (background) ではガベージコレクタが ownerReferences をたどって Pod も消す。実測では 1 秒以内に Pod がなくなった (grace 1 秒)',
             '200 {"kind":"Status","status":"Success"}. By default (background) the garbage collector follows ownerReferences and deletes the Pods too. Measured: Pods gone within 1 s (grace 1 s)',
-            '200 {"kind":"Status","status":"Success"}。默认采用后台删除，垃圾回收器会沿 ownerReferences 一并删除 Pod。实测：Pod 在 1 秒内消失（宽限期 1 秒）',
+            '200 {"kind":"Status","status":"Success"}。默认采用后台删除，垃圾收集器会沿 ownerReferences 一并删除 Pod。实测：Pod 在 1 秒内消失（宽限期 1 秒）',
           )}
         </Expectation>
         <HttpExchange spec={kubeSpec({ label: t('rs-demo を削除', 'Delete rs-demo', '删除 rs-demo'), method: 'DELETE', path: kpath(RES.replicasets, NAME) })} runId={del.runId} disabled={!rs} sendLabel="DELETE" onResponse={del.finish} />
         {del.entries.length > 0 && <SequenceDiagram entries={del.entries} />}
         {del.last && <ChangeFeed since={del.last.since} kinds={['ReplicaSet', 'Pod', 'Event']} />}
         <Note>
-          {t(<>Pod を残す Orphan や、Pod が消えるまで待つ Foreground は <Link to="/labels/ownership">所有と養子縁組</Link> で。</>, <>Orphan (keep the Pods) and Foreground (wait for them) are on <Link to="/labels/ownership">Ownership and adoption</Link>.</>, <>保留 Pod 的 Orphan 模式和等待 Pod 删除的 Foreground 模式，详见<Link to="/labels/ownership">所有权与收养</Link>。</>)}
+          {t(<>Pod を残す Orphan や、Pod が消えるまで待つ Foreground は <Link to="/labels/ownership">所有と養子縁組</Link> で。</>, <>Orphan (keep the Pods) and Foreground (wait for them) are on <Link to="/labels/ownership">Ownership and adoption</Link>.</>, <>保留 Pod 的 Orphan 模式和等待 Pod 删除的 Foreground 模式，详见<Link to="/labels/ownership">属主关系与收养</Link>。</>)}
         </Note>
       </Step>
 
@@ -448,8 +448,8 @@ export function ReplicaSets() {
             <tbody>
               {[
                 ['409 replicasets.apps "rs-demo" already exists', t('同じ名前がある。POST は作成だけ', 'Same name exists; POST only creates', '同名资源已存在。POST 只负责创建'), t('PATCH で変えるか、消してから作る', 'PATCH it, or delete and recreate', '使用 PATCH 修改，或删除后重新创建')],
-                ['422 … `selector` does not match template `labels`', t('テンプレートのラベルが selector に合わない', 'Template labels do not match the selector', '模板标签与标签选择算符不匹配'), t('テンプレートのラベルが selector を含むようにする', 'Make the template labels include the selector', '让模板标签包含标签选择算符')],
-                ['422 spec.selector: … field is immutable', t('作成後に selector を変えようとした', 'Tried to change the selector after creation', '创建后尝试修改标签选择算符'), t('新しい名前で ReplicaSet を作り直す', 'Create a new ReplicaSet under a new name', '以新名称创建新的 ReplicaSet')],
+                ['422 … `selector` does not match template `labels`', t('テンプレートのラベルが selector に合わない', 'Template labels do not match the selector', '模板标签与标签选择器不匹配'), t('テンプレートのラベルが selector を含むようにする', 'Make the template labels include the selector', '让模板标签包含标签选择器')],
+                ['422 spec.selector: … field is immutable', t('作成後に selector を変えようとした', 'Tried to change the selector after creation', '创建后尝试修改标签选择器'), t('新しい名前で ReplicaSet を作り直す', 'Create a new ReplicaSet under a new name', '以新名称创建新的 ReplicaSet')],
                 ['422 …pod-deletion-cost]: Invalid value: "abc": must be a 32bit integer', t('注釈の値が整数でない', 'Annotation value is not an integer', '注解值不是整数'), t('"-100" のような整数の文字列にする', 'Use an integer string such as "-100"', '使用 "-100" 这样的整数字符串')],
               ].map(([err, cause, fix]) => (
                 <tr key={String(err)} className="border-b border-slate-100 align-top">
@@ -484,7 +484,7 @@ export function ReplicaSets() {
         links={[
           { to: '/workloads/deployments', label: 'Deployment', why: t('ReplicaSet を束ねてテンプレート変更を入れ替えに変える', 'Manages ReplicaSets to turn template changes into replacements', '管理 ReplicaSet，将模板变化转化为 Pod 替换') },
           { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates', '滚动更新') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('ownerReferences・孤児化・削除の伝播', 'ownerReferences, orphaning, deletion propagation', 'ownerReferences、孤儿化（orphaning）、删除传播') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('ownerReferences・孤児化・削除の伝播', 'ownerReferences, orphaning, deletion propagation', 'ownerReferences、孤儿化（orphaning）、删除传播') },
           { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路') },
         ]}
       />

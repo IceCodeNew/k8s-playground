@@ -30,7 +30,7 @@ const M2M: Array<{ id: string; title: Text; explain: Text; manifest: () => Manif
     explain: {
       ja: '201。Pod のラベルは app=web,track=canary,version=v2。Service web の selector app=web にも合うので、endpointslice-controller が web の EndpointSlice にこの Pod を足す',
       en: '201. Its Pod is labeled app=web,track=canary,version=v2. That also matches Service web’s selector app=web, so endpointslice-controller adds this Pod to web’s EndpointSlice',
-      'zh-CN': '201。Pod 带有 app=web,track=canary,version=v2 标签，也匹配 Service web 的选择算符 app=web，因此 endpointslice-controller 会将它加入 web 的 EndpointSlice。',
+      'zh-CN': '201。Pod 带有 app=web,track=canary,version=v2 标签，也匹配 Service web 的选择器 app=web，因此 endpointslice-controller 会将它加入 web 的 EndpointSlice。',
     },
     manifest: CANARY,
     path: kpath(RES.deployments),
@@ -41,7 +41,7 @@ const M2M: Array<{ id: string; title: Text; explain: Text; manifest: () => Manif
     explain: {
       ja: '201。selector app=web,track=canary (ClusterIP)。canary の Pod は Service web と web-canary の両方から選ばれる',
       en: '201. Selector app=web,track=canary (ClusterIP). The canary Pod is now selected by both Service web and web-canary',
-      'zh-CN': '201。选择算符为 app=web,track=canary（ClusterIP）。现在 Service web 和 Service web-canary 都会选中这个金丝雀 Pod。',
+      'zh-CN': '201。选择器为 app=web,track=canary（ClusterIP）。现在 Service web 和 Service web-canary 都会选中这个金丝雀 Pod。',
     },
     manifest: CANARY_SVC,
     path: kpath(RES.services),
@@ -54,7 +54,7 @@ const FAILS: Array<{ id: string; ok: boolean; title: Text; explain: Text; spec: 
   {
     id: 'typo',
     ok: true,
-    title: { ja: 'selector を打ち間違えた Service typo を作る', en: 'Create Service typo with a misspelled selector', 'zh-CN': '创建选择算符有拼写错误的 Service typo' },
+    title: { ja: 'selector を打ち間違えた Service typo を作る', en: 'Create Service typo with a misspelled selector', 'zh-CN': '创建选择器有拼写错误的 Service typo' },
     explain: {
       ja: '201 で保存される。selector app=wbe に合う Pod が無いことは誰もエラーにしない。EndpointSlice typo-xxxxx はできるが endpoints は null',
       en: '201, stored. Nobody treats “no Pod matches app=wbe” as an error. EndpointSlice typo-xxxxx is created but its endpoints are null',
@@ -80,7 +80,7 @@ const FAILS: Array<{ id: string; ok: boolean; title: Text; explain: Text; spec: 
     id: 'badport',
     ok: false,
     title: { ja: 'ポート名を間違える (web:nope)', en: 'Wrong port name (web:nope)', 'zh-CN': '端口名错误（web:nope）' },
-    explain: { ja: '503 "no endpoints available for service \\"web\\""。メッセージだけでは原因 (セレクタ / 名前 / ポート) を区別できない', en: '503 "no endpoints available for service \\"web\\"". The message alone cannot tell selector / name / port apart', 'zh-CN': '503 "no endpoints available for service \\"web\\""。单凭这条消息无法确定问题出在选择算符、名称还是端口。' },
+    explain: { ja: '503 "no endpoints available for service \\"web\\""。メッセージだけでは原因 (セレクタ / 名前 / ポート) を区別できない', en: '503 "no endpoints available for service \\"web\\"". The message alone cannot tell selector / name / port apart', 'zh-CN': '503 "no endpoints available for service \\"web\\""。单凭这条消息无法确定问题出在选择器、名称还是端口。' },
     spec: () => ({ ...kubeSpec({ label: 'GET services/web:nope/proxy/api', path: '/' }), url: serviceProxyUrl('web', 'nope', 'api') }),
   },
 ];
@@ -210,13 +210,13 @@ export function Services() {
         </>,
         <>
           <p>
-            Service 用<strong>声明式查询</strong>指定流量目标，例如“将流量发给带 app=web 标签的任意 Pod”，自身不保存 Pod 列表。endpointslice-controller 持续计算选择算符，将匹配的 Pod IP 地址写入 EndpointSlice。API 服务器代理和节点上的 NodePort 都根据 EndpointSlice 转发流量。
+            Service 用<strong>声明式查询</strong>指定流量目标，例如“将流量发给带 app=web 标签的任意 Pod”，自身不保存 Pod 列表。endpointslice-controller 持续计算选择器，将匹配的 Pod IP 地址写入 EndpointSlice。API 服务器代理和节点上的 NodePort 都根据 EndpointSlice 转发流量。
           </p>
           <p>按顺序完成以下操作。</p>
           <ul>
             <li>创建 Service 并读取它的 EndpointSlice</li>
             <li>发送实际流量</li>
-            <li>观察选择算符重叠时目标如何变化（多对多）</li>
+            <li>观察选择器重叠时目标如何变化（多对多）</li>
           </ul>
         </>,
       )}
@@ -365,18 +365,18 @@ export function Services() {
         <Points
           items={[
             t('プロキシ経由で Pod に届くヘッダー: X-Forwarded-For 172.19.0.1、X-Forwarded-Uri …/services/web:http/proxy/api、User-Agent はそのまま', 'Headers the Pod sees via the proxy: X-Forwarded-For 172.19.0.1, X-Forwarded-Uri …/services/web:http/proxy/api, User-Agent passed through', 'Pod 经代理看到的请求头：X-Forwarded-For 172.19.0.1，X-Forwarded-Uri …/services/web:http/proxy/api，User-Agent 原样传递'),
-            t('Authorization ヘッダーは Pod に転送されない (API サーバーが自分の認証に使って止める)', 'The Authorization header is NOT forwarded to the Pod (the API server consumes it for its own auth)', 'API 服务器用 Authorization 请求头做身份验证，不会将它转发给 Pod。'),
+            t('Authorization ヘッダーは Pod に転送されない (API サーバーが自分の認証に使って止める)', 'The Authorization header is NOT forwarded to the Pod (the API server consumes it for its own auth)', 'API 服务器用 Authorization 请求头做身份认证，不会将它转发给 Pod。'),
             t('ポート番号でも指定できる: services/web:80/proxy/api', 'A port number works too: services/web:80/proxy/api', '也可使用端口号：services/web:80/proxy/api'),
           ]}
         />
       </Step>
 
-      <Step n={4} title={t('多対多: セレクタが重なる', 'Many-to-many: overlapping selectors', '多对多：选择算符重叠')} done={!!canary && !!canarySvc}>
+      <Step n={4} title={t('多対多: セレクタが重なる', 'Many-to-many: overlapping selectors', '多对多：选择器重叠')} done={!!canary && !!canarySvc}>
         <PresetPicker presets={M2M_PICKER} value={m2mId} onChange={setM2mId} />
         <Expectation ok>{tr(m2mPreset.explain)}</Expectation>
         <HttpExchange spec={kubeSpec({ label: tr(m2mPreset.title), method: 'POST', path: m2mPreset.path, params: FM, body: m2mPreset.manifest() })} runId={m2m.runId} sendLabel={t('作成 (POST)', 'Create (POST)', '创建（POST）')} onResponse={m2m.finish} />
         {m2m.last && <ResultSummary entry={m2m.last.entry} expectOk />}
-        <Field label={t('ハイライトする Service のセレクタ', 'Highlight by this Service’s selector', '按此 Service 的选择算符高亮')} hint={pickedSel ? <code>{Object.entries(pickedSel).map(([k, v]) => `${k}=${String(v)}`).join(',')}</code> : undefined}>
+        <Field label={t('ハイライトする Service のセレクタ', 'Highlight by this Service’s selector', '按此 Service 的选择器高亮')} hint={pickedSel ? <code>{Object.entries(pickedSel).map(([k, v]) => `${k}=${String(v)}`).join(',')}</code> : undefined}>
           <Select value={pickedSvc?.metadata.name ?? ''} onChange={setSvcPick} options={services.map((s) => ({ value: s.metadata.name, label: s.metadata.name }))} />
         </Field>
         <ClusterBoard filter={(p) => p.metadata.labels?.app === 'web'} highlight={pickedSel ? (p) => matchesSelector(p.metadata.labels, pickedSel) : undefined} title={t('app=web の Pod (ハイライト = 選んだ Service が選ぶ Pod)', 'Pods with app=web (highlight = selected by the chosen Service)', 'app=web 的 Pod（高亮项由所选 Service 选中）')} />
@@ -478,8 +478,8 @@ export function Services() {
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono break-all">503 no endpoints available for service &quot;…&quot;</td>
-                <td className="py-1.5 pr-2">{t('セレクタに合う Ready な Pod が無い / Service が無い / ポート名が違う (どれも同じ文)', 'No Ready Pod matches the selector / no such Service / wrong port name (all the same text)', '没有就绪 Pod 匹配选择算符、Service 不存在或端口名错误（消息相同）')}</td>
-                <td className="py-1.5">{t('EndpointSlice の endpoints を見る。null ならセレクタと Pod のラベルを比べる', 'Check the EndpointSlice’s endpoints. If null, compare the selector with Pod labels', '检查 EndpointSlice 的 endpoints。如果为 null，对照选择算符和 Pod 标签。')}</td>
+                <td className="py-1.5 pr-2">{t('セレクタに合う Ready な Pod が無い / Service が無い / ポート名が違う (どれも同じ文)', 'No Ready Pod matches the selector / no such Service / wrong port name (all the same text)', '没有就绪 Pod 匹配选择器、Service 不存在或端口名错误（消息相同）')}</td>
+                <td className="py-1.5">{t('EndpointSlice の endpoints を見る。null ならセレクタと Pod のラベルを比べる', 'Check the EndpointSlice’s endpoints. If null, compare the selector with Pod labels', '检查 EndpointSlice 的 endpoints。如果为 null，对照选择器和 Pod 标签。')}</td>
               </tr>
               <tr className="align-top">
                 <td className="py-1.5 pr-2 font-mono break-all">(52) Empty reply from server / socket hang up</td>
@@ -510,8 +510,8 @@ export function Services() {
 
       <Related
         links={[
-          { to: '/labels/selectors', label: t('ラベルセレクタで絞り込む', 'Querying with label selectors', '用标签选择算符查询') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('EndpointSlice の ownerReferences も同じしくみ', 'EndpointSlice ownerReferences work the same way', 'EndpointSlice 的 ownerReferences 也使用同样的机制') },
+          { to: '/labels/selectors', label: t('ラベルセレクタで絞り込む', 'Querying with label selectors', '用标签选择器查询') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('EndpointSlice の ownerReferences も同じしくみ', 'EndpointSlice ownerReferences work the same way', 'EndpointSlice 的 ownerReferences 也使用同样的机制') },
           { to: '/workloads/probes', label: t('プローブ', 'Probes', '探针'), why: t('Ready でない Pod は転送先から外れる', 'Pods that are not Ready stop receiving traffic', '未就绪的 Pod 会停止接收流量') },
           { to: '/labels/map', label: t('関係マップ', 'Relation map', '关系图') },
         ]}

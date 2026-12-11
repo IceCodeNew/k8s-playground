@@ -494,7 +494,7 @@ export function Maintenance() {
         links={[
           { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling', '调度'), why: t('taint と toleration の基本', 'taint and toleration basics', '污点和容忍度的基础知识') },
           { to: '/nodes/failure', label: t('ノード障害', 'Node failure', '节点故障'), why: t('計画外にノードが消えたとき', 'when a node disappears unplanned', '节点意外停止响应时的变化') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('素の Pod が作り直されない理由', 'why bare Pods are not recreated', '独立 Pod 被删除后为何不会自动重建') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('素の Pod が作り直されない理由', 'why bare Pods are not recreated', '独立 Pod 被删除后为何不会自动重建') },
         ]}
       />
     </Page>

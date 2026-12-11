@@ -358,7 +358,7 @@ export function Writes() {
                 {t('② 別の誰かが変更する', '② Someone else changes it', '② 由其他写入者修改对象')}
               </Button>
               <span className="text-xs text-slate-500">
-                {t('fieldManager=someone-else で annotations.note を merge-patch する', 'merge-patches annotations.note with fieldManager=someone-else', '用 fieldManager=someone-else 发送合并补丁，修改 annotations.note')}
+                {t('fieldManager=someone-else で annotations.note を merge-patch する', 'merge-patches annotations.note with fieldManager=someone-else', '用 fieldManager=someone-else 发送 JSON Merge Patch，修改 annotations.note')}
               </span>
             </div>
             {otherEntry && (
@@ -619,7 +619,7 @@ export function Writes() {
 
       <Related
         links={[
-          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion', '监视与 resourceVersion'), why: t('同じ resourceVersion が watch のカーソルにもなる', 'the same resourceVersion is also the watch cursor', '同一个 resourceVersion 也可用作监视游标') },
+          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion', 'Watch 与 resourceVersion'), why: t('同じ resourceVersion が watch のカーソルにもなる', 'the same resourceVersion is also the watch cursor', '同一个 resourceVersion 也可用作监视游标') },
           { to: '/basics/resources', label: t('すべては API オブジェクト', 'Everything is an API object', '一切都是 API 对象'), why: t('REST の規則と kubectl の対応', 'REST rules and their kubectl equivalents', 'REST 规则及对应的 kubectl 命令') },
           { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller', '编写控制器'), why: t('コントローラは SSA (force=true) で子の Deployment を書く', 'the controller writes its child Deployment with SSA (force=true)', '控制器用服务器端应用写入下属的 Deployment（force=true）') },
         ]}

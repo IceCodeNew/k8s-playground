@@ -157,14 +157,14 @@ async function reconcile(name: string) {
   const get = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: Website を読む`, `reconcile ${name}: read the Website`, `协调 ${name}：读取 Website`),
+    ...traceLabel(`reconcile ${name}: Website を読む`, `reconcile ${name}: read the Website`, `调谐 ${name}：读取 Website`),
     runId,
     method: 'GET',
     url: api(`${websitesPath}/${name}`),
     headers: headers(),
   });
   if (get.status === 404) {
-    state.lastReconcile = { name, at: Date.now(), result: t('Website がない (子は ownerReferences でガベージコレクタが消す)', 'Website is gone (the garbage collector removes the children via ownerReferences)', 'Website 不存在（子对象由垃圾回收器根据 ownerReferences 删除）') };
+    state.lastReconcile = { name, at: Date.now(), result: t('Website がない (子は ownerReferences でガベージコレクタが消す)', 'Website is gone (the garbage collector removes the children via ownerReferences)', 'Website 不存在（子对象由垃圾收集器根据 ownerReferences 删除）') };
     return;
   }
   if (get.status !== 200) {
@@ -184,7 +184,7 @@ async function reconcile(name: string) {
   const applied = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: Deployment ${dep.metadata.name} を apply`, `reconcile ${name}: apply Deployment ${dep.metadata.name}`, `协调 ${name}：对 Deployment ${dep.metadata.name} 执行 apply`),
+    ...traceLabel(`reconcile ${name}: Deployment ${dep.metadata.name} を apply`, `reconcile ${name}: apply Deployment ${dep.metadata.name}`, `调谐 ${name}：对 Deployment ${dep.metadata.name} 执行 apply`),
     runId,
     method: 'PATCH',
     url: api(`${deploymentsPath}/${dep.metadata.name}?fieldManager=${FIELD_MANAGER}&force=true`),
@@ -195,7 +195,7 @@ async function reconcile(name: string) {
   const svcRes = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: Service ${svc.metadata.name} を apply`, `reconcile ${name}: apply Service ${svc.metadata.name}`, `协调 ${name}：对 Service ${svc.metadata.name} 执行 apply`),
+    ...traceLabel(`reconcile ${name}: Service ${svc.metadata.name} を apply`, `reconcile ${name}: apply Service ${svc.metadata.name}`, `调谐 ${name}：对 Service ${svc.metadata.name} 执行 apply`),
     runId,
     method: 'PATCH',
     url: api(`${servicesPath}/${svc.metadata.name}?fieldManager=${FIELD_MANAGER}&force=true`),
@@ -216,7 +216,7 @@ async function reconcile(name: string) {
   const st = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: status を更新 (${status.phase})`, `reconcile ${name}: update status (${status.phase})`, `协调 ${name}：更新 status（${status.phase}）`),
+    ...traceLabel(`reconcile ${name}: status を更新 (${status.phase})`, `reconcile ${name}: update status (${status.phase})`, `调谐 ${name}：更新 status（${status.phase}）`),
     runId,
     method: 'PATCH',
     url: api(`${websitesPath}/${name}/status?fieldManager=${FIELD_MANAGER}`),
@@ -226,7 +226,7 @@ async function reconcile(name: string) {
   if (!ok || st.status >= 300) fail(t(
     `deployment ${applied.status}, service ${svcRes.status}, status ${st.status}`,
     `deployment ${applied.status}, service ${svcRes.status}, status ${st.status}`,
-    `协调失败（deployment ${applied.status}，service ${svcRes.status}，status ${st.status}）`,
+    `调谐失败（deployment ${applied.status}，service ${svcRes.status}，status ${st.status}）`,
   ));
   else state.lastError = undefined;
   state.lastReconcile = { name, at: Date.now(), result: `${status.phase} (${ready}/${want})${st.status >= 300 ? `, status ${st.status}` : ''}` };
@@ -288,7 +288,7 @@ export async function startController(): Promise<ControllerStatus> {
     enqueue(w.metadata.name, 0);
   }
   // 2. Website の変化を watch。status だけの変化 (generation が同じ) は無視する (自分の status 更新で無限に回らないように)
-  await watch(websitesPath, traceLabel('Website を watch', 'WATCH Websites', '监视 Website（watch）'), (ev) => {
+  await watch(websitesPath, traceLabel('Website を watch', 'WATCH Websites', '对 Website 执行 Watch'), (ev) => {
     const name = ev.object.metadata?.name;
     if (!name || ev.type === 'BOOKMARK' || ev.type === 'ERROR') return;
     if (ev.type === 'DELETED') {
@@ -301,7 +301,7 @@ export async function startController(): Promise<ControllerStatus> {
     enqueue(name);
   });
   // 3. 自分が作った Deployment を watch (消された・Ready の数が変わった → 持ち主の Website を reconcile)
-  await watch(`${deploymentsPath}?labelSelector=${encodeURIComponent(`app.kubernetes.io/managed-by=${SA}`)}`, traceLabel('子の Deployment を watch', 'WATCH child Deployments', '监视子 Deployment（watch）'), (ev) => {
+  await watch(`${deploymentsPath}?labelSelector=${encodeURIComponent(`app.kubernetes.io/managed-by=${SA}`)}`, traceLabel('子の Deployment を watch', 'WATCH child Deployments', '对子 Deployment 执行 Watch'), (ev) => {
     const owner = ev.object.metadata?.labels?.website;
     const depName = ev.object.metadata?.name;
     if (!owner || !depName || ev.type === 'BOOKMARK' || ev.type === 'ERROR') return;

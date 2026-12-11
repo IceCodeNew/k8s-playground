@@ -28,7 +28,7 @@ type Group = 'share' | 'init' | 'state' | 'args' | 'qos';
 
 const GROUPS: Array<{ id: Group; title: Text }> = [
   { id: 'share', title: { ja: '共有', en: 'Sharing', 'zh-CN': '共享' } },
-  { id: 'init', title: { ja: 'init とサイドカー', en: 'Init & sidecars', 'zh-CN': '初始化容器与边车容器' } },
+  { id: 'init', title: { ja: 'init とサイドカー', en: 'Init & sidecars', 'zh-CN': 'Init 容器与边车容器' } },
   { id: 'state', title: { ja: '状態と理由', en: 'States & reasons', 'zh-CN': '状态与原因' } },
   { id: 'args', title: { ja: 'command / args', en: 'command / args', 'zh-CN': 'command / args' } },
   { id: 'qos', title: { ja: 'resources と QoS', en: 'resources & QoS', 'zh-CN': 'resources 与 QoS' } },
@@ -71,11 +71,11 @@ const PRESETS: Preset[] = [
     id: 'init',
     group: 'init',
     ok: true,
-    title: { ja: 'ctr-init: init コンテナが先に終わる', en: 'ctr-init: the init container finishes first', 'zh-CN': 'ctr-init：初始化容器先完成' },
+    title: { ja: 'ctr-init: init コンテナが先に終わる', en: 'ctr-init: the init container finishes first', 'zh-CN': 'ctr-init：Init 容器先完成' },
     explain: {
       ja: '201。STATUS は Init:0/1 (READY 0/1) が約 5 秒 → Running 1/1。app のログは "app sees: done-by-step1" = init コンテナが終わってから app が起動した。PodInitializing は init のあと app のイメージを pull している間だけ見える (キャッシュ済みなら Init:0/1 から Running に直行)',
       en: '201. STATUS Init:0/1 (READY 0/1) for about 5 s → Running 1/1. app’s log says "app sees: done-by-step1": app started only after the init container finished. PodInitializing shows only while the app image is pulled after the inits (cached image: straight from Init:0/1 to Running)',
-      'zh-CN': '201。STATUS 为 Init:0/1（READY 0/1）约 5 秒 → Running 1/1。app 的日志为 "app sees: done-by-step1"：初始化容器完成后 app 才启动。只有初始化容器结束后拉取 app 镜像期间才显示 PodInitializing（镜像已缓存时直接从 Init:0/1 变为 Running）',
+      'zh-CN': '201。STATUS 为 Init:0/1（READY 0/1）约 5 秒 → Running 1/1。app 的日志为 "app sees: done-by-step1"：Init 容器完成后 app 才启动。只有 Init 容器结束后拉取 app 镜像期间才显示 PodInitializing（镜像已缓存时直接从 Init:0/1 变为 Running）',
     },
     manifest: () =>
       pod('ctr-init', {
@@ -90,7 +90,7 @@ const PRESETS: Preset[] = [
     id: 'init-fail',
     group: 'init',
     ok: false,
-    title: { ja: 'ctr-init-fail: init コンテナが exit 1', en: 'ctr-init-fail: the init container exits 1', 'zh-CN': 'ctr-init-fail：初始化容器以退出码 1 结束' },
+    title: { ja: 'ctr-init-fail: init コンテナが exit 1', en: 'ctr-init-fail: the init container exits 1', 'zh-CN': 'ctr-init-fail：Init 容器以退出码 1 结束' },
     explain: {
       ja: '201 だが phase は Pending のまま。STATUS Init:Error、RESTARTS が 1 (2s ago) → 2 → 3 … と増える (init の再実行は約 +1 s、+13 s、+35 s、+71 s と間隔が倍に)。app は一度も起動せず state.waiting.reason PodInitializing。Initialized=False ContainersNotInitialized "containers with incomplete status: [check]"',
       en: '201, but phase stays Pending. STATUS Init:Error, RESTARTS goes 1 (2s ago) → 2 → 3 … (reruns at about +1 s, +13 s, +35 s, +71 s, doubling). app never starts: state.waiting.reason PodInitializing. Initialized=False ContainersNotInitialized "containers with incomplete status: [check]"',
@@ -110,7 +110,7 @@ const PRESETS: Preset[] = [
     explain: {
       ja: '201。Init:0/1 → 1 秒以内に 2/2 Running。READY はサイドカーも数える。initContainerStatuses の log-shipper は started: true で running のまま (普通の init コンテナは terminated Completed)。log-shipper のログに [shipper] request N',
       en: '201. Init:0/1 → 2/2 Running within a second. READY counts the sidecar. In initContainerStatuses, log-shipper stays running with started: true (a normal init container ends terminated Completed). log-shipper’s log shows [shipper] request N',
-      'zh-CN': '201。Init:0/1 → 2/2 Running，1 秒内完成。READY 会计入边车容器。initContainerStatuses 中，log-shipper 保持 running，started: true（普通初始化容器结束后为 terminated Completed）。log-shipper 的日志中有 [shipper] request N',
+      'zh-CN': '201。Init:0/1 → 2/2 Running，1 秒内完成。READY 会计入边车容器。initContainerStatuses 中，log-shipper 保持 running，started: true（普通 Init 容器结束后为 terminated Completed）。log-shipper 的日志中有 [shipper] request N',
     },
     manifest: () =>
       pod('ctr-sidecar', {
@@ -265,7 +265,7 @@ function containerRows(p: K8sObject): CtrRow[] {
 }
 
 const KIND_LABEL: Record<CtrKind, Text> = {
-  init: { ja: 'init', en: 'init', 'zh-CN': '初始化容器' },
+  init: { ja: 'init', en: 'init', 'zh-CN': 'Init 容器' },
   sidecar: { ja: 'サイドカー', en: 'sidecar', 'zh-CN': '边车容器' },
   app: { ja: 'アプリ', en: 'app', 'zh-CN': '应用容器' },
   ephemeral: { ja: 'エフェメラル', en: 'ephemeral', 'zh-CN': '临时容器' },
@@ -331,7 +331,7 @@ const ANATOMY: Array<{ field: string; meaning: Text; who: Text }> = [
   { field: 'spec.initContainers[]', meaning: { ja: 'アプリより先に順番に動いて終わる。restartPolicy: Always ならサイドカー', en: 'Run one by one and finish before the apps. restartPolicy: Always makes it a sidecar', 'zh-CN': '依次运行，在应用容器之前完成。restartPolicy: Always 时成为边车容器' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' } },
   { field: 'spec.ephemeralContainers[]', meaning: { ja: 'あとから足すデバッグ用コンテナ。/ephemeralcontainers からだけ', en: 'Debug containers added later, only via /ephemeralcontainers', 'zh-CN': '之后添加的调试容器，只能通过 /ephemeralcontainers 添加' }, who: { ja: 'あなた (kubectl debug)', en: 'you (kubectl debug)', 'zh-CN': '用户（kubectl debug）' } },
   { field: 'status.containerStatuses[]', meaning: { ja: 'state (waiting / running / terminated と reason)、lastState、restartCount、ready、適用済みの resources', en: 'state (waiting / running / terminated with reason), lastState, restartCount, ready, applied resources', 'zh-CN': 'state（waiting / running / terminated 及 reason）、lastState、restartCount、ready、已应用的 resources' }, who: { ja: 'kubelet', en: 'kubelet', 'zh-CN': 'kubelet' } },
-  { field: 'status.initContainerStatuses[]', meaning: { ja: 'init / サイドカーの同じ情報', en: 'The same for init containers / sidecars', 'zh-CN': '初始化容器 / 边车容器的相同字段' }, who: { ja: 'kubelet', en: 'kubelet', 'zh-CN': 'kubelet' } },
+  { field: 'status.initContainerStatuses[]', meaning: { ja: 'init / サイドカーの同じ情報', en: 'The same for init containers / sidecars', 'zh-CN': 'Init 容器 / 边车容器的相同字段' }, who: { ja: 'kubelet', en: 'kubelet', 'zh-CN': 'kubelet' } },
   { field: 'status.qosClass', meaning: { ja: 'BestEffort / Burstable / Guaranteed。POST の応答にもう入っている', en: 'BestEffort / Burstable / Guaranteed. Already in the POST response', 'zh-CN': 'BestEffort / Burstable / Guaranteed。POST 响应中即已包含' }, who: { ja: 'API サーバー (作成時)', en: 'API server (at creation)', 'zh-CN': 'API 服务器（创建时）' } },
 ];
 
@@ -497,7 +497,7 @@ export function Containers() {
             <li>由该节点上的 kubelet 启动，并由 kubelet 将状态写入 status</li>
           </ul>
           <p>
-            本页在命名空间 demo 中创建名称以 <code>ctr-</code> 开头的小型 Pod，并在真实集群中验证：共享、初始化容器与边车容器、状态与原因（CrashLoopBackOff、OOMKilled）、command / args、QoS、调试容器，以及调整运行中容器的大小。
+            本页在命名空间 demo 中创建名称以 <code>ctr-</code> 开头的小型 Pod，并在真实集群中验证：共享、Init 容器与边车容器、状态与原因（CrashLoopBackOff、OOMKilled）、command / args、QoS、调试容器，以及调整运行中容器的大小。
           </p>
         </>,
       )}
@@ -659,8 +659,8 @@ export function Containers() {
             rows={(
               [
                 ['ContainerCreating', 'waiting', { ja: 'ノードに割り当てられ、kubelet がコンテナを用意している間 (イメージ pull を含む)', en: 'Bound to a node while the kubelet prepares the container (including the image pull)', 'zh-CN': '已绑定到节点，kubelet 正在准备容器（包括拉取镜像）' }],
-                ['Init:0/1 → Init:1/2', 'waiting (app)', { ja: 'init コンテナが順番に動いている。app の state.waiting.reason は PodInitializing', en: 'Init containers running one by one. app’s state.waiting.reason is PodInitializing', 'zh-CN': '初始化容器依次运行。app 的 state.waiting.reason 为 PodInitializing' }],
-                ['PodInitializing', 'waiting', { ja: 'init が全部終わり、app のイメージを pull している間 (実測 約 3 秒)', en: 'All inits done, app image being pulled (about 3 s measured)', 'zh-CN': '所有初始化容器已完成，正在拉取 app 镜像（实测约 3 秒）' }],
+                ['Init:0/1 → Init:1/2', 'waiting (app)', { ja: 'init コンテナが順番に動いている。app の state.waiting.reason は PodInitializing', en: 'Init containers running one by one. app’s state.waiting.reason is PodInitializing', 'zh-CN': 'Init 容器依次运行。app 的 state.waiting.reason 为 PodInitializing' }],
+                ['PodInitializing', 'waiting', { ja: 'init が全部終わり、app のイメージを pull している間 (実測 約 3 秒)', en: 'All inits done, app image being pulled (about 3 s measured)', 'zh-CN': '所有 Init 容器已完成，正在拉取 app 镜像（实测约 3 秒）' }],
                 ['ErrImagePull / ImagePullBackOff', 'waiting', { ja: 'pull に失敗 / 次の pull まで待っている。交互に出る。restartCount 0', en: 'Pull failed / waiting for the next pull. They alternate. restartCount 0', 'zh-CN': '拉取失败 / 等待下次拉取。两者交替出现。restartCount 为 0' }],
                 ['Error', 'terminated', { ja: 'exit コードが 0 以外 (exit 3 → exitCode 3)', en: 'Non-zero exit (exit 3 → exitCode 3)', 'zh-CN': '退出码非 0（exit 3 → exitCode 3）' }],
                 ['CrashLoopBackOff', 'waiting', { ja: '再起動の back-off 待ち。STATUS に出るのは待ち時間の一部だけ、残りは Error', en: 'Waiting out the restart back-off. Shown only for part of the wait; Error the rest', 'zh-CN': '等待重启退避结束。仅在部分等待时间内显示，其余时间显示 Error' }],
@@ -821,7 +821,7 @@ export function Containers() {
           {t(
             'Pod の spec はほとんど変えられませんが、コンテナの requests / limits は resize サブリソースから変えられます。kubelet がその場で適用し、コンテナは再起動しません。ただし QoS クラスが変わる変更は断られます。',
             'A Pod’s spec is nearly immutable, but a container’s requests / limits can change through the resize subresource. The kubelet applies it in place without restarting the container. Changes that would alter the QoS class are refused.',
-            'Pod 的 spec 几乎不可变，但容器的 requests / limits 可以通过 resize 子资源修改。kubelet 会就地应用，不会重启容器。会改变 QoS 类别的修改会被拒绝。',
+            'Pod 的 spec 几乎不可变，但容器的 requests / limits 可以通过 resize 子资源修改。kubelet 会原地应用，不会重启容器。会改变 QoS 类的修改会被拒绝。',
           )}
         </p>
         <PresetPicker
@@ -898,9 +898,9 @@ export function Containers() {
                   ['ErrImagePull / ImagePullBackOff', { ja: 'イメージ名やタグの間違い ("…: not found")', en: 'Wrong image name or tag ("…: not found")', 'zh-CN': '镜像名称或标签错误（"…: not found"）' }, { ja: 'image を直す (Pod の image は PATCH できる)', en: 'Fix image (a Pod’s image can be PATCHed)', 'zh-CN': '修正镜像（Pod 的 image 可以通过 PATCH 修改）' }],
                   ['CrashLoopBackOff / Error', { ja: 'プロセスが 0 以外で終わり、再起動を繰り返している', en: 'The process exits non-zero and keeps being restarted', 'zh-CN': '进程以非零码退出并被反复重启' }, { ja: 'ログを見る。lastState.terminated.exitCode が手がかり', en: 'Read the log; lastState.terminated.exitCode is the clue', 'zh-CN': '查看日志。线索是 lastState.terminated.exitCode' }],
                   ['OOMKilled (137)', { ja: 'memory limit を超えた', en: 'Exceeded the memory limit', 'zh-CN': '超出内存限制' }, { ja: 'limit を上げる (resize) か使用量を減らす', en: 'Raise the limit (resize) or use less', 'zh-CN': '提高限制（resize），或减少用量' }],
-                  ['Init:Error', { ja: 'init コンテナが失敗し、アプリが起動しない', en: 'An init container fails, so the apps never start', 'zh-CN': '初始化容器失败，应用容器始终不启动' }, { ja: 'ログ ?container=<init の名前>', en: 'Logs ?container=<init name>', 'zh-CN': '查看日志时指定 ?container=<初始化容器名>' }],
+                  ['Init:Error', { ja: 'init コンテナが失敗し、アプリが起動しない', en: 'An init container fails, so the apps never start', 'zh-CN': 'Init 容器失败，应用容器始终不启动' }, { ja: 'ログ ?container=<init の名前>', en: 'Logs ?container=<init name>', 'zh-CN': '查看日志时指定 ?container=<Init 容器名>' }],
                   ['422 must be less than or equal to cpu limit', { ja: 'requests が limits より大きい', en: 'requests larger than limits', 'zh-CN': 'requests 大于 limits' }, { ja: 'requests ≤ limits にする', en: 'Make requests ≤ limits', 'zh-CN': '使 requests ≤ limits' }],
-                  ['422 Pod QOS Class may not change', { ja: 'resize で QoS クラスが変わる', en: 'The resize would change the QoS class', 'zh-CN': '调整大小会改变 QoS 类别' }, { ja: 'requests と limits の関係を保つ', en: 'Keep the requests / limits relation', 'zh-CN': '保持 requests / limits 的关系' }],
+                  ['422 Pod QOS Class may not change', { ja: 'resize で QoS クラスが変わる', en: 'The resize would change the QoS class', 'zh-CN': '调整大小会改变 QoS 类' }, { ja: 'requests と limits の関係を保つ', en: 'Keep the requests / limits relation', 'zh-CN': '保持 requests / limits 的关系' }],
                   ['403 node didn’t have enough allocatable resources', { ja: 'resize の量がノードに収まらない', en: 'The resized amount does not fit on the node', 'zh-CN': '调整后的量无法容纳在节点上' }, { ja: '要求を小さくする', en: 'Ask for less', 'zh-CN': '申请更小的量' }],
                 ] as Array<[string, Text, Text]>
               ).map(([err, cause, fix]) => (

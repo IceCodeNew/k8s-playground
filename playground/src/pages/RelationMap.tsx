@@ -59,7 +59,7 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
     when: {
       ja: '子を作るときに書かれる。ラベルがセレクタに合わなくなると外され (orphan)、また合えば付け直される (adopt)',
       en: 'Written when the child is created. Removed when the labels stop matching the selector (orphan), set again when they match (adopt)',
-      'zh-CN': '创建子对象时写入。标签不再匹配标签选择算符时，控制器移除所有者引用，子对象脱离原所有者（orphan）。重新匹配时，控制器可接管该对象并恢复引用（adopt）',
+      'zh-CN': '创建子对象时写入。标签不再匹配标签选择器时，控制器移除所有者引用，子对象脱离原所有者（orphan）。重新匹配时，控制器可接管该对象并恢复引用（adopt）',
     },
     measured: {
       ja: '実測: Website hello を消すとガベージコレクタが Deployment と Service を消した。ReplicaSet を消すと Pod が消え、deployment-controller が同じ名前の ReplicaSet を作り直した。propagationPolicy=Orphan で Deployment を消すと ReplicaSet と Pod は残り、ReplicaSet の ownerReferences が外れた',
@@ -72,7 +72,7 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
     dash: '6 4',
     width: 1.4,
     offset: 4,
-    title: { ja: 'ラベルセレクタ (計算される)', en: 'Label selector (computed)', 'zh-CN': '标签选择算符（动态计算）' },
+    title: { ja: 'ラベルセレクタ (計算される)', en: 'Label selector (computed)', 'zh-CN': '标签选择器（动态计算）' },
     field: 'spec.selector',
     stored: {
       ja: 'つながりそのものはどこにも保存されない。保存されているのは spec.selector (条件) と Pod の labels だけで、合うかどうかは毎回計算される。この図もブラウザで同じ規則 (matchesSelector) で計算しているだけで、本当に決めるのは各コントローラ',
@@ -92,12 +92,12 @@ const EDGE_TYPES: Record<EdgeType, EdgeStyle> = {
     when: {
       ja: 'ラベルかセレクタが変わるたび。だからラベルを 1 つ書き換えるだけで、つながりがすぐに組み変わる',
       en: 'Whenever a label or a selector changes. Editing one label therefore re-links things immediately',
-      'zh-CN': '每次标签或标签选择算符变化时都会重新计算。修改 1 个标签就能立即改变连接关系',
+      'zh-CN': '每次标签或标签选择器变化时都会重新计算。修改 1 个标签就能立即改变连接关系',
     },
     measured: {
       ja: '実測: Pod のラベル app を消すと 3 秒以内に replicaset-controller がその Pod の ownerReferences を外して代わりを作り (SuccessfulCreate)、EndpointSlice からも外れた。app=web を戻すと養子に戻され、一番新しい Pod が消された (SuccessfulDelete)。Service の selector を app=wbe と打ち間違えると EndpointSlice の endpoints は null、proxy は 503 "no endpoints available for service \"typo\""',
       en: 'Measured: removing a Pod’s app label made replicaset-controller remove its ownerReferences within 3 s and create a replacement (SuccessfulCreate); the EndpointSlice dropped it too. Putting app=web back got it adopted again and the newest Pod deleted (SuccessfulDelete). A Service selector typo app=wbe gives an EndpointSlice with endpoints null and a proxy 503 "no endpoints available for service \"typo\""',
-      'zh-CN': '实测中，移除 Pod 的 app 标签后，replicaset-controller 在 3 秒内移除了该 Pod 的 ownerReferences，并创建了替代 Pod（SuccessfulCreate）。该 Pod 也从 EndpointSlice 中移除。恢复 app=web 后，控制器重新接管该 Pod，并删除最新创建的 Pod（SuccessfulDelete）。如果把 Service 的标签选择算符误写为 app=wbe，EndpointSlice 的 endpoints 为 null，代理返回 503 "no endpoints available for service "typo""',
+      'zh-CN': '实测中，移除 Pod 的 app 标签后，replicaset-controller 在 3 秒内移除了该 Pod 的 ownerReferences，并创建了替代 Pod（SuccessfulCreate）。该 Pod 也从 EndpointSlice 中移除。恢复 app=web 后，控制器重新接管该 Pod，并删除最新创建的 Pod（SuccessfulDelete）。如果把 Service 的标签选择器误写为 app=wbe，EndpointSlice 的 endpoints 为 null，代理返回 503 "no endpoints available for service "typo""',
     },
   },
   nameRef: {
@@ -613,7 +613,7 @@ export function RelationMap() {
           <p>关系图根据 demo 命名空间中的实时状态，绘制资源之间的<strong>多对多关系</strong>。图中有 4 类连线。</p>
           <ul>
             <li>子对象通过所有者引用（ownerReferences）指向所有者</li>
-            <li>标签选择算符根据标签筛选 Pod，每次重新计算匹配关系</li>
+            <li>标签选择器根据标签筛选 Pod，每次重新计算匹配关系</li>
             <li>资源按名称引用其他资源</li>
             <li>Pod 通过 spec.nodeName 指向运行它的节点</li>
           </ul>
@@ -887,7 +887,7 @@ export function RelationMap() {
               {multiPods.length > 0 && (
                 <div>
                   <div className="font-semibold text-slate-700">
-                    {t(`2 つ以上のセレクタに選ばれている Pod: ${multiPods.length}`, `Pods chosen by two or more selectors: ${multiPods.length}`, `匹配至少 2 个标签选择算符的 Pod 有 ${multiPods.length} 个`)}
+                    {t(`2 つ以上のセレクタに選ばれている Pod: ${multiPods.length}`, `Pods chosen by two or more selectors: ${multiPods.length}`, `匹配至少 2 个标签选择器的 Pod 有 ${multiPods.length} 个`)}
                   </div>
                   <ul className="mt-1 space-y-1">
                     {multiPods.slice(0, 4).map(([pod, holders]) => (
@@ -903,7 +903,7 @@ export function RelationMap() {
               )}
               {spanning.length > 0 && (
                 <div>
-                  <div className="font-semibold text-slate-700">{t('複数の持ち主の Pod をまたいで選ぶセレクタ', 'Selectors that span Pods of several owners', '匹配多个所有者的 Pod 的标签选择算符')}</div>
+                  <div className="font-semibold text-slate-700">{t('複数の持ち主の Pod をまたいで選ぶセレクタ', 'Selectors that span Pods of several owners', '匹配多个所有者的 Pod 的标签选择器')}</div>
                   <ul className="mt-1 space-y-1">
                     {spanning.map(({ h, owners }) => (
                       <li key={h.key}>
@@ -1037,8 +1037,8 @@ export function RelationMap() {
             <tbody>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">503 no endpoints available for service "typo"</td>
-                <td className="py-1.5 pr-2">{t('Service の selector (app=wbe) に合う Pod が無い。EndpointSlice はあるが endpoints が null', 'No Pod matches the Service selector (app=wbe). The EndpointSlice exists but its endpoints are null', '没有 Pod 匹配 Service 的标签选择算符（app=wbe）。EndpointSlice 已存在，但 endpoints 为 null')}</td>
-                <td className="py-1.5">{t('selector と Pod のラベルを見比べる (この図で破線が 1 本も出ていない)', 'Compare the selector with the Pod labels (no dashed line leaves the Service here)', '比较标签选择算符和 Pod 标签。此时图中没有从 Service 指出的虚线')}</td>
+                <td className="py-1.5 pr-2">{t('Service の selector (app=wbe) に合う Pod が無い。EndpointSlice はあるが endpoints が null', 'No Pod matches the Service selector (app=wbe). The EndpointSlice exists but its endpoints are null', '没有 Pod 匹配 Service 的标签选择器（app=wbe）。EndpointSlice 已存在，但 endpoints 为 null')}</td>
+                <td className="py-1.5">{t('selector と Pod のラベルを見比べる (この図で破線が 1 本も出ていない)', 'Compare the selector with the Pod labels (no dashed line leaves the Service here)', '比较标签选择器和 Pod 标签。此时图中没有从 Service 指出的虚线')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">CreateContainerConfigError</td>
@@ -1052,8 +1052,8 @@ export function RelationMap() {
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">422 `selector` does not match template `labels`</td>
-                <td className="py-1.5 pr-2">{t('Deployment が自分の作る Pod をセレクタで選べない。保存されない', 'The Deployment could not select the Pods it creates. Not stored', 'Deployment 的标签选择算符匹配不到它要创建的 Pod，所以 API 服务器没有保存 Deployment')}</td>
-                <td className="py-1.5">{t('テンプレートのラベルがセレクタを含むようにする', 'Make the template labels include the selector', '让模板中的标签满足标签选择算符的条件')}</td>
+                <td className="py-1.5 pr-2">{t('Deployment が自分の作る Pod をセレクタで選べない。保存されない', 'The Deployment could not select the Pods it creates. Not stored', 'Deployment 的标签选择器匹配不到它要创建的 Pod，所以 API 服务器没有保存 Deployment')}</td>
+                <td className="py-1.5">{t('テンプレートのラベルがセレクタを含むようにする', 'Make the template labels include the selector', '让模板中的标签满足标签选择器的条件')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">422 spec.selector … field is immutable</td>
@@ -1078,7 +1078,7 @@ export function RelationMap() {
             <code>kubectl -n demo get pods -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].name,NODE:.spec.nodeName</code> — {t('持ち主と配置の線', 'the owner and placement lines', '查看所有者引用和节点分配')}
           </li>
           <li>
-            <code>kubectl -n demo get pods -l app=web --show-labels</code> — {t('セレクタの線 (計算するのは自分)', 'the selector lines (you do the computing)', '按标签选择算符筛选 Pod，查看匹配关系')}
+            <code>kubectl -n demo get pods -l app=web --show-labels</code> — {t('セレクタの線 (計算するのは自分)', 'the selector lines (you do the computing)', '按标签选择器筛选 Pod，查看匹配关系')}
           </li>
           <li>
             <code>kubectl -n demo get endpointslices -l kubernetes.io/service-name=web -o yaml</code> — {t('targetRef で Pod を名前で指している', 'targetRef names each Pod', '查看 targetRef 如何按名称引用 Pod')}
@@ -1101,9 +1101,9 @@ export function RelationMap() {
       <Related
         links={[
           { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与接管'), why: t('ラベルを 1 つ変えて、実線と破線が組み変わるのを見る', 'change one label and watch the solid and dashed lines re-link', '修改 1 个标签，观察实线和虚线如何变化') },
-          { to: '/labels/services', label: 'Service / EndpointSlice', why: t('セレクタ → EndpointSlice → targetRef の流れ', 'selector → EndpointSlice → targetRef', '从标签选择算符到 EndpointSlice，再到 targetRef') },
+          { to: '/labels/services', label: 'Service / EndpointSlice', why: t('セレクタ → EndpointSlice → targetRef の流れ', 'selector → EndpointSlice → targetRef', '从标签选择器到 EndpointSlice，再到 targetRef') },
           { to: '/workloads/config', label: t('ConfigMap と参照', 'ConfigMaps and references', 'ConfigMap 与引用'), why: t('名前の参照が起動時に解決されること', 'name references resolved at start-up', '查看容器启动时如何解析名称引用') },
-          { to: '/labels/selectors', label: t('ラベルとセレクタ', 'Labels and selectors', '标签与标签选择算符'), why: t('セレクタの書き方と、API サーバーのエラー', 'selector syntax and the API server’s errors', '标签选择算符的语法和 API 服务器返回的错误') },
+          { to: '/labels/selectors', label: t('ラベルとセレクタ', 'Labels and selectors', '标签与标签选择器'), why: t('セレクタの書き方と、API サーバーのエラー', 'selector syntax and the API server’s errors', '标签选择器的语法和 API 服务器返回的错误') },
           { to: '/workloads/statefulsets', label: t('StatefulSets', 'StatefulSets', 'StatefulSet'), why: t('この図の新しい箱 (PVC、PV、ControllerRevision) を作って見る', 'create the new boxes in this graph (PVC, PV, ControllerRevision)', '创建 PVC、PV 和 ControllerRevision，在图中查看这些资源') },
           { to: '/workloads/daemonsets', label: t('DaemonSets', 'DaemonSets', 'DaemonSet'), why: t('この図の新しい箱 (ControllerRevision) を作って見る', 'create the new boxes in this graph (ControllerRevision)', '创建 ControllerRevision 并在图中查看') },
           { to: '/workloads/jobs', label: t('Job と CronJob', 'Jobs and CronJobs', 'Job 与 CronJob'), why: t('この図の新しい箱 (CronJob の Job) を作って見る', 'create the new boxes in this graph (Jobs of a CronJob)', '创建 CronJob 生成的 Job，并在图中查看') },
@@ -1204,7 +1204,7 @@ function edgeWho(e: GEdge, from: GNode, to: GNode): { writer: string; resolver: 
                 : from.kind === 'DaemonSet'
                   ? t('daemonset-controller: ノードごとの Pod として数える (desiredNumberScheduled / numberReady)', 'daemonset-controller: counts it as the Pod of its node (desiredNumberScheduled / numberReady)', 'daemonset-controller 将该 Pod 计为所在节点上的 Pod（desiredNumberScheduled / numberReady）')
                   : from.kind === 'Job'
-                    ? t('job-controller: active / succeeded / failed を数える。selector を省くと API サーバーが補ったものがここに入る', 'job-controller: counts active / succeeded / failed. If you left the selector out, this is the one the API server filled in', 'job-controller 统计 active、succeeded 和 failed。若省略 selector，此处使用 API 服务器补上的标签选择算符')
+                    ? t('job-controller: active / succeeded / failed を数える。selector を省くと API サーバーが補ったものがここに入る', 'job-controller: counts active / succeeded / failed. If you left the selector out, this is the one the API server filled in', 'job-controller 统计 active、succeeded 和 failed。若省略 selector，此处使用 API 服务器补上的标签选择器')
                     : t('disruption-controller: currentHealthy に数える。Eviction API は minAvailable を下回る退避を 429 で断る', 'disruption-controller: counts it in currentHealthy. The Eviction API refuses evictions below minAvailable with 429', 'disruption-controller 将该 Pod 计入 currentHealthy。如果驱逐会让可用 Pod 数低于 minAvailable，Eviction API 返回 429');
       return { writer, resolver };
     }

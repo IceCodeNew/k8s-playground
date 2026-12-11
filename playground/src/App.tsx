@@ -57,16 +57,16 @@ const NAV: Array<{ title: Text; items: NavItem[] }> = [
     items: [
       { to: '/basics/resources', label: { ja: 'すべては API オブジェクト', en: 'Everything is an API object', 'zh-CN': '一切都是 API 对象' }, page: Resources },
       { to: '/basics/control-loop', label: { ja: '宣言と制御ループ', en: 'Desired state and control loops', 'zh-CN': '期望状态与控制回路' }, page: ControlLoop },
-      { to: '/basics/watch', label: { ja: 'Watch と resourceVersion', en: 'Watch and resourceVersion', 'zh-CN': '监视与 resourceVersion' }, page: Watch },
+      { to: '/basics/watch', label: { ja: 'Watch と resourceVersion', en: 'Watch and resourceVersion', 'zh-CN': 'Watch 与 resourceVersion' }, page: Watch },
       { to: '/basics/writes', label: { ja: '更新の衝突と Server-Side Apply', en: 'Conflicts and Server-Side Apply', 'zh-CN': '更新冲突与服务器端应用' }, page: Writes },
     ],
   },
   {
     title: { ja: 'ラベルとつながり', en: 'Labels and links', 'zh-CN': '标签与资源关系' },
     items: [
-      { to: '/labels/selectors', label: { ja: 'ラベルセレクタで絞り込む', en: 'Querying with label selectors', 'zh-CN': '用标签选择算符查询' }, page: Selectors },
+      { to: '/labels/selectors', label: { ja: 'ラベルセレクタで絞り込む', en: 'Querying with label selectors', 'zh-CN': '用标签选择器查询' }, page: Selectors },
       { to: '/labels/services', label: { ja: 'Service と EndpointSlice', en: 'Services and EndpointSlices', 'zh-CN': 'Service 和 EndpointSlice' }, page: Services },
-      { to: '/labels/ownership', label: { ja: '所有と養子縁組', en: 'Ownership and adoption', 'zh-CN': '所有权与收养' }, page: Ownership },
+      { to: '/labels/ownership', label: { ja: '所有と養子縁組', en: 'Ownership and adoption', 'zh-CN': '属主关系与收养' }, page: Ownership },
       { to: '/labels/map', label: { ja: '関係マップ', en: 'Relationship map', 'zh-CN': '关系图' }, page: RelationMap },
     ],
   },
@@ -77,7 +77,7 @@ const NAV: Array<{ title: Text; items: NavItem[] }> = [
       { to: '/nodes/taints', label: { ja: 'Taint と Toleration', en: 'Taints and tolerations', 'zh-CN': '污点和容忍度' }, page: Taints },
       { to: '/nodes/scheduling', label: { ja: 'どのノードに置くか', en: 'Where Pods go', 'zh-CN': 'Pod 调度' }, page: Scheduling },
       { to: '/nodes/pdb', label: { ja: 'PodDisruptionBudget', en: 'PodDisruptionBudgets', 'zh-CN': 'PodDisruptionBudget' }, page: Pdb },
-      { to: '/nodes/maintenance', label: { ja: 'ノードの保守 (cordon / drain)', en: 'Node maintenance (cordon / drain)', 'zh-CN': '节点维护（封锁与腾空）' }, page: Maintenance },
+      { to: '/nodes/maintenance', label: { ja: 'ノードの保守 (cordon / drain)', en: 'Node maintenance (cordon / drain)', 'zh-CN': '节点维护（cordon、drain）' }, page: Maintenance },
       { to: '/nodes/failure', label: { ja: 'ノード障害とハートビート', en: 'Node failure and heartbeats', 'zh-CN': '节点故障与心跳' }, page: NodeFailure },
     ],
   },
@@ -92,7 +92,7 @@ const NAV: Array<{ title: Text; items: NavItem[] }> = [
   {
     title: { ja: 'アクセス制御と拡張', en: 'Access control and extension', 'zh-CN': '访问控制与扩展' },
     items: [
-      { to: '/access/rbac', label: { ja: '認証と認可 (RBAC)', en: 'Authentication and RBAC', 'zh-CN': '身份验证与鉴权（RBAC）' }, page: Rbac },
+      { to: '/access/rbac', label: { ja: '認証と認可 (RBAC)', en: 'Authentication and RBAC', 'zh-CN': '身份认证与鉴权（RBAC）' }, page: Rbac },
       { to: '/extend/crd', label: { ja: 'CRD: 自分のリソース型', en: 'CRDs: your own resource type', 'zh-CN': '自定义资源定义（CRD）' }, page: Crd },
       { to: '/extend/controller', label: { ja: '自作コントローラ', en: 'A home-made controller', 'zh-CN': '编写控制器' }, page: Controller },
     ],

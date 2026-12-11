@@ -63,7 +63,7 @@ export const KIND_INFO: Record<string, { what: Text; actor: Text }> = {
     actor: { ja: 'スケジューラがノードを決め、そのノードの kubelet が動かす', en: 'The scheduler picks a node; that node’s kubelet runs it', 'zh-CN': '由调度器选择节点，该节点的 kubelet 负责运行' },
   },
   ReplicaSet: {
-    what: { ja: 'ラベルセレクタに合う Pod の数を保つ', en: 'Keeps a number of Pods matching its label selector', 'zh-CN': '维持与其标签选择算符匹配的 Pod 数量' },
+    what: { ja: 'ラベルセレクタに合う Pod の数を保つ', en: 'Keeps a number of Pods matching its label selector', 'zh-CN': '维持与其标签选择器匹配的 Pod 数量' },
     actor: { ja: 'replicaset-controller', en: 'replicaset-controller', 'zh-CN': 'replicaset-controller' },
   },
   Deployment: {
@@ -99,7 +99,7 @@ export const KIND_INFO: Record<string, { what: Text; actor: Text }> = {
     actor: { ja: 'local-path-provisioner が作り、PVC が消えると消す', en: 'local-path-provisioner creates it and deletes it when the PVC goes away', 'zh-CN': '由 local-path-provisioner 创建，并在 PVC 消失时删除' },
   },
   Service: {
-    what: { ja: 'ラベルセレクタに合う Pod 群への安定した名前と仮想 IP', en: 'A stable name and virtual IP for the Pods matching a label selector', 'zh-CN': '为匹配标签选择算符的 Pod 提供稳定的名称和虚拟 IP' },
+    what: { ja: 'ラベルセレクタに合う Pod 群への安定した名前と仮想 IP', en: 'A stable name and virtual IP for the Pods matching a label selector', 'zh-CN': '为匹配标签选择器的 Pod 提供稳定的名称和虚拟 IP' },
     actor: { ja: 'endpointslice-controller が EndpointSlice を作り、各ノードの kube-proxy が転送ルールにする', en: 'endpointslice-controller writes EndpointSlices; kube-proxy on every node turns them into forwarding rules', 'zh-CN': 'endpointslice-controller 写入 EndpointSlice，各节点的 kube-proxy 将其转换为转发规则' },
   },
   EndpointSlice: {

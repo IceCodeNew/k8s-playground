@@ -21,7 +21,7 @@ const KIND_LABEL: Record<TraceEntry['kind'], Text> = {
   redirect: { ja: 'リダイレクト', en: 'redirect', 'zh-CN': '重定向' },
   incoming: { ja: '受信', en: 'incoming', 'zh-CN': '接收' },
   note: { ja: 'メモ', en: 'note', 'zh-CN': '备注' },
-  watch: { ja: 'watch で観測', en: 'seen via watch', 'zh-CN': '监视到的变更' },
+  watch: { ja: 'watch で観測', en: 'seen via watch', 'zh-CN': '通过 Watch 观察到的变更' },
 };
 
 export function TracePanel({ onClose }: { onClose: () => void }) {

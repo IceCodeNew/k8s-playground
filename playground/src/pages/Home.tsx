@@ -60,7 +60,7 @@ const COMPLEXITY: Array<{ problem: Text; answer: Record<Lang, ReactNode>; to: st
   },
   {
     problem: { ja: '動き回る相手をどう見つけるか', en: 'How to find instances that keep moving', 'zh-CN': '如何找到位置不断变化的实例？' },
-    answer: { ja: 'Service のラベルセレクタ → EndpointSlice → kube-proxy と DNS', en: 'A Service’s label selector → EndpointSlice → kube-proxy and DNS', 'zh-CN': 'Service 通过标签选择算符选出 Pod，EndpointSlice 记录端点，供 kube-proxy 和 DNS 使用' },
+    answer: { ja: 'Service のラベルセレクタ → EndpointSlice → kube-proxy と DNS', en: 'A Service’s label selector → EndpointSlice → kube-proxy and DNS', 'zh-CN': 'Service 通过标签选择器选出 Pod，EndpointSlice 记录端点，供 kube-proxy 和 DNS 使用' },
     to: '/labels/services',
     page: { ja: 'Service と EndpointSlice', en: 'Services and EndpointSlices', 'zh-CN': 'Service 和 EndpointSlice' },
   },
@@ -86,7 +86,7 @@ const COMPLEXITY: Array<{ problem: Text; answer: Record<Lang, ReactNode>; to: st
     problem: { ja: '誰が何をしてよいか', en: 'Who may do what?', 'zh-CN': '谁有权执行哪些操作？' },
     answer: { ja: '認証 (トークン) と認可 (RBAC の Role / RoleBinding)', en: 'Authentication (tokens) and authorization (RBAC Roles / RoleBindings)', 'zh-CN': '通过令牌验证身份，通过 RBAC 的 Role 和 RoleBinding 授权' },
     to: '/access/rbac',
-    page: { ja: '認証と認可 (RBAC)', en: 'Authentication and RBAC', 'zh-CN': '身份验证与鉴权（RBAC）' },
+    page: { ja: '認証と認可 (RBAC)', en: 'Authentication and RBAC', 'zh-CN': '身份认证与鉴权（RBAC）' },
   },
   {
     problem: { ja: '自分たちの「あるべき姿」を足したい', en: 'We want our own kind of desired state', 'zh-CN': '如何定义自己的期望状态？' },
@@ -121,7 +121,7 @@ const TOURS: Array<{ to: string; title: Text; body: Record<Lang, ReactNode> }> =
     body: {
       ja: 'ownerReferences・ラベルセレクタ・名前の参照・ノードへの配置。多対多のつながりは 4 種類しかない',
       en: 'ownerReferences, label selectors, name references and node placement: the many-to-many links come in only four kinds',
-      'zh-CN': <>多对多关联只有 4 类，分别是 <code>ownerReferences</code>、标签选择算符、名称引用和节点放置</>,
+      'zh-CN': <>多对多关联只有 4 类，分别是 <code>ownerReferences</code>、标签选择器、名称引用和节点分配</>,
     },
   },
   {
@@ -148,7 +148,7 @@ const TOURS: Array<{ to: string; title: Text; body: Record<Lang, ReactNode> }> =
     body: {
       ja: 'CRD Website と、それを Deployment + Service にする約 300 行のコントローラ。止めると何も起きない',
       en: 'A Website CRD and a ~300-line controller that turns it into a Deployment + Service. Stop it and nothing happens',
-      'zh-CN': '用 CRD 定义 Website，再用约 300 行的控制器代码为 Website 创建 Deployment 和 Service。停止控制器后，协调也随之停止',
+      'zh-CN': '用 CRD 定义 Website，再用约 300 行的控制器代码为 Website 创建 Deployment 和 Service。停止控制器后，调谐也随之停止',
     },
   },
 ];
@@ -205,7 +205,7 @@ function ConnectionInfo() {
                 <>
                   {'k3s '}
                   {config.version ?? ''}
-                  {t('。下のトークンを Bearer で付ける', '. Send one of the tokens below as a Bearer token', '。将下方的令牌作为 Bearer 令牌附加')}
+                  {t('。下のトークンを Bearer で付ける', '. Send one of the tokens below as a Bearer token', '。将下方的令牌作为 Bearer Token附加')}
                 </>
               ),
             },
@@ -336,7 +336,7 @@ function ResetTools() {
           : t(
               `seed の値に戻したノード: ${r.patched?.join(', ') ?? ''}`,
               `Nodes restored to seed values: ${r.patched?.join(', ') ?? ''}`,
-              `已恢复为 seed 值的节点：${r.patched?.join(', ') ?? ''}`,
+              `已恢复为初始设置的节点：${r.patched?.join(', ') ?? ''}`,
             ),
       );
     } catch (err) {
@@ -353,7 +353,7 @@ function ResetTools() {
           {busy === 'reset' ? t('片付け中…', 'Cleaning up…', '正在清理…') : t('demo 名前空間を片付ける', 'Clean up the demo namespace', '清理 demo 命名空间')}
         </Button>
         <Button variant="secondary" small disabled={!!busy} onClick={() => void run('nodes/reset')}>
-          {busy === 'nodes/reset' ? t('戻しています…', 'Restoring…', '正在恢复…') : t('ノードのラベル・taint を seed の値に戻す', 'Restore node labels / taints to seed values', '将节点标签与污点恢复为 seed 值')}
+          {busy === 'nodes/reset' ? t('戻しています…', 'Restoring…', '正在恢复…') : t('ノードのラベル・taint を seed の値に戻す', 'Restore node labels / taints to seed values', '将节点标签与污点恢复为初始设置')}
         </Button>
         {result && <span className="text-xs">{result}</span>}
       </div>
@@ -413,7 +413,7 @@ function CastDiagram() {
       <text x={295} y={128} textAnchor="middle" fontSize={11} fontWeight={600} fill="#92400e">
         controller-manager
       </text>
-      {['deployment', 'replicaset', 'endpointslice', t('node-lifecycle · GC …', 'node-lifecycle · GC …', 'node-lifecycle · 垃圾回收…')].map((s, i) => (
+      {['deployment', 'replicaset', 'endpointslice', t('node-lifecycle · GC …', 'node-lifecycle · GC …', 'node-lifecycle · 垃圾收集…')].map((s, i) => (
         <text key={s} x={295} y={144 + i * 13} textAnchor="middle" fontSize={10} fill="#b45309">
           {s}
         </text>
@@ -508,7 +508,7 @@ export function Home() {
                 docker compose, and check that this complexity breaks down into:
               </>,
               <>
-                Kubernetes 也有自身的复杂性，例如资源种类繁多，标签选择算符以多对多关系连接对象。playground 向 docker compose 启动的真实 3 节点集群（k3s {config.version ?? ''}）发送 HTTP 请求，以便观察这些复杂性如何分解为下面 3 个部分。
+                Kubernetes 也有自身的复杂性，例如资源种类繁多，标签选择器以多对多关系连接对象。playground 向 docker compose 启动的真实 3 节点集群（k3s {config.version ?? ''}）发送 HTTP 请求，以便观察这些复杂性如何分解为下面 3 个部分。
               </>,
             )}
           </p>

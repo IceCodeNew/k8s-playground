@@ -472,7 +472,7 @@ export function Rollout() {
           { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('Deployment → ReplicaSet → Pod の連鎖', 'the Deployment → ReplicaSet → Pod chain', 'Deployment → ReplicaSet → Pod 的控制关系') },
           { to: '/workloads/probes', label: t('readiness と liveness', 'Readiness and liveness', '就绪探针和存活探针'), why: t('「Ready」を誰がどう決めるか (ロールアウトはこれを待つ)', 'who decides “Ready” and how (rollouts wait for it)', '滚动更新会等待新 Pod 就绪。') },
           { to: '/basics/writes', label: t('書き込みの種類', 'Kinds of writes', '写入方式'), why: t('merge-patch と Strategic Merge Patch の違い', 'merge-patch vs Strategic Merge Patch', '比较 merge-patch 与 Strategic Merge Patch') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('pod-template-hash ラベルで新旧の Pod を分ける', 'the pod-template-hash label separates old and new Pods', 'pod-template-hash 标签用于区分新旧 Pod') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('pod-template-hash ラベルで新旧の Pod を分ける', 'the pod-template-hash label separates old and new Pods', 'pod-template-hash 标签用于区分新旧 Pod') },
         ]}
       />
     </Page>

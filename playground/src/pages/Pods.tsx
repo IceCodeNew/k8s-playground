@@ -85,7 +85,7 @@ const COND_ORDER = ['PodScheduled', 'PodReadyToStartContainers', 'Initialized', 
 const COND_INFO: Record<string, { who: string; what: Text }> = {
   PodScheduled: { who: 'default-scheduler', what: { ja: 'ノードが決まった (spec.nodeName が書かれた)', en: 'A node was chosen (spec.nodeName written)', 'zh-CN': '已选定节点（已写入 spec.nodeName）' } },
   PodReadyToStartContainers: { who: 'kubelet', what: { ja: 'サンドボックスとネットワーク (Pod の IP) の準備ができた', en: 'Sandbox and network (the Pod IP) are ready', 'zh-CN': '沙箱和网络（Pod IP）已就绪' } },
-  Initialized: { who: 'kubelet', what: { ja: 'init コンテナが全部終わった (なければすぐ True)', en: 'All init containers finished (True at once if there are none)', 'zh-CN': '所有初始化容器均已完成（没有初始化容器时立即为 True）' } },
+  Initialized: { who: 'kubelet', what: { ja: 'init コンテナが全部終わった (なければすぐ True)', en: 'All init containers finished (True at once if there are none)', 'zh-CN': '所有 Init 容器均已完成（没有 Init 容器时立即为 True）' } },
   ContainersReady: { who: 'kubelet', what: { ja: '全コンテナが ready', en: 'Every container is ready', 'zh-CN': '所有容器均已就绪' } },
   Ready: { who: 'kubelet', what: { ja: 'Pod としてトラフィックを受けられる (Service の宛先になる)', en: 'The Pod can take traffic (becomes a Service endpoint)', 'zh-CN': 'Pod 可以接收流量（成为 Service 的端点）' } },
 };
@@ -797,7 +797,7 @@ export function Pods() {
 
       <Related
         links={[
-          { to: '/workloads/containers', label: t('コンテナ', 'Containers', '容器'), why: t('Pod の中身: イメージ・コマンド・init コンテナ・リソース', 'What is inside a Pod: image, command, init containers, resources', 'Pod 的内部配置：镜像、命令、初始化容器和资源') },
+          { to: '/workloads/containers', label: t('コンテナ', 'Containers', '容器'), why: t('Pod の中身: イメージ・コマンド・init コンテナ・リソース', 'What is inside a Pod: image, command, init containers, resources', 'Pod 的内部配置：镜像、命令、Init 容器和资源') },
           { to: '/workloads/replicasets', label: 'ReplicaSet', why: t('Pod の数を保ち、消えたら作り直す', 'Keep a number of Pods and recreate the missing ones', '维持指定数量的 Pod，重建缺少的 Pod') },
           { to: '/workloads/deployments', label: 'Deployment', why: t('Pod の数を保ち、消えたら作り直す', 'Keep a number of Pods and recreate the missing ones', '维持指定数量的 Pod，重建缺少的 Pod') },
           { to: '/workloads/probes', label: t('プローブ', 'Probes', '探针'), why: t('Ready をいつ True にするかを決める readinessProbe と、再起動させる livenessProbe', 'readinessProbe decides when Ready turns True; livenessProbe triggers restarts', 'readinessProbe 决定 Ready 何时变为 True，livenessProbe 触发重启') },

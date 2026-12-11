@@ -203,7 +203,7 @@ export function Watch() {
 
   return (
     <Page
-      title={t('Watch と resourceVersion', 'Watch and resourceVersion', '监视与 resourceVersion')}
+      title={t('Watch と resourceVersion', 'Watch and resourceVersion', 'Watch 与 resourceVersion')}
       lead={t(
         <>
           <p>
@@ -467,7 +467,7 @@ export function Watch() {
 
       <Related
         links={[
-          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('watch で変化を受け取ったコントローラが何をするか', 'what controllers do with the changes they watch', '控制器如何处理监视到的变更') },
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('watch で変化を受け取ったコントローラが何をするか', 'what controllers do with the changes they watch', '控制器如何处理 通过 Watch 观察到的变更') },
           { to: '/basics/writes', label: t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply', '更新冲突与服务器端应用'), why: t('resourceVersion は書き込みの衝突検出にも使う', 'resourceVersion also detects write conflicts', 'resourceVersion 也用于检测写入冲突') },
           { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller', '编写控制器'), why: t('LIST → WATCH を自分のコントローラで動かす', 'run LIST → WATCH in your own controller', '在自己的控制器中依次执行 LIST 和 WATCH') },
           { to: '/inspect/events', label: t('Event', 'Events', '事件'), why: t('Event も watch で流れてくるオブジェクト', 'Events are objects that flow through watches too', 'Event 也是可以通过监视接收的对象') },

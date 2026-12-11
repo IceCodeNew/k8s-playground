@@ -115,7 +115,7 @@ const CREATE_PRESETS: CreatePreset[] = [
   {
     id: 'mismatch',
     ok: false,
-    title: { ja: 'selector がテンプレートに合わない', en: 'Selector does not match the template', 'zh-CN': '标签选择算符与模板不匹配' },
+    title: { ja: 'selector がテンプレートに合わない', en: 'Selector does not match the template', 'zh-CN': '标签选择器与模板不匹配' },
     explain: {
       ja: '422 Invalid "spec.template.metadata.labels: Invalid value: {"app":"db"}: `selector` does not match template `labels`"。Deployment と同じ検証',
       en: '422 Invalid "spec.template.metadata.labels: Invalid value: {"app":"db"}: `selector` does not match template `labels`". Same validation as a Deployment',
@@ -228,7 +228,7 @@ const UPDATE_PRESETS: UpdatePreset[] = [
 ];
 
 const ANATOMY: Array<{ field: string; what: Text; who: Text }> = [
-  { field: 'spec.serviceName', what: { ja: 'Pod ごとの DNS 名に使う headless Service。Pod の spec.subdomain になる (変更不可)', en: 'The headless Service used for per-Pod DNS names; becomes the Pod’s spec.subdomain (immutable)', 'zh-CN': '用于为各 Pod 提供 DNS 名的 headless Service；会成为 Pod 的 spec.subdomain（不可修改）' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '你' } },
+  { field: 'spec.serviceName', what: { ja: 'Pod ごとの DNS 名に使う headless Service。Pod の spec.subdomain になる (変更不可)', en: 'The headless Service used for per-Pod DNS names; becomes the Pod’s spec.subdomain (immutable)', 'zh-CN': '用于为各 Pod 提供 DNS 名的 无头 Service；会成为 Pod 的 spec.subdomain（不可修改）' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '你' } },
   { field: 'spec.replicas', what: { ja: 'Pod の数。番号は 0 から replicas-1', en: 'Number of Pods; ordinals 0 … replicas-1', 'zh-CN': 'Pod 数量；序号为 0 … replicas-1' }, who: { ja: 'あなた (scale)', en: 'you (scale)', 'zh-CN': '你（scale）' } },
   { field: 'spec.selector', what: { ja: '自分の Pod を数えるラベル。テンプレートのラベルに合うこと (変更不可)', en: 'Labels that count its Pods; must match the template labels (immutable)', 'zh-CN': '用于统计其 Pod 的标签；必须与模板标签匹配（不可修改）' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '你' } },
   { field: 'spec.template', what: { ja: 'Pod の雛形。変えると新しい ControllerRevision ができ、ローリングアップデートになる', en: 'The Pod template. Changing it creates a new ControllerRevision and a rolling update', 'zh-CN': 'Pod 模板。修改它会创建新的 ControllerRevision 并触发滚动更新' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '你' } },
@@ -300,7 +300,7 @@ function IdentityTable({ cluster }: { cluster: ClusterState }) {
 const KINDS = ['StatefulSet', 'Pod', 'PersistentVolumeClaim', 'PersistentVolume', 'ControllerRevision', 'Event'];
 const ERRORS: Array<{ err: string; cause: Text; fix: Text }> = [
   { err: '409 AlreadyExists', cause: { ja: '同じ名前の StatefulSet がある', en: 'A StatefulSet with that name exists', 'zh-CN': '同名 StatefulSet 已存在' }, fix: { ja: '変えるなら PATCH、作り直すなら消してから', en: 'PATCH to change it, or delete it first', 'zh-CN': '通过 PATCH 修改，或先删除' } },
-  { err: '422 Invalid (`selector` does not match template `labels`)', cause: { ja: 'selector がテンプレートのラベルに合わない', en: 'The selector does not match the template labels', 'zh-CN': '标签选择算符与模板标签不匹配' }, fix: { ja: 'テンプレートのラベルがセレクタを含むようにする', en: 'Make the template labels include the selector', 'zh-CN': '让模板标签包含标签选择算符' } },
+  { err: '422 Invalid (`selector` does not match template `labels`)', cause: { ja: 'selector がテンプレートのラベルに合わない', en: 'The selector does not match the template labels', 'zh-CN': '标签选择器与模板标签不匹配' }, fix: { ja: 'テンプレートのラベルがセレクタを含むようにする', en: 'Make the template labels include the selector', 'zh-CN': '让模板标签包含标签选择器' } },
   {
     err: '422 Invalid (… field is immutable)',
     cause: { ja: 'volumeClaimTemplates・serviceName・podManagementPolicy・selector は作成後に変えられない', en: 'volumeClaimTemplates, serviceName, podManagementPolicy and selector cannot change after creation', 'zh-CN': 'volumeClaimTemplates、serviceName、podManagementPolicy 和 selector 在创建后不可修改' },
@@ -353,7 +353,7 @@ export function StatefulSets() {
   const retention = sts?.spec?.persistentVolumeClaimRetentionPolicy as { whenScaled?: string; whenDeleted?: string } | undefined;
   const stsStatus = sts?.status as { currentRevision?: string; updateRevision?: string; currentReplicas?: number } | undefined;
 
-  const createService = () => send(kubeSpec({ label: t('headless Service db を作成', 'Create headless Service db', '创建 headless Service db'), method: 'POST', path: kpath(RES.services), params: [fm], body: DB_SERVICE }));
+  const createService = () => send(kubeSpec({ label: t('headless Service db を作成', 'Create headless Service db', '创建 无头 Service db'), method: 'POST', path: kpath(RES.services), params: [fm], body: DB_SERVICE }));
 
   const cleanup = async () => {
     setBusy(true);
@@ -420,7 +420,7 @@ export function StatefulSets() {
                   <p>本页在命名空间 demo 中创建：</p>
                   <ul>
                     <li>
-                      headless Service <code>db</code>
+                      无头 Service <code>db</code>
                     </li>
                     <li>
                       StatefulSet <code>db</code>（PVC <code>data-db-N</code>）
@@ -477,16 +477,16 @@ export function StatefulSets() {
         </Card>
       </Section>
 
-      <Step n={1} title={t('headless Service と StatefulSet を作る', 'Create the headless Service and the StatefulSet', '创建 headless Service 和 StatefulSet')} done={!!sts}>
+      <Step n={1} title={t('headless Service と StatefulSet を作る', 'Create the headless Service and the StatefulSet', '创建 无头 Service 和 StatefulSet')} done={!!sts}>
         <div className="space-y-1">
           <Button small variant={svc ? 'secondary' : 'primary'} disabled={!!svc} onClick={() => void createService()}>
-            {svc ? t('Service db あり', 'Service db exists', 'Service db 已存在') : t('headless Service db を作る', 'Create headless Service db', '创建 headless Service db')}
+            {svc ? t('Service db あり', 'Service db exists', 'Service db 已存在') : t('headless Service db を作る', 'Create headless Service db', '创建 无头 Service db')}
           </Button>
           <Note>
             {t(
               'clusterIP: None の Service を "headless" と呼ぶ。仮想 IP を持たず、DNS が Pod の IP を直接返す。serviceName: db で StatefulSet と結ぶ (Pod の DNS 名に必要)',
               'A Service with clusterIP: None is called "headless": no virtual IP, DNS returns the Pod IPs directly. serviceName: db ties it to the StatefulSet (needed for the Pod DNS names)',
-              'clusterIP: None 的 Service 称为“headless”：没有虚拟 IP，DNS 直接返回 Pod IP。serviceName: db 将它绑定到 StatefulSet（Pod 的 DNS 名需要它）',
+              '当 Service 的 clusterIP 为 None 时，它是无头 Service：没有虚拟 IP，DNS 直接返回 Pod IP。serviceName: db 将它绑定到 StatefulSet（Pod 的 DNS 名需要它）',
             )}
           </Note>
         </div>
@@ -590,7 +590,7 @@ export function StatefulSets() {
         </Card>
       </Step>
 
-      <Step n={3} title={t('Pod ごとの DNS 名 (headless Service)', 'Per-Pod DNS names (headless Service)', '各 Pod 的 DNS 名（headless Service）')} done={client?.status?.phase === 'Succeeded'}>
+      <Step n={3} title={t('Pod ごとの DNS 名 (headless Service)', 'Per-Pod DNS names (headless Service)', '各 Pod 的 DNS 名（无头 Service）')} done={client?.status?.phase === 'Succeeded'}>
         <PresetPicker presets={DNS_PRESETS} value={dnsId} onChange={setDnsId} />
         <Expectation ok={dnsPreset.ok}>{tr(dnsPreset.explain)}</Expectation>
         {client && (
@@ -738,7 +738,7 @@ export function StatefulSets() {
             : t(
                 '200 Status Success。ガベージコレクタが Pod を全部同じ秒に消す (番号順ではない)。PVC data-db-* と PV は Bound のまま残る。同じ StatefulSet を作り直すと "Create Claim" なしで残った PVC が使われ、history の行も残っている',
                 '200 Status Success. The garbage collector deletes all Pods in the same second (not in ordinal order). PVCs data-db-* and their PVs stay Bound. Recreating the same StatefulSet reuses them without "Create Claim", and the history lines are still there',
-                '200 Status Success。垃圾回收器在同一秒内删除所有 Pod（不按序号顺序）。PVC data-db-* 及其 PV 保持 Bound。重新创建相同的 StatefulSet 时会复用它们，不会出现 "Create Claim"，history 中的行也仍在',
+                '200 Status Success。垃圾收集器在同一秒内删除所有 Pod（不按序号顺序）。PVC data-db-* 及其 PV 保持 Bound。重新创建相同的 StatefulSet 时会复用它们，不会出现 "Create Claim"，history 中的行也仍在',
               )}
         </Expectation>
         <HttpExchange spec={kubeSpec({ label: t('StatefulSet db を削除', 'Delete StatefulSet db', '删除 StatefulSet db'), method: 'DELETE', path: kpath(RES.statefulsets, 'db') })} runId={remove.runId} disabled={!sts} sendLabel={t('削除 (DELETE)', 'Delete (DELETE)', '删除（DELETE）')} onResponse={remove.finish} />
@@ -775,7 +775,7 @@ export function StatefulSets() {
                 [{ ja: '減らすと', en: 'Scale down', 'zh-CN': '缩容时' }, { ja: '新しい Pod から消える', en: 'Newest Pods go first', 'zh-CN': '先删除最新的 Pod' }, { ja: '大きい番号から 1 つずつ', en: 'Highest ordinal first, one at a time', 'zh-CN': '从最大序号开始逐个删除' }],
                 [{ ja: 'ストレージ', en: 'Storage', 'zh-CN': '存储' }, { ja: 'volumeClaimTemplates がない (番号ごとの PVC は作らない)', en: 'No volumeClaimTemplates (no per-ordinal PVCs)', 'zh-CN': '没有 volumeClaimTemplates（不按序号创建 PVC）' }, { ja: '番号ごとに PVC (volumeClaimTemplates)。既定では消えずに再利用', en: 'One PVC per ordinal (volumeClaimTemplates), kept and reused by default', 'zh-CN': '每个序号一个 PVC（volumeClaimTemplates），默认保留并复用' }],
                 [{ ja: '更新', en: 'Update', 'zh-CN': '更新' }, { ja: '新しい RS を足してから古いのを減らす (maxSurge 25%)', en: 'Adds a new RS, then shrinks the old one (maxSurge 25%)', 'zh-CN': '先添加新的 ReplicaSet，再缩减旧的（maxSurge 25%）' }, { ja: '大きい番号から 1 つずつ消して作り直す。partition で途中止め', en: 'Deletes and recreates from the highest ordinal, one at a time; partition stops partway', 'zh-CN': '从最大序号开始逐个删除并重建。partition 可中途停止' }],
-                [{ ja: 'DNS', en: 'DNS', 'zh-CN': 'DNS' }, { ja: 'Service 名 → ClusterIP', en: 'Service name → ClusterIP', 'zh-CN': 'Service 名 → ClusterIP' }, { ja: 'db-0.db など Pod ごとの名前 (headless Service)', en: 'Per-Pod names like db-0.db (headless Service)', 'zh-CN': 'db-0.db 等各 Pod 的名称（headless Service）' }],
+                [{ ja: 'DNS', en: 'DNS', 'zh-CN': 'DNS' }, { ja: 'Service 名 → ClusterIP', en: 'Service name → ClusterIP', 'zh-CN': 'Service 名 → ClusterIP' }, { ja: 'db-0.db など Pod ごとの名前 (headless Service)', en: 'Per-Pod names like db-0.db (headless Service)', 'zh-CN': 'db-0.db 等各 Pod 的名称（无头 Service）' }],
               ].map(([k, d, s]) => (
                 <tr key={k.en} className="border-b border-slate-100 align-top">
                   <td className="py-1 pr-2 font-semibold">{tr(k)}</td>
@@ -836,7 +836,7 @@ export function StatefulSets() {
           { to: '/workloads/deployments', label: 'Deployment', why: t('番号も PVC もない、入れ替え可能な Pod の場合', 'interchangeable Pods without ordinals or PVCs', '没有序号和 PVC、可互换的 Pod') },
           { to: '/workloads/replicasets', label: 'ReplicaSet', why: t('番号も PVC もない、入れ替え可能な Pod の場合', 'interchangeable Pods without ordinals or PVCs', '没有序号和 PVC、可互换的 Pod') },
           { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices', 'Service 与 EndpointSlice'), why: t('ClusterIP を持つふつうの Service', 'ordinary Services with a ClusterIP', '带 ClusterIP 的普通 Service') },
-          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '所有权与收养'), why: t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector', 'ownerReferences 与垃圾回收器') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption', '属主关系与收养'), why: t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector', 'ownerReferences 与垃圾收集器') },
           { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling', '调度'), why: t('taint や nodeSelector と PV のノード固定が重なるとき', 'when taints and nodeSelectors meet PV node pinning', '污点与 nodeSelector 遇到 PV 节点固定时') },
           { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates', '滚动更新'), why: t('Deployment の更新の進み方', 'how a Deployment update proceeds', 'Deployment 的更新过程') },
         ]}
