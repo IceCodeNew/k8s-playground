@@ -5,7 +5,7 @@ import { HttpExchange } from '../components/HttpExchange';
 import { NodeSeedDiff } from '../components/NodeSeedDiff';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, useNow } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, Points, PresetPicker, Related, Section, Select, Step, useNow } from '../components/ui';
 import { KIND_INFO } from '../lib/catalog';
 import { age, getObject, listOf, nodeReady, taintText, useCluster, type K8sObject } from '../lib/cluster';
 import { send, type RequestSpec } from '../lib/http';
@@ -20,7 +20,7 @@ const LABEL_MSG =
 
 type Preset = { id: string; ok: boolean; title: Text; explain: Text };
 
-/** ✅/❌ ボタン → 予想 → HttpExchange → 結果。実験ごとに useRun を持つ */
+/** プリセット → 予想 → HttpExchange → 結果。実験ごとに useRun を持つ */
 function Lab({
   presets,
   value,
@@ -47,13 +47,7 @@ function Lab({
   const preset = presets.find((p) => p.id === value) ?? presets[0];
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        {presets.map((p) => (
-          <Button key={p.id} small variant={p.id === preset.id ? 'primary' : 'secondary'} onClick={() => onChange(p.id)}>
-            {p.ok ? '✅' : '❌'} {tr(p.title)}
-          </Button>
-        ))}
-      </div>
+      <PresetPicker presets={presets} value={preset.id} onChange={onChange} />
       <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
       {children}
       <HttpExchange
@@ -245,17 +239,27 @@ export function NodeBasics() {
           <p>
             Node は「Pod を動かすマシン」を表す API オブジェクトです。マシンそのものではなく、各マシンの <strong>kubelet</strong> (ノード上のエージェント) が自分を登録し、空き容量や健康状態を書き込み続ける<strong>報告書</strong>です。
           </p>
-          <p>
-            このページでは、本物の worker-1 を GET して各フィールドを誰が書いたかを読み、kubelet にも HTTP で話しかけ、kubectl describe node の「Allocated resources」を自分で計算し、ハートビートを眺めます。最後にノードのラベルを 1 つ書き換えます。
-          </p>
+          <p>このページでやること:</p>
+          <ul>
+            <li>本物の worker-1 を GET して、各フィールドを誰が書いたかを読む</li>
+            <li>kubelet にも HTTP で話しかける</li>
+            <li>kubectl describe node の「Allocated resources」を自分で計算する</li>
+            <li>ハートビートを眺める</li>
+            <li>最後にノードのラベルを 1 つ書き換える</li>
+          </ul>
         </>,
         <>
           <p>
             A Node is the API object for “a machine that runs Pods”. It is not the machine itself but a <strong>report</strong>: each machine’s <strong>kubelet</strong> (the agent on the node) registers itself and keeps writing its capacity and health.
           </p>
-          <p>
-            On this page you GET the real worker-1 and read who wrote each field, talk HTTP to the kubelet itself, compute kubectl describe node’s “Allocated resources” yourself and watch the heartbeats. At the end you change one node label.
-          </p>
+          <p>On this page you:</p>
+          <ul>
+            <li>GET the real worker-1 and read who wrote each field</li>
+            <li>talk HTTP to the kubelet itself</li>
+            <li>compute kubectl describe node’s “Allocated resources” yourself</li>
+            <li>watch the heartbeats</li>
+            <li>change one node label at the end</li>
+          </ul>
         </>,
       )}
     >
@@ -290,27 +294,19 @@ export function NodeBasics() {
               {t(`${shown.metadata.name} の解剖`, `Anatomy of ${shown.metadata.name}`)}{' '}
               <Badge color={fetched ? 'green' : 'slate'}>{fetched ? t('GET の結果', 'from your GET') : t('ライブストアの値 (GET すると置き換わる)', 'live store (replaced by your GET)')}</Badge>
             </h3>
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-slate-500">
-                  <Th className="w-64">{t('フィールド', 'Field')}</Th>
-                  <Th>{t('いまの値', 'Value now')}</Th>
-                  <Th>{t('意味', 'Meaning')}</Th>
-                  <Th className="w-48">{t('書く人', 'Written by')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {FIELDS.map((f) => (
-                  <tr key={f.path} className="border-b border-slate-100 align-top">
-                    <td className="py-1 pr-2 font-mono break-all">{f.path}</td>
-                    <td className="py-1 pr-2 font-mono break-all text-slate-700">{f.value(shown)}</td>
-                    <td className="py-1 pr-2">{tr(f.meaning)}</td>
-                    <td className="py-1 pr-2 text-slate-600">{tr(f.writer)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <FieldList
+              rows={FIELDS.map((f) => ({
+                term: <span className="break-all">{f.path}</span>,
+                desc: (
+                  <>
+                    <span className="block font-mono break-all text-slate-700">{f.value(shown)}</span>
+                    {tr(f.meaning)}
+                  </>
+                ),
+                meta: <>{t('書く人', 'Written by')}: {tr(f.writer)}</>,
+              }))}
+            />
+            <div className="mt-3 grid gap-3">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-slate-500">
@@ -350,11 +346,14 @@ export function NodeBasics() {
                 </tbody>
               </table>
             </div>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
-              <li>{t('この環境では cpu・memory・pods は capacity = allocatable (予約なし)。ephemeral-storage だけ allocatable が小さい。3 台とも Docker VM を見ているので cpu 18 / memory 8122268Ki / pods 110', 'Here cpu, memory and pods have capacity = allocatable (nothing reserved); only ephemeral-storage is smaller. All three nodes see the Docker VM: cpu 18 / memory 8122268Ki / pods 110')}</li>
-              <li>{t('conditions は MemoryPressure / DiskPressure / PIDPressure / Ready の 4 つ。Pressure は False が健康、Ready は True が健康。NetworkUnavailable はこのクラスタのノードには無い', 'The conditions are MemoryPressure / DiskPressure / PIDPressure / Ready. Pressures are healthy when False, Ready when True. NetworkUnavailable does not exist on this cluster’s nodes')}</li>
-              <li>{t('managedFields (GET の応答で見える) は k3s では manager "k3s" (labels・podCIDR・status) と "playground" (あなたが変えた taints など) だけ。k3s は controller-manager と kubelet が 1 プロセスなので、上の「書く人」は Kubernetes の役割で書いている', 'managedFields (visible in the GET response) show only manager "k3s" (labels, podCIDR, status) and "playground" (taints etc. you changed). k3s runs controller-manager and kubelet in one process, so the “Written by” column names the Kubernetes roles')}</li>
-            </ul>
+            <Points
+              className="mt-2 text-xs text-slate-600"
+              items={[
+                t('この環境では cpu・memory・pods は capacity = allocatable (予約なし)。ephemeral-storage だけ allocatable が小さい。3 台とも Docker VM を見ているので cpu 18 / memory 8122268Ki / pods 110', 'Here cpu, memory and pods have capacity = allocatable (nothing reserved); only ephemeral-storage is smaller. All three nodes see the Docker VM: cpu 18 / memory 8122268Ki / pods 110'),
+                t('conditions は MemoryPressure / DiskPressure / PIDPressure / Ready の 4 つ。Pressure は False が健康、Ready は True が健康。NetworkUnavailable はこのクラスタのノードには無い', 'The conditions are MemoryPressure / DiskPressure / PIDPressure / Ready. Pressures are healthy when False, Ready when True. NetworkUnavailable does not exist on this cluster’s nodes'),
+                t('managedFields (GET の応答で見える) は k3s では manager "k3s" (labels・podCIDR・status) と "playground" (あなたが変えた taints など) だけ。k3s は controller-manager と kubelet が 1 プロセスなので、上の「書く人」は Kubernetes の役割で書いている', 'managedFields (visible in the GET response) show only manager "k3s" (labels, podCIDR, status) and "playground" (taints etc. you changed). k3s runs controller-manager and kubelet in one process, so “Written by” above names the Kubernetes roles'),
+              ]}
+            />
           </Card>
         )}
       </Step>
@@ -392,7 +391,7 @@ export function NodeBasics() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-slate-500">{t('薄い列は priority 1 = kubectl get nodes -o wide のときだけ表示される列。ROLES は node-role.kubernetes.io/<role> ラベルから作られる', 'Faded columns have priority 1 = shown only with kubectl get nodes -o wide. ROLES comes from node-role.kubernetes.io/<role> labels')}</p>
+            <Note>{t('薄い列は priority 1 = kubectl get nodes -o wide のときだけ表示される列。ROLES は node-role.kubernetes.io/<role> ラベルから作られる', 'Faded columns have priority 1 = shown only with kubectl get nodes -o wide. ROLES comes from node-role.kubernetes.io/<role> labels')}</Note>
           </Card>
         )}
       </Step>
@@ -413,10 +412,13 @@ export function NodeBasics() {
         <Lab presets={KUBELET_PRESETS} value={kubeletId} onChange={setKubeletId} spec={kubeletSpec} sendLabel={t('GET', 'GET')}>
           <NodeSelect label={t('ノード', 'Node')} value={kubeletNode} onChange={setKubeletNode} />
         </Lab>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>{t('/proxy/pods は API サーバーの Pod 一覧ではなく、kubelet が手元で持っている Pod の一覧。/proxy/runningpods/ はランタイムで実際に動いているもの (名前・uid・イメージだけ)', '/proxy/pods is not the API server’s Pod list but the Pods the kubelet holds locally. /proxy/runningpods/ is what actually runs in the runtime (names, uid, images only)')}</li>
-          <li>{t('/proxy/metrics も 200 で返るが、k3s では 1 プロセスなので kubelet_* のほかに apiserver_* などの指標も混ざる (約 300 KB)', '/proxy/metrics also returns 200, but in k3s (one process) it mixes apiserver_* and other metrics in with kubelet_* (about 300 KB)')}</li>
-        </ul>
+        <Points
+          className="text-xs text-slate-600"
+          items={[
+            t('/proxy/pods は API サーバーの Pod 一覧ではなく、kubelet が手元で持っている Pod の一覧。/proxy/runningpods/ はランタイムで実際に動いているもの (名前・uid・イメージだけ)', '/proxy/pods is not the API server’s Pod list but the Pods the kubelet holds locally. /proxy/runningpods/ is what actually runs in the runtime (names, uid, images only)'),
+            t('/proxy/metrics も 200 で返るが、k3s では 1 プロセスなので kubelet_* のほかに apiserver_* などの指標も混ざる (約 300 KB)', '/proxy/metrics also returns 200, but in k3s (one process) it mixes apiserver_* and other metrics in with kubelet_* (about 300 KB)'),
+          ]}
+        />
       </Step>
 
       <Step n={4} title={t('Allocated resources を自分で計算する', 'Compute “Allocated resources” yourself')} done={!!allocPods}>
@@ -465,7 +467,7 @@ export function NodeBasics() {
                 </tr>
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-slate-500">
+            <Note>
               {t(
                 <>
                   パーセントは allocatable に対する割合で、kubectl と同じく切り捨て (160m / 18 → 0%)。limits の合計は 100% を超えてもよい (kubectl は "Total limits may be over 100 percent, i.e., overcommitted." と書く)。requests が allocatable の残りを超える Pod は <Link to="/nodes/scheduling">スケジューリング</Link> の「2 Insufficient cpu」のように Pending になる。
@@ -474,7 +476,7 @@ export function NodeBasics() {
                   Percentages are of allocatable, truncated like kubectl (160m / 18 → 0%). Summed limits may exceed 100% (kubectl writes "Total limits may be over 100 percent, i.e., overcommitted."). A Pod whose requests exceed what is left stays Pending, like “2 Insufficient cpu” on <Link to="/nodes/scheduling">Scheduling</Link>.
                 </>,
               )}
-            </p>
+            </Note>
           </Card>
         )}
       </Step>
@@ -620,25 +622,15 @@ export function NodeBasics() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/nodes/taints">{t('Taint と Toleration', 'Taints and tolerations')}</Link> — {t('spec.taints で Pod を遠ざける', 'Keep Pods away with spec.taints')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('ラベル・requests・taint からノードが決まる', 'Labels, requests and taints decide the node')}
-          </li>
-          <li>
-            <Link to="/nodes/maintenance">{t('メンテナンス', 'Maintenance')}</Link> — {t('cordon と drain', 'cordon and drain')}
-          </li>
-          <li>
-            <Link to="/nodes/failure">{t('ノード障害', 'Node failure')}</Link> — {t('Lease が止まると何が起きるか', 'What happens when the Lease stops')}
-          </li>
-          <li>
-            <Link to="/workloads/daemonsets">DaemonSet</Link> — {t('ノードごとに 1 つ。ラベルで対象ノードが変わる', 'One per node; labels change which nodes')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/nodes/taints', label: t('Taint と Toleration', 'Taints and tolerations'), why: t('spec.taints で Pod を遠ざける', 'Keep Pods away with spec.taints') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('ラベル・requests・taint からノードが決まる', 'Labels, requests and taints decide the node') },
+          { to: '/nodes/maintenance', label: t('メンテナンス', 'Maintenance'), why: t('cordon と drain', 'cordon and drain') },
+          { to: '/nodes/failure', label: t('ノード障害', 'Node failure'), why: t('Lease が止まると何が起きるか', 'What happens when the Lease stops') },
+          { to: '/workloads/daemonsets', label: 'DaemonSet', why: t('ノードごとに 1 つ。ラベルで対象ノードが変わる', 'One per node; labels change which nodes') },
+        ]}
+      />
     </Page>
   );
 }

@@ -3,7 +3,7 @@ import { ChangeFeed } from '../components/ChangeFeed';
 import { HttpExchange } from '../components/HttpExchange';
 import { JsonView } from '../components/JsonView';
 import { ResultSummary } from '../components/ResultSummary';
-import { Badge, Button, Callout, Card, Expectation, Page, Section, Step } from '../components/ui';
+import { Badge, Callout, Card, Expectation, FieldList, Page, Points, PresetPicker, Related, Section, Step } from '../components/ui';
 import { getObject, listOf, useCluster, type K8sObject } from '../lib/cluster';
 import { t, tr, type Text } from '../lib/i18n';
 import { ACCEPT_TABLE, CT, kpath, kubeSpec, RES, type Manifest } from '../lib/kube';
@@ -219,15 +219,23 @@ export function Crd() {
       title={t('CRD: 自分のリソース型', 'CRDs: your own resource type')}
       lead={t(
         <>
-          <p>
-            Deployment も Pod も、API サーバーから見れば「スキーマのある JSON をパスに保存するもの」です。CustomResourceDefinition (CRD) を 1 つ POST すると、<strong>同じ形の API</strong> (GET / LIST / WATCH / PATCH、検証、既定値、status サブリソース、kubectl get の表) が自分の型にも生えます。
-          </p>
+          <p>Deployment も Pod も、API サーバーから見れば「スキーマのある JSON をパスに保存するもの」です。CustomResourceDefinition (CRD) を 1 つ POST すると、<strong>同じ形の API</strong> が自分の型にも生えます。</p>
+          <ul>
+            <li>GET / LIST / WATCH / PATCH</li>
+            <li>検証、既定値</li>
+            <li>status サブリソース</li>
+            <li>kubectl get の表</li>
+          </ul>
           <p>このページでは Website という型を作り、検証と status の分離を本物のリクエストで確かめます。動かす係 (コントローラ) は次のページで作ります。</p>
         </>,
         <>
-          <p>
-            To the API server, a Deployment or a Pod is just “schema-checked JSON stored at a path”. POST one CustomResourceDefinition (CRD) and your own type gets <strong>the same API</strong>: GET / LIST / WATCH / PATCH, validation, defaults, a status subresource and kubectl get tables.
-          </p>
+          <p>To the API server, a Deployment or a Pod is just “schema-checked JSON stored at a path”. POST one CustomResourceDefinition (CRD) and your own type gets <strong>the same API</strong>:</p>
+          <ul>
+            <li>GET / LIST / WATCH / PATCH</li>
+            <li>validation, defaults</li>
+            <li>a status subresource</li>
+            <li>kubectl get tables</li>
+          </ul>
           <p>On this page you create a Website type and check validation and the status split with real requests. The thing that makes it run (a controller) comes on the next page.</p>
         </>,
       )}
@@ -251,12 +259,14 @@ export function Crd() {
             '201 Created. Within 0.5 s the conditions become NamesAccepted True (NoConflicts "no conflicts found") and Established True (InitialNamesAccepted "the initial names have been accepted"), and /apis/example.com/v1 starts working',
           )}
         </Expectation>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>{t('names: kind Website / plural websites (URL に入る) / singular website / shortNames ws (kubectl get ws)', 'names: kind Website / plural websites (in the URL) / singular website / shortNames ws (kubectl get ws)')}</li>
-          <li>{t('schema: spec.message は 40 文字までの必須文字列、spec.replicas は 1〜5 の整数で既定値 2', 'schema: spec.message is a required string of up to 40 chars, spec.replicas an integer 1–5 defaulting to 2')}</li>
-          <li>{t('subresources.status: status を別の入口 (…/status) に分ける。additionalPrinterColumns: kubectl get の列', 'subresources.status: status gets its own entry point (…/status). additionalPrinterColumns: the kubectl get columns')}</li>
-          <li>{t('status に observedGeneration / message / url もあるのは、次のページのコントローラが書くため', 'status also has observedGeneration / message / url because the controller on the next page writes them')}</li>
-        </ul>
+        <Points
+          items={[
+            t('names: kind Website / plural websites (URL に入る) / singular website / shortNames ws (kubectl get ws)', 'names: kind Website / plural websites (in the URL) / singular website / shortNames ws (kubectl get ws)'),
+            t('schema: spec.message は 40 文字までの必須文字列、spec.replicas は 1〜5 の整数で既定値 2', 'schema: spec.message is a required string of up to 40 chars, spec.replicas an integer 1–5 defaulting to 2'),
+            t('subresources.status: status を別の入口 (…/status) に分ける。additionalPrinterColumns: kubectl get の列', 'subresources.status: status gets its own entry point (…/status). additionalPrinterColumns: the kubectl get columns'),
+            t('status に observedGeneration / message / url もあるのは、次のページのコントローラが書くため', 'status also has observedGeneration / message / url because the controller on the next page writes them'),
+          ]}
+        />
         <HttpExchange
           spec={kubeSpec({ label: t(`CRD ${CRD_NAME} を作成`, `Create CRD ${CRD_NAME}`), method: 'POST', path: kpath(RES.crds), params: [{ ...FIELD_MANAGER, hint: tr(FIELD_MANAGER.hint) }], body: websiteCrdManifest() })}
           runId={crdRun.runId}
@@ -267,20 +277,17 @@ export function Crd() {
         <Card>
           <h3 className="mb-2 text-sm font-semibold">{t(`CustomResourceDefinition ${CRD_NAME} (ライブ)`, `CustomResourceDefinition ${CRD_NAME} (live)`)}</h3>
           {crd ? (
-            <table className="w-full text-xs">
-              <tbody>
-                {(crd.status?.conditions ?? []).map((c) => (
-                  <tr key={c.type} className="border-b border-slate-100 align-top">
-                    <td className="w-40 py-1 pr-2 font-mono font-semibold">{c.type}</td>
-                    <td className="w-16 py-1 pr-2">
-                      <Badge color={c.status === 'True' ? 'green' : c.status === 'False' ? 'red' : 'amber'}>{c.status}</Badge>
-                    </td>
-                    <td className="w-44 py-1 pr-2 font-mono">{c.reason}</td>
-                    <td className="py-1 text-slate-600">{c.message}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <FieldList
+              rows={(crd.status?.conditions ?? []).map((c) => ({
+                term: c.type,
+                desc: c.message,
+                meta: (
+                  <>
+                    <Badge color={c.status === 'True' ? 'green' : c.status === 'False' ? 'red' : 'amber'}>{c.status}</Badge> <span className="font-mono">{c.reason}</span>
+                  </>
+                ),
+              }))}
+            />
           ) : (
             <p className="text-xs text-slate-500">{t('まだありません。', 'Not there yet.')}</p>
           )}
@@ -292,13 +299,7 @@ export function Crd() {
       </Step>
 
       <Step n={3} title={t('Website を作る (検証と既定値)', 'Create a Website (validation and defaults)')} done={!!hello}>
-        <div className="flex flex-wrap gap-2">
-          {CREATE_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === createId ? 'primary' : 'secondary'} onClick={() => setCreateId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={CREATE_PRESETS} value={createId} onChange={setCreateId} />
         <Expectation ok={cp.ok}>{tr(cp.explain)}</Expectation>
         {!established && <Callout kind="warn">{t('先に Step 2 で CRD を登録してください (いまは 404 になります)。', 'Register the CRD in Step 2 first (it is a 404 right now).')}</Callout>}
         <HttpExchange
@@ -331,13 +332,7 @@ export function Crd() {
       </Step>
 
       <Step n={4} title={t('spec と status を分ける (status サブリソース)', 'Separate spec and status (the status subresource)')}>
-        <div className="flex flex-wrap gap-2">
-          {STATUS_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === statusId ? 'primary' : 'secondary'} onClick={() => setStatusId(p.id)}>
-              ✅ {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={STATUS_PRESETS.map((p) => ({ id: p.id, ok: true, title: p.title }))} value={statusId} onChange={setStatusId} />
         <Expectation ok>{tr(sp.explain)}</Expectation>
         {!hello && <Callout kind="info">{t('先に Step 3 で Website hello を作ってください。', 'Create Website hello in Step 3 first.')}</Callout>}
         <HttpExchange
@@ -361,12 +356,14 @@ export function Crd() {
             <JsonView value={{ generation: hello.metadata.generation, spec: hello.spec, status: hello.status }} />
           </div>
         )}
-        <p className="text-xs text-slate-600">
-          {t(
-            'なぜ分けるのか: spec は人が書く「あるべき姿」、status はコントローラが書く「観測した現実」。入口が別なので、RBAC で「status だけ書ける」権限を作れ、人の書き込みとコントローラの書き込みがぶつからない。generation は spec が変わったときだけ増えるので、コントローラは「自分の status 更新」と「人の変更」を見分けられる。',
-            'Why split them: spec is the desired state people write, status is the observed reality a controller writes. Separate entry points let RBAC grant “status only”, and keep human and controller writes from colliding. generation only grows when spec changes, so a controller can tell its own status updates from human changes.',
-          )}
-        </p>
+        <p className="text-sm text-slate-600">{t('なぜ分けるのか:', 'Why split them:')}</p>
+        <Points
+          items={[
+            t('spec は人が書く「あるべき姿」、status はコントローラが書く「観測した現実」。', 'spec is the desired state people write, status is the observed reality a controller writes.'),
+            t('入口が別なので、RBAC で「status だけ書ける」権限を作れ、人の書き込みとコントローラの書き込みがぶつからない。', 'Separate entry points let RBAC grant “status only”, and keep human and controller writes from colliding.'),
+            t('generation は spec が変わったときだけ増えるので、コントローラは「自分の status 更新」と「人の変更」を見分けられる。', 'generation only grows when spec changes, so a controller can tell its own status updates from human changes.'),
+          ]}
+        />
         {status.last && <ChangeFeed since={status.last.since} kinds={['Website']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
       </Step>
 
@@ -473,22 +470,14 @@ export function Crd() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/extend/controller">{t('自作コントローラ', 'A home-made controller')}</Link> — {t('Website を実際に動かす', 'Make Websites actually run')}
-          </li>
-          <li>
-            <Link to="/basics/resources">{t('API リソース', 'API resources')}</Link> — {t('どの型も同じ形のパスとオブジェクト', 'Every type has the same shape of path and object')}
-          </li>
-          <li>
-            <Link to="/basics/writes">{t('書き込みの種類', 'Kinds of writes')}</Link> — {t('dryRun / fieldValidation / PATCH の種類', 'dryRun / fieldValidation / patch types')}
-          </li>
-          <li>
-            <Link to="/access/rbac">{t('認証と認可 (RBAC)', 'Authentication and RBAC')}</Link> — {t('websites/status にだけ権限を付ける', 'Grant permission on websites/status only')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller'), why: t('Website を実際に動かす', 'Make Websites actually run') },
+          { to: '/basics/resources', label: t('API リソース', 'API resources'), why: t('どの型も同じ形のパスとオブジェクト', 'Every type has the same shape of path and object') },
+          { to: '/basics/writes', label: t('書き込みの種類', 'Kinds of writes'), why: t('dryRun / fieldValidation / PATCH の種類', 'dryRun / fieldValidation / patch types') },
+          { to: '/access/rbac', label: t('認証と認可 (RBAC)', 'Authentication and RBAC'), why: t('websites/status にだけ権限を付ける', 'Grant permission on websites/status only') },
+        ]}
+      />
     </Page>
   );
 }

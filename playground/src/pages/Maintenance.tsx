@@ -6,14 +6,13 @@ import { NodeSeedDiff } from '../components/NodeSeedDiff';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, Note, Page, Points, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { adminApi } from '../lib/admin';
 import { DEMO_IMAGE } from '../lib/catalog';
 import { getObject, listOf, ownerOf, podStatusText, taintText, useCluster, type K8sObject } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES, statusOf } from '../lib/kube';
-import { Link } from '../lib/router';
 import { newRunId, useRun, type TraceEntry } from '../lib/trace';
 
 const PDB_MSG = "Cannot evict pod as it would violate the pod's disruption budget.";
@@ -213,17 +212,33 @@ export function Maintenance() {
       title={t('ノードの保守 (cordon / drain / PDB)', 'Node maintenance (cordon / drain / PDB)')}
       lead={t(
         <>
-          <p>
-            ノードを再起動したいとき、Pod を「止めずに」どかすには 3 つの部品が協力します。<strong>cordon</strong> (新しい Pod を置かない)、<strong>Eviction API</strong> (Pod を 1 つずつ安全に退避)、そして
-            <strong>PodDisruptionBudget</strong> (同時にいくつまで減ってよいか)。
-          </p>
+          <p>ノードを再起動したいとき、Pod を「止めずに」どかすには 3 つの部品が協力します。</p>
+          <ul>
+            <li>
+              <strong>cordon</strong> — 新しい Pod を置かない
+            </li>
+            <li>
+              <strong>Eviction API</strong> — Pod を 1 つずつ安全に退避
+            </li>
+            <li>
+              <strong>PodDisruptionBudget</strong> — 同時にいくつまで減ってよいか
+            </li>
+          </ul>
           <p>どれも API オブジェクトへの書き込みで、反応するのは別々のコントローラです。最後に、もっと乱暴な NoExecute taint で Pod が追い出される様子も見ます。</p>
         </>,
         <>
-          <p>
-            To reboot a node without taking the app down, three parts cooperate: <strong>cordon</strong> (place no new Pods), the <strong>Eviction API</strong> (move Pods out one by one, safely) and the{' '}
-            <strong>PodDisruptionBudget</strong> (how many may be down at once).
-          </p>
+          <p>To reboot a node without taking the app down, three parts cooperate:</p>
+          <ul>
+            <li>
+              <strong>cordon</strong> — place no new Pods
+            </li>
+            <li>
+              the <strong>Eviction API</strong> — move Pods out one by one, safely
+            </li>
+            <li>
+              the <strong>PodDisruptionBudget</strong> — how many may be down at once
+            </li>
+          </ul>
           <p>Each is just a write to an API object, and separate controllers react to it. Finally you watch a blunter tool, a NoExecute taint, push Pods out.</p>
         </>,
       )}
@@ -267,7 +282,7 @@ export function Maintenance() {
         />
         {scale.last && <ChangeFeed since={scale.last.since} kinds={['Pod', 'Event']} title={t('scale のあとに見えた変化 (Scheduled の行き先に注目)', 'Changes after scaling (look where Scheduled goes)')} />}
         <HttpExchange spec={cordonSpec('worker-2', false)} runId={cordon.runId} sendLabel={t('uncordon (PATCH)', 'Uncordon (PATCH)')} onResponse={cordon.finish} />
-        <p className="text-xs text-slate-500">{t('次の Step の数字を実測と合わせるため、web は 3 レプリカに戻しておいてください。', 'Scale web back to 3 so the next step matches the measured numbers.')}</p>
+        <Note>{t('次の Step の数字を実測と合わせるため、web は 3 レプリカに戻しておいてください。', 'Scale web back to 3 so the next step matches the measured numbers.')}</Note>
       </Step>
 
       <Step n={2} title={t('PodDisruptionBudget と Eviction API', 'PodDisruptionBudget and the Eviction API')} done={!!pdb}>
@@ -306,13 +321,7 @@ export function Maintenance() {
           </Card>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          {EVICT_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === evictPresetId ? 'primary' : 'secondary'} onClick={() => setEvictPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={EVICT_PRESETS} value={evictPresetId} onChange={setEvictPresetId} />
         <Expectation ok={evictPreset.ok}>{tr(evictPreset.explain)}</Expectation>
         {pdb && String(pdbMin) !== (evictPreset.id === 'blocked' ? '3' : '2') && (
           <Callout kind="warn">{t(`いまの PDB は minAvailable ${String(pdbMin)} です。上で切り替えて送ってから試してください。`, `The PDB currently has minAvailable ${String(pdbMin)}. Switch it above and send first.`)}</Callout>
@@ -342,12 +351,12 @@ export function Maintenance() {
         />
         {evict.last && <ResultSummary entry={evict.last.entry} expectOk={evictSentOk} />}
         {evict.entries.length > 0 && <SequenceDiagram entries={evict.entries} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'DELETE と違い、Eviction は PDB を確かめてから消す「お伺い付きの削除」。429 は「いまは駄目、あとで再試行して」という意味。',
             'Unlike DELETE, an eviction is a “polite delete” that checks the PDB first. 429 means “not now, retry later”.',
           )}
-        </p>
+        </Note>
         {pdb && (
           <Button small variant="danger" onClick={() => void action('PDB', () => send(kubeSpec({ label: t('PDB web を削除', 'Delete PDB web'), method: 'DELETE', path: kpath(RES.pdbs, 'web') })))}>
             {t('PDB web を削除', 'Delete PDB web')}
@@ -359,15 +368,20 @@ export function Maintenance() {
         <p className="text-sm text-slate-600">
           {t(
             <>
-              <code>kubectl drain</code> も中身は同じ考え方で、ノードを cordon してから Pod を <strong>Eviction API</strong> で 1 つずつ退避します。このボタンは worker-2 に対してそれを playground から行い、Pod ごとの結果を並べます。PDB
-              があれば一部が 429 で止まり、持ち主 (ReplicaSet) のない素の Pod は退避されると二度と作り直されません。
+              <code>kubectl drain</code> も中身は同じ考え方で、ノードを cordon してから Pod を <strong>Eviction API</strong> で 1 つずつ退避します。このボタンは worker-2 に対してそれを playground から行い、Pod ごとの結果を並べます。
             </>,
             <>
               <code>kubectl drain</code> works on the same idea: cordon the node, then evict its Pods one by one through the <strong>Eviction API</strong>. This button does that for worker-2 from the playground and lists the
-              result per Pod. With a PDB some evictions stop with 429, and a bare Pod without an owner (ReplicaSet) is never recreated once evicted.
+              result per Pod.
             </>,
           )}
         </p>
+        <Points
+          items={[
+            t('PDB があれば一部が 429 で止まる', 'With a PDB some evictions stop with 429'),
+            t('持ち主 (ReplicaSet) のない素の Pod は、退避されると二度と作り直されない', 'A bare Pod without an owner (ReplicaSet) is never recreated once evicted'),
+          ]}
+        />
         <DrainTool />
       </Step>
 
@@ -451,19 +465,13 @@ export function Maintenance() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('taint と toleration の基本', 'taint and toleration basics')}
-          </li>
-          <li>
-            <Link to="/nodes/failure">{t('ノード障害', 'Node failure')}</Link> — {t('計画外にノードが消えたとき', 'when a node disappears unplanned')}
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('素の Pod が作り直されない理由', 'why bare Pods are not recreated')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('taint と toleration の基本', 'taint and toleration basics') },
+          { to: '/nodes/failure', label: t('ノード障害', 'Node failure'), why: t('計画外にノードが消えたとき', 'when a node disappears unplanned') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('素の Pod が作り直されない理由', 'why bare Pods are not recreated') },
+        ]}
+      />
     </Page>
   );
 }

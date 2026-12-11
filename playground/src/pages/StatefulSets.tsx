@@ -4,13 +4,12 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { KIND_INFO } from '../lib/catalog';
 import { getObject, listOf, ownerOf, podReady, podStatusText, useCluster, type ClusterState, type K8sObject } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { authRows, CT, kpath, kubeSpec, podProxyUrl, RES, type Manifest } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 /** 起動のたびに /data/history に 1 行足し、そのディレクトリを httpd で配る。PVC が引き継がれれば行が増えていく */
@@ -104,7 +103,7 @@ const CREATE_PRESETS: CreatePreset[] = [
     ok: false,
     title: { ja: 'Ready にならない Pod (readiness /nope)', en: 'A Pod that never gets Ready (readiness /nope)' },
     explain: {
-      ja: '201 だが db-0 が 0/1 Running のまま (kubelet Unhealthy "Readiness probe failed: HTTP probe failed with statuscode: 404")。OrderedReady なので db-1 はいつまでも作られない。status は replicas 1 / availableReplicas 0',
+      ja: '201。ただし db-0 が 0/1 Running のまま (kubelet Unhealthy "Readiness probe failed: HTTP probe failed with statuscode: 404")。OrderedReady なので db-1 はいつまでも作られない。status は replicas 1 / availableReplicas 0',
       en: '201, but db-0 stays 0/1 Running (kubelet Unhealthy "Readiness probe failed: HTTP probe failed with statuscode: 404"). With OrderedReady, db-1 is never created. status shows replicas 1 / availableReplicas 0',
     },
     opts: { readinessPath: '/nope', retention: true },
@@ -174,8 +173,8 @@ const UPDATE_PRESETS: UpdatePreset[] = [
     ok: true,
     title: { ja: '/nope を直す (止まった db の修理)', en: 'Fix /nope (repair a stuck db)' },
     explain: {
-      ja: '200 で updateRevision は変わるが、Ready でない db-0 は入れ替わらない (実測 20 秒以上そのまま)。Step 4 で db-0 を手で消すと新しい版で作り直され、続いて db-1 が作られる',
-      en: '200 and updateRevision changes, but the unready db-0 is not replaced (unchanged for 20 s+ in our run). Delete db-0 by hand in Step 4: it comes back from the new version, then db-1 is created',
+      ja: '200。updateRevision は変わるが、Ready でない db-0 は入れ替わらない (実測 20 秒以上そのまま)。Step 4 で db-0 を手で消すと新しい版で作り直され、続いて db-1 が作られる',
+      en: '200. updateRevision changes, but the unready db-0 is not replaced (unchanged for 20 s+ in our run). Delete db-0 by hand in Step 4: it comes back from the new version, then db-1 is created',
     },
     contentType: CT.jsonPatch,
     body: () => [{ op: 'replace', path: '/spec/template/spec/containers/0/readinessProbe/httpGet/path', value: '/history' }],
@@ -240,43 +239,47 @@ function IdentityTable({ cluster }: { cluster: ClusterState }) {
   const pvs = listOf(cluster, 'PersistentVolume');
   const ordinals = [...new Set([...pods.map((p) => p.metadata.name.replace(/^db-/, '')), ...pvcs.map((c) => c.metadata.name.replace(/^data-db-/, ''))])].sort((a, b) => Number(a) - Number(b));
   if (ordinals.length === 0) return <p className="text-xs text-slate-500">{t('db の Pod も PVC もまだない。', 'No db Pods or PVCs yet.')}</p>;
+  const dash = <span className="text-slate-400">-</span>;
+  const none = <span className="text-slate-400">({t('なし', 'none')})</span>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="border-b border-slate-200 text-left text-slate-500">
-            <th className="py-1 pr-2">Pod</th>
-            <th className="py-1 pr-2">STATUS</th>
-            <th className="py-1 pr-2">node / IP</th>
-            <th className="py-1 pr-2">uid</th>
-            <th className="py-1 pr-2">controller-revision-hash</th>
-            <th className="py-1 pr-2">PVC</th>
-            <th className="py-1 pr-2">selected-node</th>
-            <th className="py-1 pr-2">{t('PV の node (nodeAffinity)', 'PV node (nodeAffinity)')}</th>
-            <th className="py-1">{t('PVC の持ち主', 'PVC owner')}</th>
-          </tr>
-        </thead>
-        <tbody className="font-mono">
-          {ordinals.map((n) => {
-            const pod = pods.find((p) => p.metadata.name === `db-${n}`);
-            const pvc = pvcs.find((c) => c.metadata.name === `data-db-${n}`);
-            const pv = pvs.find((v) => v.metadata.name === pvc?.spec?.volumeName);
-            return (
-              <tr key={n} className="border-b border-slate-100 align-top">
-                <td className="py-1 pr-2 font-semibold">{pod ? pod.metadata.name : <span className="text-slate-400">({t('なし', 'none')})</span>}</td>
-                <td className="py-1 pr-2">{pod ? <Badge color={podReady(pod) ? 'green' : 'amber'}>{podStatusText(pod)}</Badge> : ''}</td>
-                <td className="py-1 pr-2">{pod ? `${pod.spec?.nodeName ?? 'Pending'} / ${pod.status?.podIP ?? '-'}` : ''}</td>
-                <td className="py-1 pr-2">{pod?.metadata.uid?.slice(0, 8) ?? ''}</td>
-                <td className="py-1 pr-2">{pod?.metadata.labels?.['controller-revision-hash'] ?? ''}</td>
-                <td className="py-1 pr-2">{pvc ? `${pvc.metadata.name} (${pvc.status?.phase ?? '?'})` : <span className="text-slate-400">({t('なし', 'none')})</span>}</td>
-                <td className="py-1 pr-2">{pvc?.metadata.annotations?.['volume.kubernetes.io/selected-node'] ?? ''}</td>
-                <td className="py-1 pr-2">{pv ? `${pvNode(pv)} (${pv.status?.phase ?? '?'})` : ''}</td>
-                <td className="py-1">{pvc ? (ownerOf(pvc) ? `StatefulSet/${ownerOf(pvc)?.name}` : t('なし (Retain)', 'none (Retain)')) : ''}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="divide-y divide-slate-100 text-xs">
+      {ordinals.map((n) => {
+        const pod = pods.find((p) => p.metadata.name === `db-${n}`);
+        const pvc = pvcs.find((c) => c.metadata.name === `data-db-${n}`);
+        const pv = pvs.find((v) => v.metadata.name === pvc?.spec?.volumeName);
+        return (
+          <div key={n} className="grid gap-x-6 gap-y-2 py-2 first:pt-0 last:pb-0 sm:grid-cols-2">
+            <div className="min-w-0">
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-semibold">{pod ? pod.metadata.name : none}</span>
+                {pod && <Badge color={podReady(pod) ? 'green' : 'amber'}>{podStatusText(pod)}</Badge>}
+              </div>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+                <dt className="text-slate-500">node / IP</dt>
+                <dd className="font-mono break-all">{pod ? `${pod.spec?.nodeName ?? 'Pending'} / ${pod.status?.podIP ?? '-'}` : dash}</dd>
+                <dt className="text-slate-500">uid</dt>
+                <dd className="font-mono">{pod?.metadata.uid?.slice(0, 8) ?? dash}</dd>
+                <dt className="text-slate-500">controller-revision-hash</dt>
+                <dd className="font-mono break-all">{pod?.metadata.labels?.['controller-revision-hash'] ?? dash}</dd>
+              </dl>
+            </div>
+            <div className="min-w-0">
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span className="text-slate-500">PVC</span>
+                <span className="font-mono text-sm font-semibold">{pvc ? `${pvc.metadata.name} (${pvc.status?.phase ?? '?'})` : none}</span>
+              </div>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+                <dt className="text-slate-500">selected-node</dt>
+                <dd className="font-mono break-all">{pvc?.metadata.annotations?.['volume.kubernetes.io/selected-node'] ?? dash}</dd>
+                <dt className="text-slate-500">{t('PV の node (nodeAffinity)', 'PV node (nodeAffinity)')}</dt>
+                <dd className="font-mono break-all">{pv ? `${pvNode(pv)} (${pv.status?.phase ?? '?'})` : dash}</dd>
+                <dt className="text-slate-500">{t('PVC の持ち主', 'PVC owner')}</dt>
+                <dd className="font-mono break-all">{pvc ? (ownerOf(pvc) ? `StatefulSet/${ownerOf(pvc)?.name}` : t('なし (Retain)', 'none (Retain)')) : dash}</dd>
+              </dl>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -360,9 +363,20 @@ export function StatefulSets() {
             StatefulSet は、Pod に <strong>db-0, db-1, db-2 …</strong> という番号付きの名前と、番号ごとの <strong>PersistentVolumeClaim (PVC: ストレージの要求)</strong> を与えるワークロードです。Pod が消えても、同じ番号の
             Pod が同じ名前・同じ PVC で作り直されます。データベースのように「どの Pod が誰か」が大事なアプリに使います。
           </p>
+          <p>namespace demo に次の 3 つを作り、本物のクラスタで確かめます。</p>
+          <ul>
+            <li>
+              headless Service <code>db</code>
+            </li>
+            <li>
+              StatefulSet <code>db</code> (PVC <code>data-db-N</code>)
+            </li>
+            <li>
+              クライアント Pod <code>db-client</code>
+            </li>
+          </ul>
           <p>
-            このページでは namespace demo に headless Service <code>db</code>、StatefulSet <code>db</code> (PVC <code>data-db-N</code>)、クライアント Pod <code>db-client</code> を作り、番号順の作成、Pod
-            ごとの DNS 名、PVC の引き継ぎ、スケール、ローリングアップデートを本物のクラスタで確かめます。各 Pod は起動のたびに PVC 上のファイル <code>/data/history</code> に 1 行足すので、データが残ったかが目で見えます。
+            確かめるのは番号順の作成、Pod ごとの DNS 名、PVC の引き継ぎ、スケール、ローリングアップデート。各 Pod は起動のたびに PVC 上のファイル <code>/data/history</code> に 1 行足すので、データが残ったかが目で見えます。
           </p>
         </>,
         <>
@@ -370,54 +384,69 @@ export function StatefulSets() {
             A StatefulSet gives its Pods numbered names — <strong>db-0, db-1, db-2 …</strong> — and one <strong>PersistentVolumeClaim (PVC, a request for storage)</strong> per number. When a Pod disappears, the Pod with
             that number comes back with the same name and the same PVC. It is meant for apps such as databases where “which Pod is which” matters.
           </p>
+          <p>This page creates, in namespace demo:</p>
+          <ul>
+            <li>
+              a headless Service <code>db</code>
+            </li>
+            <li>
+              a StatefulSet <code>db</code> (PVCs <code>data-db-N</code>)
+            </li>
+            <li>
+              a client Pod <code>db-client</code>
+            </li>
+          </ul>
           <p>
-            This page creates a headless Service <code>db</code>, a StatefulSet <code>db</code> (PVCs <code>data-db-N</code>) and a client Pod <code>db-client</code> in namespace demo, and checks ordered creation,
-            per-Pod DNS names, PVC reuse, scaling and rolling updates on the real cluster. Every Pod appends a line to <code>/data/history</code> on its PVC each time it starts, so you can see whether data survived.
+            It checks ordered creation, per-Pod DNS names, PVC reuse, scaling and rolling updates on the real cluster. Every Pod appends a line to <code>/data/history</code> on its PVC each time it starts, so you can see whether data survived.
           </p>
         </>,
       )}
     >
       <Section title={t('どこにいるか', 'Where it sits')}>
         <Card>
-          <table className="w-full text-xs">
-            <tbody>
-              {['StatefulSet', 'ControllerRevision', 'PersistentVolumeClaim', 'PersistentVolume'].map((k) => (
-                <tr key={k} className="border-b border-slate-100 align-top">
-                  <td className="w-44 py-1 pr-2 font-mono font-semibold">{k}</td>
-                  <td className="py-1 pr-2">{tr(KIND_INFO[k].what)}</td>
-                  <td className="w-72 py-1 text-slate-500">{tr(KIND_INFO[k].actor)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-600">
-            {t(
-              'つながり: StatefulSet → (statefulset-controller) → PVC data-db-N と Pod db-N → (default-scheduler) Pod をノードへ・PVC に selected-node を書く → (local-path-provisioner) そのノードのディレクトリで PV を作る → (persistentvolume-controller) PVC と PV を結ぶ → kubelet がマウントして起動。ReplicaSet は挟まらない。',
-              'Chain: StatefulSet → (statefulset-controller) PVC data-db-N and Pod db-N → (default-scheduler) binds the Pod to a node and writes selected-node on the PVC → (local-path-provisioner) creates a PV as a directory on that node → (persistentvolume-controller) binds PVC and PV → the kubelet mounts it and starts the container. No ReplicaSet in between.',
-            )}
-          </p>
+          <FieldList rows={['StatefulSet', 'ControllerRevision', 'PersistentVolumeClaim', 'PersistentVolume'].map((k) => ({ term: k, desc: tr(KIND_INFO[k].what), meta: tr(KIND_INFO[k].actor) }))} />
+          <div className="mt-3">
+            <Note>
+              {t(
+                <>
+                  <p>つながり (ReplicaSet は挟まらない):</p>
+                  <ol>
+                    <li>StatefulSet → (statefulset-controller) → PVC data-db-N と Pod db-N</li>
+                    <li>(default-scheduler) Pod をノードへ・PVC に selected-node を書く</li>
+                    <li>(local-path-provisioner) そのノードのディレクトリで PV を作る</li>
+                    <li>(persistentvolume-controller) PVC と PV を結ぶ</li>
+                    <li>kubelet がマウントして起動</li>
+                  </ol>
+                </>,
+                <>
+                  <p>Chain (no ReplicaSet in between):</p>
+                  <ol>
+                    <li>StatefulSet → (statefulset-controller) PVC data-db-N and Pod db-N</li>
+                    <li>(default-scheduler) binds the Pod to a node and writes selected-node on the PVC</li>
+                    <li>(local-path-provisioner) creates a PV as a directory on that node</li>
+                    <li>(persistentvolume-controller) binds PVC and PV</li>
+                    <li>the kubelet mounts it and starts the container</li>
+                  </ol>
+                </>,
+              )}
+            </Note>
+          </div>
         </Card>
       </Section>
 
       <Step n={1} title={t('headless Service と StatefulSet を作る', 'Create the headless Service and the StatefulSet')} done={!!sts}>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="space-y-1">
           <Button small variant={svc ? 'secondary' : 'primary'} disabled={!!svc} onClick={() => void createService()}>
             {svc ? t('Service db あり', 'Service db exists') : t('headless Service db を作る', 'Create headless Service db')}
           </Button>
-          <span className="text-xs text-slate-500">
+          <Note>
             {t(
               'clusterIP: None の Service を "headless" と呼ぶ。仮想 IP を持たず、DNS が Pod の IP を直接返す。serviceName: db で StatefulSet と結ぶ (Pod の DNS 名に必要)',
               'A Service with clusterIP: None is called "headless": no virtual IP, DNS returns the Pod IPs directly. serviceName: db ties it to the StatefulSet (needed for the Pod DNS names)',
             )}
-          </span>
+          </Note>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {CREATE_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === createId ? 'primary' : 'secondary'} onClick={() => setCreateId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={CREATE_PRESETS} value={createId} onChange={setCreateId} />
         <Expectation ok={createPreset.ok}>{tr(createPreset.explain)}</Expectation>
         {sts && createPreset.id !== 'mismatch' && (
           <Callout kind="info">
@@ -441,12 +470,14 @@ export function StatefulSets() {
         <Card>
           <h3 className="mb-2 text-sm font-semibold">{t('番号ごとの Pod・PVC・PV (ライブ)', 'Pod, PVC and PV per ordinal (live)')}</h3>
           <IdentityTable cluster={cluster} />
-          <p className="mt-2 text-xs text-slate-500">
-            {t(
-              'local-path の PV はノード上のディレクトリ (/var/lib/rancher/k3s/storage/pvc-<uid>_<namespace>_<PVC 名>) で、nodeAffinity でそのノードに固定される。worker にあなたの taint があると全 Pod が同じノードに並ぶことがある (実測: worker-1 に NoSchedule があるとき全部 worker-2)。',
-              'A local-path PV is a directory on a node (/var/lib/rancher/k3s/storage/pvc-<uid>_<namespace>_<PVC name>) pinned to that node by nodeAffinity. If you have a taint on a worker, all Pods may land on one node (measured: with NoSchedule on worker-1, all went to worker-2).',
-            )}
-          </p>
+          <div className="mt-3">
+            <Note>
+              {t(
+                'local-path の PV はノード上のディレクトリ (/var/lib/rancher/k3s/storage/pvc-<uid>_<namespace>_<PVC 名>) で、nodeAffinity でそのノードに固定される。worker にあなたの taint があると全 Pod が同じノードに並ぶことがある (実測: worker-1 に NoSchedule があるとき全部 worker-2)。',
+                'A local-path PV is a directory on a node (/var/lib/rancher/k3s/storage/pvc-<uid>_<namespace>_<PVC name>) pinned to that node by nodeAffinity. If you have a taint on a worker, all Pods may land on one node (measured: with NoSchedule on worker-1, all went to worker-2).',
+              )}
+            </Note>
+          </div>
         </Card>
         {create.entries.length > 0 && (
           <Section title={t('この操作のシーケンス図', 'Sequence diagram of this action')}>
@@ -456,67 +487,43 @@ export function StatefulSets() {
         {create.last && <ChangeFeed since={create.last.since} kinds={KINDS} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
         <Card>
           <h3 className="mb-2 text-sm font-semibold">{t('誰が何をしたか (実測した Event、OrderedReady・3 レプリカ)', 'Who did what (measured Events, OrderedReady, 3 replicas)')}</h3>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-10 py-1 pr-2">{t('秒', 's')}</th>
-                <th className="w-44 py-1 pr-2">{t('コンポーネント', 'Component')}</th>
-                <th className="w-40 py-1 pr-2">reason</th>
-                <th className="py-1">note</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono">
-              {[
-                ['0', 'statefulset-controller', 'SuccessfulCreate', 'Create Claim data-db-0 Pod db-0 in StatefulSet db success'],
-                ['0', 'statefulset-controller', 'SuccessfulCreate', 'Create Pod db-0 in StatefulSet db successful'],
-                ['0', 'persistentvolume-controller', 'WaitForFirstConsumer', 'waiting for first consumer to be created before binding'],
-                ['0', 'persistentvolume-controller', 'ExternalProvisioning', "Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. …"],
-                ['0', 'local-path-provisioner', 'Provisioning', 'External provisioner is provisioning volume for claim "probe-statefulsets/data-db-0"'],
-                ['3', 'local-path-provisioner', 'ProvisioningSucceeded', 'Successfully provisioned volume pvc-de631d5d-…'],
-                ['4', 'default-scheduler', 'Scheduled', 'Successfully assigned probe-statefulsets/db-0 to worker-2'],
-                ['4', 'kubelet', 'Pulled / Created / Started', 'Container image "busybox:1.37" already present on machine … / Container created / Container started'],
-                ['4', 'statefulset-controller', 'SuccessfulCreate', 'Create Claim data-db-1 Pod db-1 … / Create Pod db-1 in StatefulSet db successful'],
-                ['9', 'statefulset-controller', 'SuccessfulCreate', 'Create Claim data-db-2 Pod db-2 … / Create Pod db-2 in StatefulSet db successful'],
-              ].map(([sec, who, reason, note], i) => (
-                <tr key={i} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 text-slate-500">{sec}</td>
-                  <td className="py-1 pr-2">{who}</td>
-                  <td className="py-1 pr-2 font-semibold">{reason}</td>
-                  <td className="py-1 break-all text-slate-700">{note}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-600">
-            {t(
-              'PVC は local-path (WaitForFirstConsumer: 使う Pod のノードが決まるまで PV を作らない)。スケジューラが PVC に volume.kubernetes.io/selected-node を書き、provisioner がそのノードに PV を作る。provisioner の Event は reportingController "rancher.io/local-path_local-path-provisioner-…" で届き、ここでは local-path-provisioner のレーンに描く。',
-              'The PVCs use local-path (WaitForFirstConsumer: no PV until the consuming Pod’s node is known). The scheduler writes volume.kubernetes.io/selected-node on the PVC and the provisioner creates the PV on that node. Its Events arrive with reportingController "rancher.io/local-path_local-path-provisioner-…", drawn here as the local-path-provisioner lane.',
-            )}
-          </p>
+          <FieldList
+            rows={[
+              ['0', 'statefulset-controller', 'SuccessfulCreate', 'Create Claim data-db-0 Pod db-0 in StatefulSet db success'],
+              ['0', 'statefulset-controller', 'SuccessfulCreate', 'Create Pod db-0 in StatefulSet db successful'],
+              ['0', 'persistentvolume-controller', 'WaitForFirstConsumer', 'waiting for first consumer to be created before binding'],
+              ['0', 'persistentvolume-controller', 'ExternalProvisioning', "Waiting for a volume to be created either by the external provisioner 'rancher.io/local-path' or manually by the system administrator. …"],
+              ['0', 'local-path-provisioner', 'Provisioning', 'External provisioner is provisioning volume for claim "probe-statefulsets/data-db-0"'],
+              ['3', 'local-path-provisioner', 'ProvisioningSucceeded', 'Successfully provisioned volume pvc-de631d5d-…'],
+              ['4', 'default-scheduler', 'Scheduled', 'Successfully assigned probe-statefulsets/db-0 to worker-2'],
+              ['4', 'kubelet', 'Pulled / Created / Started', 'Container image "busybox:1.37" already present on machine … / Container created / Container started'],
+              ['4', 'statefulset-controller', 'SuccessfulCreate', 'Create Claim data-db-1 Pod db-1 … / Create Pod db-1 in StatefulSet db successful'],
+              ['9', 'statefulset-controller', 'SuccessfulCreate', 'Create Claim data-db-2 Pod db-2 … / Create Pod db-2 in StatefulSet db successful'],
+            ].map(([sec, who, reason, note]) => ({
+              term: reason,
+              desc: <span className="font-mono text-xs break-all">{note}</span>,
+              meta: (
+                <>
+                  {sec} {t('秒', 's')} · {who}
+                </>
+              ),
+            }))}
+          />
+          <div className="mt-3">
+            <Note>
+              {t(
+                'PVC は local-path (WaitForFirstConsumer: 使う Pod のノードが決まるまで PV を作らない)。スケジューラが PVC に volume.kubernetes.io/selected-node を書き、provisioner がそのノードに PV を作る。provisioner の Event は reportingController "rancher.io/local-path_local-path-provisioner-…" で届き、ここでは local-path-provisioner のレーンに描く。',
+                'The PVCs use local-path (WaitForFirstConsumer: no PV until the consuming Pod’s node is known). The scheduler writes volume.kubernetes.io/selected-node on the PVC and the provisioner creates the PV on that node. Its Events arrive with reportingController "rancher.io/local-path_local-path-provisioner-…", drawn here as the local-path-provisioner lane.',
+              )}
+            </Note>
+          </div>
         </Card>
       </Step>
 
       <Step n={2} title={t('中身を見る (GET)', 'Look inside (GET)')}>
         <HttpExchange spec={kubeSpec({ label: t('StatefulSet db を取得', 'Get StatefulSet db'), path: kpath(RES.statefulsets, 'db') })} runId={anatomy.runId} disabled={!sts} sendLabel="GET" onResponse={anatomy.finish} />
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-72 py-1 pr-2">{t('フィールド', 'Field')}</th>
-                <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-                <th className="w-40 py-1">{t('書くのは', 'Written by')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ANATOMY.map((a) => (
-                <tr key={a.field} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono">{a.field}</td>
-                  <td className="py-1 pr-2">{tr(a.what)}</td>
-                  <td className="py-1">{tr(a.who)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <FieldList rows={ANATOMY.map((a) => ({ term: a.field, desc: tr(a.what), meta: <>{t('書くのは', 'Written by')}: {tr(a.who)}</> }))} />
           <h3 className="mt-3 mb-1 text-sm font-semibold">{t('コントローラが Pod に付けるもの (実測)', 'What the controller puts on each Pod (measured)')}</h3>
           <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
             <li>
@@ -537,13 +544,7 @@ export function StatefulSets() {
       </Step>
 
       <Step n={3} title={t('Pod ごとの DNS 名 (headless Service)', 'Per-Pod DNS names (headless Service)')} done={client?.status?.phase === 'Succeeded'}>
-        <div className="flex flex-wrap gap-2">
-          {DNS_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === dnsId ? 'primary' : 'secondary'} onClick={() => setDnsId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={DNS_PRESETS} value={dnsId} onChange={setDnsId} />
         <Expectation ok={dnsPreset.ok}>{tr(dnsPreset.explain)}</Expectation>
         {client && (
           <div className="flex items-center gap-2 text-xs text-slate-600">
@@ -566,19 +567,19 @@ export function StatefulSets() {
         {dns.last && <ResultSummary entry={dns.last.entry} expectOk={dnsOk} />}
         <p className="text-xs text-slate-500">{t('数秒で Completed になったら、ログを読む:', 'Once it shows Completed (a few seconds), read its log:')}</p>
         <HttpExchange spec={kubeSpec({ label: t('db-client のログ', 'db-client log'), path: kpath(RES.pods, 'db-client', 'log') })} runId={dns.runId} disabled={!client} sendLabel="GET log" onResponse={dns.finish} />
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'db-client の /etc/resolv.conf は "search demo.svc.cluster.local svc.cluster.local cluster.local" と ndots:5。だから db-0.db だけでも引ける。Pod の IP は作り直すと変わるが、名前 db-0.db は変わらない。',
             'db-client’s /etc/resolv.conf has "search demo.svc.cluster.local svc.cluster.local cluster.local" and ndots:5, so db-0.db alone resolves. A Pod’s IP changes when it is recreated; the name db-0.db does not.',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={4} title={t('Pod を消す: 同じ名前・同じ PVC で戻る', 'Delete a Pod: it returns with the same name and PVC')}>
         <Expectation ok>
           {t(
-            '200 で Pod が返る (deletionGracePeriodSeconds 1)。古い Pod が消えてから statefulset-controller が同じ名前で作り直す (実測 3 秒、"Create Pod db-1 in StatefulSet db successful")。uid と Pod IP は新しく、PVC data-db-1 とノードは同じ。history には前の行と新しい行が並ぶ',
-            '200 with the Pod (deletionGracePeriodSeconds 1). Once the old Pod is gone, statefulset-controller recreates it under the same name (3 s in our run, "Create Pod db-1 in StatefulSet db successful"). New uid and Pod IP, same PVC data-db-1 and same node. history shows the old line plus a new one',
+            '200。Pod が返る (deletionGracePeriodSeconds 1)。古い Pod が消えてから statefulset-controller が同じ名前で作り直す (実測 3 秒、"Create Pod db-1 in StatefulSet db successful")。uid と Pod IP は新しく、PVC data-db-1 とノードは同じ。history には前の行と新しい行が並ぶ',
+            '200. Returns the Pod (deletionGracePeriodSeconds 1). Once the old Pod is gone, statefulset-controller recreates it under the same name (3 s in our run, "Create Pod db-1 in StatefulSet db successful"). New uid and Pod IP, same PVC data-db-1 and same node. history shows the old line plus a new one',
           )}
         </Expectation>
         {dbPods.length > 0 ? (
@@ -598,24 +599,24 @@ export function StatefulSets() {
           sendLabel="GET /history"
           onResponse={history.finish}
         />
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             '実測: "09:45:42 start db-1" → 削除後 "09:47:02 start db-1" が増えた。同じ PVC なので PV のノードに固定される。別のノードしか選べない Pod は "0/3 nodes are available: 1 node(s) didn\'t match PersistentVolume\'s node affinity, …" で Pending になった (nodeSelector で worker-1 を指定し、worker-2 の PV を使う Pod)。',
             'Measured: "09:45:42 start db-1", then "09:47:02 start db-1" after the delete. The same PVC means the Pod is pinned to the PV’s node: a Pod forced onto another node (nodeSelector worker-1, PV on worker-2) stayed Pending with "0/3 nodes are available: 1 node(s) didn\'t match PersistentVolume\'s node affinity, …".',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={5} title={t('スケール: 大きい番号から消え、PVC は残る', 'Scale: highest ordinal goes first, PVCs stay')} done={!!sts && (sts.spec?.replicas ?? 3) !== 3}>
         <Expectation ok>
           {retention?.whenScaled === 'Delete'
             ? t(
-                '200 で Scale (status.replicas はまだ古い数)。減らすと db-2 → db-1 の順に 1 つずつ消え、whenScaled: Delete なので PVC data-db-2・data-db-1 も Pod のすぐあとに消える (PV は Released → 削除。PVC 削除の Event は出ない)',
-                '200 with a Scale (status.replicas still old). Scaling down removes db-2 then db-1 one at a time; with whenScaled: Delete their PVCs data-db-2 and data-db-1 go right after the Pods (PV Released → deleted; no Event for the PVC deletion)',
+                '200。Scale が返る (status.replicas はまだ古い数)。減らすと db-2 → db-1 の順に 1 つずつ消え、whenScaled: Delete なので PVC data-db-2・data-db-1 も Pod のすぐあとに消える (PV は Released → 削除。PVC 削除の Event は出ない)',
+                '200. Returns a Scale (status.replicas still old). Scaling down removes db-2 then db-1 one at a time; with whenScaled: Delete their PVCs data-db-2 and data-db-1 go right after the Pods (PV Released → deleted; no Event for the PVC deletion)',
               )
             : t(
-                '200 で Scale (status.replicas はまだ古い数)。減らすと "Delete Pod db-2 …" → (db-2 が消えてから) "Delete Pod db-1 …"。PVC は全部 Bound のまま残る (whenScaled: Retain)。増やすと "Create Claim" は出ず、残っていた PVC がそのまま使われ、history に前の行が残っている',
-                '200 with a Scale (status.replicas still old). Scaling down: "Delete Pod db-2 …", then (after db-2 is gone) "Delete Pod db-1 …". All PVCs stay Bound (whenScaled: Retain). Scaling up emits no "Create Claim": the leftover PVCs are reused and history still has the old lines',
+                '200。Scale が返る (status.replicas はまだ古い数)。減らすと "Delete Pod db-2 …" → (db-2 が消えてから) "Delete Pod db-1 …"。PVC は全部 Bound のまま残る (whenScaled: Retain)。増やすと "Create Claim" は出ず、残っていた PVC がそのまま使われ、history に前の行が残っている',
+                '200. Returns a Scale (status.replicas still old). Scaling down: "Delete Pod db-2 …", then (after db-2 is gone) "Delete Pod db-1 …". All PVCs stay Bound (whenScaled: Retain). Scaling up emits no "Create Claim": the leftover PVCs are reused and history still has the old lines',
               )}
         </Expectation>
         <div className="flex flex-wrap items-end gap-3">
@@ -639,13 +640,7 @@ export function StatefulSets() {
       </Step>
 
       <Step n={6} title={t('ローリングアップデートと変えられないフィールド', 'Rolling update and immutable fields')} done={!!update.last && !!stsStatus?.currentRevision && stsStatus.currentRevision === stsStatus.updateRevision}>
-        <div className="flex flex-wrap gap-2">
-          {UPDATE_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === updateId ? 'primary' : 'secondary'} onClick={() => setUpdateId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={UPDATE_PRESETS} value={updateId} onChange={setUpdateId} />
         <Expectation ok={updatePreset.ok}>{tr(updatePreset.explain)}</Expectation>
         {updatePreset.id === 'partition' && (
           <Field label={t('env VERSION の値 (前と同じ値ならテンプレートは変わらない)', 'env VERSION value (the same value as before changes nothing)')}>
@@ -671,12 +666,12 @@ export function StatefulSets() {
           </div>
         )}
         {update.entries.length > 0 && <SequenceDiagram entries={update.entries} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             '実測した順序: partition 2 で db-2 だけ (Delete 09:47:59 → Create 09:48:02)。partition 0 で db-1 (Delete 09:48:08 → Create 09:48:10) → db-0 (Delete 09:48:10 → Create 09:48:13)。Deployment と違い、余分な Pod (surge) は作らず「消してから同じ名前で作る」。テンプレートを最初の形に戻すと、版の名前も最初と同じ (db-db4459548) になった。',
             'Measured order: partition 2 → only db-2 (Delete 09:47:59 → Create 09:48:02). partition 0 → db-1 (Delete 09:48:08 → Create 09:48:10) → db-0 (Delete 09:48:10 → Create 09:48:13). Unlike a Deployment there is no extra (surge) Pod: delete, then create under the same name. Restoring the original template brought back the original revision name (db-db4459548).',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={7} title={t('StatefulSet を消す: PVC は残る', 'Delete the StatefulSet: the PVCs stay')} done={!sts && pvcs.length > 0}>
@@ -781,25 +776,16 @@ export function StatefulSets() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/workloads/deployments">Deployment</Link> / <Link to="/workloads/replicasets">ReplicaSet</Link> — {t('番号も PVC もない、入れ替え可能な Pod の場合', 'interchangeable Pods without ordinals or PVCs')}
-          </li>
-          <li>
-            <Link to="/labels/services">{t('Service と EndpointSlice', 'Services and EndpointSlices')}</Link> — {t('ClusterIP を持つふつうの Service', 'ordinary Services with a ClusterIP')}
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('taint や nodeSelector と PV のノード固定が重なるとき', 'when taints and nodeSelectors meet PV node pinning')}
-          </li>
-          <li>
-            <Link to="/workloads/rollout">{t('ローリングアップデート', 'Rolling updates')}</Link> — {t('Deployment の更新の進み方', 'how a Deployment update proceeds')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/workloads/deployments', label: 'Deployment', why: t('番号も PVC もない、入れ替え可能な Pod の場合', 'interchangeable Pods without ordinals or PVCs') },
+          { to: '/workloads/replicasets', label: 'ReplicaSet', why: t('番号も PVC もない、入れ替え可能な Pod の場合', 'interchangeable Pods without ordinals or PVCs') },
+          { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices'), why: t('ClusterIP を持つふつうの Service', 'ordinary Services with a ClusterIP') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('taint や nodeSelector と PV のノード固定が重なるとき', 'when taints and nodeSelectors meet PV node pinning') },
+          { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates'), why: t('Deployment の更新の進み方', 'how a Deployment update proceeds') },
+        ]}
+      />
     </Page>
   );
 }

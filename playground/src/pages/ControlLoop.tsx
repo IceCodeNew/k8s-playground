@@ -4,7 +4,7 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Callout, Card, Expectation, Field, Note, Page, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { listOf, ownerOf, useCluster } from '../lib/cluster';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES, webDeployment, type Manifest } from '../lib/kube';
@@ -80,30 +80,32 @@ export function ControlLoop() {
           <p>
             Kubernetes には「コンテナを 3 つ起動せよ」という命令はありません。送るのは「このテンプレートの Pod が 3 つある状態であるべき」という<strong>宣言</strong> (Deployment) で、API サーバーはそれを保存するだけです。
           </p>
-          <p>
-            そのあと、互いを呼び合わない複数のコントローラが、それぞれ API を watch して<strong>自分の担当の差だけ</strong>を埋めます。deployment-controller は ReplicaSet を、replicaset-controller は Pod
-            を作り、scheduler がノードを決め、kubelet がコンテナを動かします。このページでは、その連鎖を本物の Event で追います。
-          </p>
+          <p>そのあと、互いを呼び合わない複数のコントローラが、それぞれ API を watch して<strong>自分の担当の差だけ</strong>を埋めます。</p>
+          <ul>
+            <li>deployment-controller が ReplicaSet を作る</li>
+            <li>replicaset-controller が Pod を作る</li>
+            <li>scheduler がノードを決める</li>
+            <li>kubelet がコンテナを動かす</li>
+          </ul>
+          <p>このページでは、その連鎖を本物の Event で追います。</p>
         </>,
         <>
           <p>
             Kubernetes has no “start three containers” command. What you send is a <strong>declaration</strong> (a Deployment) that “three Pods of this template should exist”, and the API server merely stores it.
           </p>
-          <p>
-            Then several controllers that never call each other each watch the API and close <strong>only their own gap</strong>: deployment-controller creates a ReplicaSet, replicaset-controller creates Pods, the
-            scheduler picks nodes and kubelets run the containers. This page follows that chain through the real Events.
-          </p>
+          <p>Then several controllers that never call each other each watch the API and close <strong>only their own gap</strong>:</p>
+          <ul>
+            <li>deployment-controller creates a ReplicaSet</li>
+            <li>replicaset-controller creates Pods</li>
+            <li>the scheduler picks nodes</li>
+            <li>kubelets run the containers</li>
+          </ul>
+          <p>This page follows that chain through the real Events.</p>
         </>,
       )}
     >
       <Step n={1} title={t('Deployment を宣言する (POST)', 'Declare a Deployment (POST)')} done={!!web}>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         {preset.id === 'create' && web && (
           <Callout kind="info">
@@ -213,7 +215,7 @@ export function ControlLoop() {
           sendLabel={t('scale (PATCH)', 'Scale (PATCH)')}
           onResponse={step.finish}
         />
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             <>
               <code>kubectl scale deployment web --replicas=3 -v=8</code> も同じ <code>PATCH …/deployments/web/scale</code> に <code>{'{"spec":{"replicas":3}}'}</code> を送ります。
@@ -222,7 +224,7 @@ export function ControlLoop() {
               <code>kubectl scale deployment web --replicas=3 -v=8</code> sends the same <code>PATCH …/deployments/web/scale</code> with <code>{'{"spec":{"replicas":3}}'}</code>.
             </>,
           )}
-        </p>
+        </Note>
         {rs.length > 0 && (
           <div className="flex flex-wrap gap-2 text-xs">
             {rs.map((r) => (
@@ -337,19 +339,13 @@ export function ControlLoop() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ReplicaSet がどの Pod を「自分のもの」と数えるかはラベルで決まる', 'Labels decide which Pods a ReplicaSet counts as its own')}
-          </li>
-          <li>
-            <Link to="/basics/watch">{t('Watch と resourceVersion', 'Watch and resourceVersion')}</Link> — {t('コントローラが変化を受け取るしくみ', 'How controllers receive changes')}
-          </li>
-          <li>
-            <Link to="/extend/controller">{t('自作コントローラ', 'A home-made controller')}</Link> — {t('同じ形のループを自分で動かす', 'Run a loop of the same shape yourself')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ReplicaSet がどの Pod を「自分のもの」と数えるかはラベルで決まる', 'Labels decide which Pods a ReplicaSet counts as its own') },
+          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion'), why: t('コントローラが変化を受け取るしくみ', 'How controllers receive changes') },
+          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller'), why: t('同じ形のループを自分で動かす', 'Run a loop of the same shape yourself') },
+        ]}
+      />
     </Page>
   );
 }

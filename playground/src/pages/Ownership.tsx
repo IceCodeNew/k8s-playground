@@ -6,7 +6,7 @@ import { JsonView } from '../components/JsonView';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step } from '../components/ui';
 import { getObject, listOf, ownerOf, useCluster, type K8sObject } from '../lib/cluster';
 import { send, type RequestSpec } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
@@ -43,11 +43,12 @@ const CASCADE: Array<{ id: Policy; target: 'Deployment' | 'ReplicaSet'; title: T
     target: 'ReplicaSet',
     title: { ja: 'ReplicaSet を Background で消す (既定)', en: 'Delete a ReplicaSet with Background (default)' },
     explain: {
-      ja: '200 {"kind":"Status","status":"Success"}。ReplicaSet はすぐ消え、ガベージコレクタがあとから Pod を消す。Deployment 配下の ReplicaSet なら deployment-controller が同じ名前で作り直す',
-      en: '200 {"kind":"Status","status":"Success"}. The ReplicaSet goes at once and the garbage collector removes the Pods afterwards. If a Deployment owns it, deployment-controller recreates one with the same name',
+      ja: '200。`{"kind":"Status","status":"Success"}`。ReplicaSet はすぐ消え、ガベージコレクタがあとから Pod を消す。Deployment 配下の ReplicaSet なら deployment-controller が同じ名前で作り直す',
+      en: '200. `{"kind":"Status","status":"Success"}`. The ReplicaSet goes at once and the garbage collector removes the Pods afterwards. If a Deployment owns it, deployment-controller recreates one with the same name',
     },
   },
 ];
+const CASCADE_PICKER = CASCADE.map((c) => ({ id: c.id, ok: true, title: c.title }));
 
 type FinPreset = { id: string; ok: boolean; title: Text; explain: Text; spec: () => RequestSpec };
 
@@ -81,8 +82,8 @@ const FINALIZER: FinPreset[] = [
     ok: false,
     title: { ja: '削除中に finalizer を足す', en: 'Add a finalizer while deleting' },
     explain: {
-      ja: '422 "ConfigMap \"protected\" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{\"example.com/another\"}"',
-      en: '422 "ConfigMap \"protected\" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{\"example.com/another\"}"',
+      ja: '422 "ConfigMap \\"protected\\" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{\\"example.com/another\\"}"',
+      en: '422 "ConfigMap \\"protected\\" is invalid: metadata.finalizers: Forbidden: no new finalizers can be added if the object is being deleted, found new finalizers []string{\\"example.com/another\\"}"',
     },
     spec: () =>
       kubeSpec({ label: 'Add finalizer to protected', method: 'PATCH', path: kpath(RES.configmaps, 'protected'), contentType: CT.merge, params: FM, body: { metadata: { finalizers: ['example.com/keep-me', 'example.com/another'] } } }),
@@ -205,13 +206,23 @@ export function Ownership() {
           <p>
             ReplicaSet が「自分の Pod」を数えるのはラベルセレクタです。ownerReferences はその結果を Pod に書き留めたメモで、ガベージコレクタが連鎖削除に使います。ラベルを外せば手放し (孤児)、戻せば引き取ります (養子縁組)。
           </p>
-          <p>このページでは Pod のラベルを書き換えて ReplicaSet の反応を見たあと、削除の伝播 (Orphan / Foreground / Background) と finalizer を試します。</p>
+          <p>このページでは次を試します。</p>
+          <ul>
+            <li>Pod のラベルを書き換えて ReplicaSet の反応を見る</li>
+            <li>削除の伝播 (Orphan / Foreground / Background)</li>
+            <li>finalizer</li>
+          </ul>
         </>,
         <>
           <p>
             A ReplicaSet counts “its” Pods with a label selector. ownerReferences is a note of that result written onto the Pod, which the garbage collector uses for cascading deletes. Remove the label and it lets go (orphan); put it back and it takes the Pod back (adoption).
           </p>
-          <p>Here you rewrite a Pod’s labels and watch the ReplicaSet react, then try deletion propagation (Orphan / Foreground / Background) and finalizers.</p>
+          <p>Here you try:</p>
+          <ul>
+            <li>rewriting a Pod’s labels and watching the ReplicaSet react</li>
+            <li>deletion propagation (Orphan / Foreground / Background)</li>
+            <li>finalizers</li>
+          </ul>
         </>,
       )}
     >
@@ -308,12 +319,12 @@ export function Ownership() {
         {adopt.last && <ResultSummary entry={adopt.last.entry} expectOk />}
         {adopt.last && <ChangeFeed since={adopt.last.since} kinds={['Pod', 'ReplicaSet', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
         {adopt.entries.length > 0 && <SequenceDiagram entries={adopt.entries} />}
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             'ReplicaSet は「どの Pod を作ったか」を覚えていません。毎回セレクタで数え直すので、手で作った Pod でもラベルが合えば数に入ります。',
             'A ReplicaSet does not remember which Pods it created. It recounts with its selector every time, so even a hand-made Pod counts if its labels match.',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={4} title={t('連鎖削除: propagationPolicy', 'Cascading delete: propagationPolicy')} done={!!casc.last}>
@@ -326,13 +337,7 @@ export function Ownership() {
             onResponse={casc.finish}
           />
         </div>
-        <div className="flex flex-wrap gap-2">
-          {CASCADE.map((c) => (
-            <Button key={c.id} small variant={c.id === policy ? 'primary' : 'secondary'} onClick={() => setPolicy(c.id)}>
-              ✅ {tr(c.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={CASCADE_PICKER} value={policy} onChange={(id) => setPolicy(id as Policy)} />
         <Expectation ok>{tr(cascPreset.explain)}</Expectation>
         {cascPreset.target === 'ReplicaSet' && cascRs.length > 0 && (
           <Field label="ReplicaSet">
@@ -361,13 +366,7 @@ export function Ownership() {
       </Step>
 
       <Step n={5} title={t('finalizer: 消えるのを待たせる', 'Finalizers: making deletion wait')} done={!!fin.last && !protectedCm}>
-        <div className="flex flex-wrap gap-2">
-          {FINALIZER.map((f) => (
-            <Button key={f.id} small variant={f.id === finId ? 'primary' : 'secondary'} onClick={() => setFinId(f.id)}>
-              {f.ok ? '✅' : '❌'} {tr(f.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={FINALIZER} value={finId} onChange={setFinId} />
         <Expectation ok={finPreset.ok}>{tr(finPreset.explain)}</Expectation>
         <HttpExchange
           spec={finPreset.spec()}
@@ -384,42 +383,40 @@ export function Ownership() {
           </Badge>
           {protectedCm?.metadata.finalizers?.map((f) => <Badge key={f}>{f}</Badge>)}
         </div>
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             'Foreground 削除の foregroundDeletion、Orphan の orphan も同じ finalizer のしくみです。finalizer を外すのは、その名前を担当するコントローラの仕事です (ここでは自分が担当)。',
             'foregroundDeletion (Foreground) and orphan (Orphan) are the same finalizer mechanism. Removing a finalizer is the job of the controller responsible for that name (here, you).',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Section title={t('4 種類のつながり', 'The four kinds of links')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-32 py-1 pr-2">{t('つながり', 'Link')}</th>
-                <th className="w-44 py-1 pr-2">{t('例', 'Example')}</th>
-                <th className="py-1 pr-2">{t('誰が書く', 'Who writes')}</th>
-                <th className="py-1 pr-2">{t('誰が読む', 'Who reads')}</th>
-                <th className="py-1">{t('いつ解決される', 'When resolved')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {LINKS.map((l) => (
-                <tr key={l.kind} className="border-b border-slate-100 align-top">
-                  <td className="py-1.5 pr-2 font-mono">{l.kind}</td>
-                  <td className="py-1.5 pr-2 font-mono">{l.example}</td>
-                  <td className="py-1.5 pr-2">{tr(l.writer)}</td>
-                  <td className="py-1.5 pr-2">{tr(l.reader)}</td>
-                  <td className="py-1.5">{tr(l.when)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs">
-            <Link to="/labels/map">{t('関係マップで、いまのクラスタのつながりを見る', 'See the current cluster’s links on the relation map')}</Link>
-          </p>
+          <FieldList
+            rows={LINKS.map((l) => ({
+              term: l.kind,
+              desc: (
+                <>
+                  <code>{l.example}</code>
+                  <div className="mt-0.5">
+                    {t('いつ解決される', 'When resolved')}: {tr(l.when)}
+                  </div>
+                </>
+              ),
+              meta: (
+                <>
+                  {t('誰が書く', 'Who writes')}: {tr(l.writer)}
+                  <br />
+                  {t('誰が読む', 'Who reads')}: {tr(l.reader)}
+                </>
+              ),
+            }))}
+          />
         </Card>
+        <Note>
+          <Link to="/labels/map">{t('関係マップで、いまのクラスタのつながりを見る', 'See the current cluster’s links on the relation map')}</Link>
+        </Note>
       </Section>
 
       <Section title={t('エラーの意味', 'What the errors mean')}>
@@ -470,22 +467,14 @@ export function Ownership() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/labels/selectors">{t('ラベルセレクタで絞り込む', 'Querying with label selectors')}</Link>
-          </li>
-          <li>
-            <Link to="/labels/services">{t('Service と EndpointSlice', 'Services and EndpointSlices')}</Link>
-          </li>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link>
-          </li>
-          <li>
-            <Link to="/extend/controller">{t('自作コントローラ', 'A home-made controller')}</Link> — {t('Website を消すと GC が子を消す', 'Deleting a Website lets the GC remove its children')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/labels/selectors', label: t('ラベルセレクタで絞り込む', 'Querying with label selectors') },
+          { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices') },
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops') },
+          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller'), why: t('Website を消すと GC が子を消す', 'Deleting a Website lets the GC remove its children') },
+        ]}
+      />
     </Page>
   );
 }

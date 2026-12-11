@@ -5,13 +5,12 @@ import { HttpExchange } from '../components/HttpExchange';
 import { NodeSeedDiff } from '../components/NodeSeedDiff';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { KIND_INFO } from '../lib/catalog';
 import { getObject, listOf, ownerOf, podStatusText, taintText, useCluster, type K8sObject, type Taint, type Toleration } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES, type Manifest } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 const DS_NAMES = ['node-agent', 'node-agent-ssd'];
@@ -132,7 +131,7 @@ const CREATE_PRESETS: Preset[] = [
     ok: true,
     title: { ja: 'replicas: 3 を書く', en: 'Write replicas: 3' },
     explain: {
-      ja: '201 だが Warning ヘッダー 299 - "unknown field \\"spec.replicas\\""。保存された DaemonSet に replicas はない。数はノードで決まるので、指定する欄がそもそもない',
+      ja: '201。ただし Warning ヘッダー 299 - "unknown field \\"spec.replicas\\""。保存された DaemonSet に replicas はない。数はノードで決まるので、指定する欄がそもそもない',
       en: '201, but with the header Warning: 299 - "unknown field \\"spec.replicas\\"". The stored DaemonSet has no replicas: the count comes from the nodes, so there is no field for it',
     },
     manifest: () => agentDs({ spec: { replicas: 3 } }),
@@ -149,10 +148,11 @@ const CREATE_PRESETS: Preset[] = [
   },
 ];
 
-type TolPreset = { id: string; title: Text; explain: Text; tolerations: Toleration[] };
+type TolPreset = { id: string; ok: true; title: Text; explain: Text; tolerations: Toleration[] };
 const TOL_PRESETS: TolPreset[] = [
   {
     id: 'cp',
+    ok: true,
     title: { ja: 'control-plane を許容', en: 'Tolerate control-plane' },
     explain: {
       ja: '200。テンプレートの変更なので、既にある Pod も作り直される。実測: control-plane に SuccessfulCreate (新しいノード) → worker-2 の古い Pod を SuccessfulDelete → 2 秒後に worker-2 に SuccessfulCreate。約 3 秒',
@@ -162,6 +162,7 @@ const TOL_PRESETS: TolPreset[] = [
   },
   {
     id: 'all',
+    ok: true,
     title: { ja: 'すべてを許容', en: 'Tolerate everything' },
     explain: {
       ja: '200。足りなかったノードに Pod が増え、既存の Pod は 1 ノードずつ新しいテンプレートに入れ替わる (実測: 2 秒おきに updatedNumberScheduled 1 → 2 → 3)',
@@ -242,31 +243,32 @@ export function DaemonSets() {
       )}
     >
       <Card>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge color="indigo">DaemonSet</Badge>
-          <span>{tr(KIND_INFO.DaemonSet.what)}</span>
-          <span className="text-xs text-slate-500">
-            {t('動かすのは', 'Acted on by')} <span className="font-mono">{tr(KIND_INFO.DaemonSet.actor)}</span>
-          </span>
-          <Badge color="slate">ControllerRevision</Badge>
-          <span className="text-xs text-slate-600">{tr(KIND_INFO.ControllerRevision.what)}</span>
+        <FieldList
+          rows={[
+            {
+              term: 'DaemonSet',
+              desc: tr(KIND_INFO.DaemonSet.what),
+              meta: (
+                <>
+                  {t('動かすのは', 'Acted on by')} <span className="font-mono">{tr(KIND_INFO.DaemonSet.actor)}</span>
+                </>
+              ),
+            },
+            { term: 'ControllerRevision', desc: tr(KIND_INFO.ControllerRevision.what) },
+          ]}
+        />
+        <div className="mt-3">
+          <Note>
+            {t(
+              'DaemonSet → (ownerReferences) → Pod。Deployment のように間に ReplicaSet は挟まらない。テンプレートの版は ControllerRevision に残る',
+              'DaemonSet → (ownerReferences) → Pod. Unlike a Deployment there is no ReplicaSet in between. Template versions are kept as ControllerRevisions',
+            )}
+          </Note>
         </div>
-        <p className="mt-2 text-xs text-slate-600">
-          {t(
-            'DaemonSet → (ownerReferences) → Pod。Deployment のように間に ReplicaSet は挟まらない。テンプレートの版は ControllerRevision に残る',
-            'DaemonSet → (ownerReferences) → Pod. Unlike a Deployment there is no ReplicaSet in between. Template versions are kept as ControllerRevisions',
-          )}
-        </p>
       </Card>
 
       <Step n={1} title={t('DaemonSet node-agent を作る (POST)', 'Create the DaemonSet node-agent (POST)')} done={!!ds}>
-        <div className="flex flex-wrap gap-2">
-          {CREATE_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={CREATE_PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         {preset.ok && ds && (
           <Callout kind="info">
@@ -293,12 +295,12 @@ export function DaemonSets() {
         <ClusterBoard filter={(p) => ownedBy(p, 'node-agent')} title={t('node-agent の Pod (ノードの列ごとに 1 つ)', 'node-agent Pods (one per node column)')} />
         {create.entries.length > 0 && <SequenceDiagram entries={create.entries} />}
         {create.last && <ChangeFeed since={create.last.since} kinds={['DaemonSet', 'Pod', 'ControllerRevision', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             '実測 (worker-1 に利用者の maintenance=true:NoSchedule taint があった状態): toleration なしでは worker-2 の 1 つだけ。SuccessfulCreate・Scheduled・Started が同じ秒に並んだ。Pod のログは "agent on worker-2"',
             'Measured (while worker-1 carried the user’s maintenance=true:NoSchedule taint): with no toleration only worker-2 got a Pod. SuccessfulCreate, Scheduled and Started all happened in the same second. The Pod log read "agent on worker-2"',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={2} title={t('コントローラが Pod に書き足したものを見る (GET)', 'See what the controller added to the Pod (GET)')} done={!!inspect.last}>
@@ -318,60 +320,49 @@ export function DaemonSets() {
         />
         <Card>
           <h3 className="mb-2 text-sm font-semibold">{t('テンプレートに書いていないのに Pod にあるもの (実測)', 'In the Pod but not in your template (measured)')}</h3>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-64 py-1 pr-2">{t('フィールド', 'Field')}</th>
-                <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-                <th className="w-40 py-1">{t('書く人', 'Written by')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                [
-                  'spec.affinity.nodeAffinity … matchFields [{key: metadata.name, operator: In, values: [<node>]}]',
-                  t('この Pod はこのノード専用。コントローラがノードを決めてから Pod を作る', 'This Pod is for exactly this node. The controller picks the node before it creates the Pod'),
-                  'daemonset-controller',
-                ],
-                [
-                  'spec.tolerations (+6)',
-                  t(
-                    'not-ready / unreachable (NoExecute)、disk-pressure / memory-pressure / pid-pressure / unschedulable (NoSchedule)。すべて Exists、tolerationSeconds なし。テンプレートの toleration があればその後ろに足される',
-                    'not-ready / unreachable (NoExecute), disk-pressure / memory-pressure / pid-pressure / unschedulable (NoSchedule). All Exists, no tolerationSeconds. Appended after any template tolerations',
-                  ),
-                  'daemonset-controller',
-                ],
-                ['spec.nodeName', t('nodeAffinity に従ってノードに割り当てる (Event Scheduled)', 'Binds it per the nodeAffinity (Event Scheduled)'), 'default-scheduler'],
-                ['metadata.labels.controller-revision-hash', t('どの ControllerRevision (テンプレートの版) から作ったか', 'Which ControllerRevision (template version) it came from'), 'daemonset-controller'],
-                ['metadata.labels.pod-template-generation', t('作ったときの DaemonSet の generation', 'The DaemonSet generation at creation'), 'daemonset-controller'],
-                ['metadata.ownerReferences', 'DaemonSet/node-agent (controller: true, blockOwnerDeletion: true)', 'daemonset-controller'],
-              ].map(([f, meaning, who]) => (
-                <tr key={String(f)} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono break-all">{f}</td>
-                  <td className="py-1 pr-2">{meaning}</td>
-                  <td className="py-1 font-mono">{who}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-600">
-            {t(
-              'unschedulable を許容しているので、cordon されたノードにも DaemonSet の Pod は置かれる (Step 4)。Pod を置くかどうかはコントローラ、実際の割り当ては scheduler、という分担',
-              'Because it tolerates unschedulable, DaemonSet Pods land even on cordoned nodes (Step 4). The controller decides whether a node gets a Pod; the scheduler does the actual binding',
-            )}
-          </p>
+          <FieldList
+            rows={[
+              [
+                'spec.affinity.nodeAffinity … matchFields [{key: metadata.name, operator: In, values: [<node>]}]',
+                t('この Pod はこのノード専用。コントローラがノードを決めてから Pod を作る', 'This Pod is for exactly this node. The controller picks the node before it creates the Pod'),
+                'daemonset-controller',
+              ],
+              [
+                'spec.tolerations (+6)',
+                t(
+                  'not-ready / unreachable (NoExecute)、disk-pressure / memory-pressure / pid-pressure / unschedulable (NoSchedule)。すべて Exists、tolerationSeconds なし。テンプレートの toleration があればその後ろに足される',
+                  'not-ready / unreachable (NoExecute), disk-pressure / memory-pressure / pid-pressure / unschedulable (NoSchedule). All Exists, no tolerationSeconds. Appended after any template tolerations',
+                ),
+                'daemonset-controller',
+              ],
+              ['spec.nodeName', t('nodeAffinity に従ってノードに割り当てる (Event Scheduled)', 'Binds it per the nodeAffinity (Event Scheduled)'), 'default-scheduler'],
+              ['metadata.labels.controller-revision-hash', t('どの ControllerRevision (テンプレートの版) から作ったか', 'Which ControllerRevision (template version) it came from'), 'daemonset-controller'],
+              ['metadata.labels.pod-template-generation', t('作ったときの DaemonSet の generation', 'The DaemonSet generation at creation'), 'daemonset-controller'],
+              ['metadata.ownerReferences', 'DaemonSet/node-agent (controller: true, blockOwnerDeletion: true)', 'daemonset-controller'],
+            ].map(([f, meaning, who]) => ({
+              term: f,
+              desc: meaning,
+              meta: (
+                <>
+                  {t('書く人', 'Written by')}: <span className="font-mono">{who}</span>
+                </>
+              ),
+            }))}
+          />
+          <div className="mt-3">
+            <Note>
+              {t(
+                'unschedulable を許容しているので、cordon されたノードにも DaemonSet の Pod は置かれる (Step 4)。Pod を置くかどうかはコントローラ、実際の割り当ては scheduler、という分担',
+                'Because it tolerates unschedulable, DaemonSet Pods land even on cordoned nodes (Step 4). The controller decides whether a node gets a Pod; the scheduler does the actual binding',
+              )}
+            </Note>
+          </div>
         </Card>
         <DsStatus ds={ds} />
       </Step>
 
       <Step n={3} title={t('toleration を足す / 外す (PATCH)', 'Add / remove tolerations (PATCH)')} done={!!tol.last}>
-        <div className="flex flex-wrap gap-2">
-          {TOL_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === tolId ? 'primary' : 'secondary'} onClick={() => setTolId(p.id)}>
-              {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={TOL_PRESETS} value={tolId} onChange={setTolId} />
         <Expectation ok>{tr(tolPreset.explain)}</Expectation>
         <EligibleNodes nodes={nodes} tpl={{ spec: { tolerations: tolPreset.tolerations } }} title={t('このパッチのあとに予想される対象ノード', 'Eligible nodes predicted after this patch')} />
         <HttpExchange
@@ -394,14 +385,14 @@ export function DaemonSets() {
       </Step>
 
       <Step n={4} title={t('nodeSelector でノードを絞る — node-agent-ssd', 'Narrow the nodes with nodeSelector — node-agent-ssd')} done={!!dsSsd}>
-        <div className="flex flex-wrap gap-2">
-          <Button small variant={!ssdTol ? 'primary' : 'secondary'} onClick={() => setSsdTol(false)}>
-            disktype=ssd
-          </Button>
-          <Button small variant={ssdTol ? 'primary' : 'secondary'} onClick={() => setSsdTol(true)}>
-            disktype=ssd + toleration maintenance
-          </Button>
-        </div>
+        <PresetPicker
+          presets={[
+            { id: 'ssd', ok: true, title: 'disktype=ssd' },
+            { id: 'ssd-tol', ok: true, title: 'disktype=ssd + toleration maintenance' },
+          ]}
+          value={ssdTol ? 'ssd-tol' : 'ssd'}
+          onChange={(id) => setSsdTol(id === 'ssd-tol')}
+        />
         <Expectation ok>
           {ssdTol
             ? t('201。maintenance taint を許容するので、worker-1 にあってもなくても worker-1 に 1 つ (実測: 同じ秒に SuccessfulCreate → Scheduled to worker-1)', '201. It tolerates the maintenance taint, so worker-1 gets one either way (measured: SuccessfulCreate → Scheduled to worker-1 in the same second)')
@@ -564,12 +555,14 @@ export function DaemonSets() {
 
         <Card>
           <h3 className="mb-2 text-sm font-semibold">{t('OnDelete に切り替える', 'Switch to OnDelete')}</h3>
-          <p className="mb-2 text-xs text-slate-600">
-            {t(
-              '実測: 200 で保存は {"type":"OnDelete","rollingUpdate":{"maxUnavailable":1,"maxSurge":0}} (rollingUpdate は残るがエラーにならない)。updateStrategy だけの変更では ControllerRevision は増えない',
-              'Measured: 200, stored as {"type":"OnDelete","rollingUpdate":{"maxUnavailable":1,"maxSurge":0}} (rollingUpdate stays, no error). Changing only updateStrategy adds no ControllerRevision',
-            )}
-          </p>
+          <div className="mb-2">
+            <Note>
+              {t(
+                '実測: 200 で保存は {"type":"OnDelete","rollingUpdate":{"maxUnavailable":1,"maxSurge":0}} (rollingUpdate は残るがエラーにならない)。updateStrategy だけの変更では ControllerRevision は増えない',
+                'Measured: 200, stored as {"type":"OnDelete","rollingUpdate":{"maxUnavailable":1,"maxSurge":0}} (rollingUpdate stays, no error). Changing only updateStrategy adds no ControllerRevision',
+              )}
+            </Note>
+          </div>
           <HttpExchange
             spec={kubeSpec({ label: t('node-agent を OnDelete に', 'Set node-agent to OnDelete'), method: 'PATCH', path: kpath(RES.daemonsets, 'node-agent'), contentType: CT.merge, params: [FM], body: { spec: { updateStrategy: { type: 'OnDelete' } } } })}
             runId={roll.runId}
@@ -648,9 +641,11 @@ export function DaemonSets() {
             </Button>
             {cleanMsg && <span className="font-mono text-xs text-slate-600">{cleanMsg}</span>}
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            {t('DaemonSet の DELETE は 200 で、本体ではなく kind Status (status Success) が返る。ないものは 404 NotFound "daemonsets.apps \\"node-agent-ssd\\" not found"', 'DELETE on a DaemonSet returns 200 with kind Status (status Success), not the object. A missing one gives 404 NotFound "daemonsets.apps \\"node-agent-ssd\\" not found"')}
-          </p>
+          <div className="mt-2">
+            <Note>
+              {t('DaemonSet の DELETE は 200 で、本体ではなく kind Status (status Success) が返る。ないものは 404 NotFound "daemonsets.apps \\"node-agent-ssd\\" not found"', 'DELETE on a DaemonSet returns 200 with kind Status (status Success), not the object. A missing one gives 404 NotFound "daemonsets.apps \\"node-agent-ssd\\" not found"')}
+            </Note>
+          </div>
         </Card>
       </Section>
 
@@ -701,26 +696,21 @@ export function DaemonSets() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/nodes/taints">{t('Taint と Toleration', 'Taints and tolerations')}</Link> — {t('NoSchedule / NoExecute / PreferNoSchedule の違い', 'NoSchedule vs NoExecute vs PreferNoSchedule')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('nodeSelector・affinity・taint で Pod の置き場所を決める', 'Placing Pods with nodeSelector, affinity and taints')}
-          </li>
-          <li>
-            <Link to="/nodes/maintenance">{t('ノードのメンテナンス', 'Node maintenance')}</Link> —{' '}
-            {t(
+      <Related
+        links={[
+          { to: '/nodes/taints', label: t('Taint と Toleration', 'Taints and tolerations'), why: t('NoSchedule / NoExecute / PreferNoSchedule の違い', 'NoSchedule vs NoExecute vs PreferNoSchedule') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('nodeSelector・affinity・taint で Pod の置き場所を決める', 'Placing Pods with nodeSelector, affinity and taints') },
+          {
+            to: '/nodes/maintenance',
+            label: t('ノードのメンテナンス', 'Node maintenance'),
+            why: t(
               'kubectl drain は cordon してから Pod ごとに Eviction を送る。DaemonSet の Pod は cordon されたノードにも作り直されるので --ignore-daemonsets で対象から外す',
               'kubectl drain cordons the node, then sends an Eviction per Pod. DaemonSet Pods are recreated even on cordoned nodes, hence --ignore-daemonsets to leave them out',
-            )}
-          </li>
-          <li>
-            <Link to="/workloads/deployments">Deployment</Link> — {t('replicas で数を決めるワークロードとの比較', 'Compare with the workload whose count is replicas')}
-          </li>
-        </ul>
-      </Callout>
+            ),
+          },
+          { to: '/workloads/deployments', label: 'Deployment', why: t('replicas で数を決めるワークロードとの比較', 'Compare with the workload whose count is replicas') },
+        ]}
+      />
     </Page>
   );
 }
@@ -764,18 +754,20 @@ function DsStatus({ ds }: { ds: K8sObject | undefined }) {
   return (
     <Card>
       <h3 className="mb-2 text-sm font-semibold">{t('DaemonSet node-agent の status (ライブ)', 'DaemonSet node-agent status (live)')}</h3>
-      <table className="w-full text-xs">
-        <tbody>
-          {STATUS_FIELDS.map((f) => (
-            <tr key={f.key} className="border-b border-slate-100 align-top">
-              <td className="w-56 py-1 pr-2 font-mono">{f.key}</td>
-              <td className="w-12 py-1 pr-2 font-mono font-semibold">{ds ? num(ds.status?.[f.key]) : '—'}</td>
-              <td className="py-1 text-slate-600">{tr(f.meaning)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 text-xs text-slate-500">{t('すべて daemonset-controller が書く。replicas の代わりに「ノードの数」で数える', 'All written by daemonset-controller. It counts nodes instead of replicas')}</p>
+      <FieldList
+        rows={STATUS_FIELDS.map((f) => ({
+          term: (
+            <span className="flex items-baseline justify-between gap-2">
+              <span>{f.key}</span>
+              <span className="font-semibold">{ds ? num(ds.status?.[f.key]) : '—'}</span>
+            </span>
+          ),
+          desc: tr(f.meaning),
+        }))}
+      />
+      <div className="mt-3">
+        <Note>{t('すべて daemonset-controller が書く。replicas の代わりに「ノードの数」で数える', 'All written by daemonset-controller. It counts nodes instead of replicas')}</Note>
+      </div>
     </Card>
   );
 }

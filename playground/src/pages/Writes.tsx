@@ -3,12 +3,11 @@ import { ChangeFeed } from '../components/ChangeFeed';
 import { HttpExchange } from '../components/HttpExchange';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
-import { Button, Callout, Card, Expectation, Page, Section, Step } from '../components/ui';
+import { Button, Callout, Card, Expectation, FieldList, Note, Page, PresetPicker, Related, Section, Step } from '../components/ui';
 import { useCluster } from '../lib/cluster';
 import { responseJson, send, type Row } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { contentTypeRow, CT, kpath, kubeSpec, RES, webDeployment } from '../lib/kube';
-import { Link } from '../lib/router';
 import type { TraceEntry } from '../lib/trace';
 import { useRun } from '../lib/trace';
 
@@ -167,18 +166,6 @@ const VALIDATION_PRESETS: ValidationPreset[] = [
   },
 ];
 
-function PresetButtons<P extends { id: string; ok: boolean; title: Text }>({ presets, value, onChange }: { presets: P[]; value: string; onChange: (id: string) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {presets.map((p) => (
-        <Button key={p.id} small variant={p.id === value ? 'primary' : 'secondary'} onClick={() => onChange(p.id)}>
-          {p.ok ? '✅' : '❌'} {tr(p.title)}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
 function ManagersTable({ fields }: { fields: ManagedField[] }) {
   return (
     <Card>
@@ -301,13 +288,25 @@ export function Writes() {
           <p>
             API サーバーは、あなたとたくさんのコントローラが同時に書き込む<strong>共有データベース</strong>です。ロックはありません。代わりに resourceVersion による<strong>楽観的並行性制御</strong>と、フィールドごとの<strong>持ち主 (managedFields)</strong> で、他人の変更を黙って消さないようにしています。
           </p>
-          <p>このページでは、古い版での上書き (409)、PATCH の種類による違い、Server-Side Apply の所有権の衝突、dry-run とフィールド検証を順に試します。</p>
+          <p>このページでは、次の 4 つを順に試します。</p>
+          <ul>
+            <li>古い版での上書き (409)</li>
+            <li>PATCH の種類による違い</li>
+            <li>Server-Side Apply の所有権の衝突</li>
+            <li>dry-run とフィールド検証</li>
+          </ul>
         </>,
         <>
           <p>
             The API server is a <strong>shared database</strong> that you and many controllers write to at the same time. There are no locks. Instead, <strong>optimistic concurrency</strong> with resourceVersion and per-field <strong>owners (managedFields)</strong> keep anyone from silently wiping out someone else’s change.
           </p>
-          <p>This page walks through overwriting from a stale version (409), how PATCH types differ, field ownership conflicts in Server-Side Apply, and dry-run plus field validation.</p>
+          <p>This page walks through:</p>
+          <ul>
+            <li>overwriting from a stale version (409)</li>
+            <li>how PATCH types differ</li>
+            <li>field ownership conflicts in Server-Side Apply</li>
+            <li>dry-run plus field validation</li>
+          </ul>
         </>,
       )}
     >
@@ -368,12 +367,12 @@ export function Writes() {
               }}
             />
             {occ.last && occ.last.entry.request?.method === 'PUT' && <ResultSummary entry={occ.last.entry} expectOk={!otherEntry} />}
-            <p className="text-xs text-slate-500">
+            <Note>
               {t(
                 '409 を受けたら、正しいやり方は「① をもう一度 GET して最新の版に変更を載せ直し、もう一度 PUT」。① を送り直すと ③ のボディが新しい resourceVersion で作り直されるので、そのまま送れば 200 になる。',
                 'After a 409 the right move is “GET ① again, re-apply your change to the latest version, PUT again”. Re-sending ① rebuilds ③’s body with the new resourceVersion, so sending it then returns 200.',
               )}
-            </p>
+            </Note>
           </>
         )}
         <h3 className="mt-2 text-sm font-semibold">{t('PATCH でも前提条件にできる', 'PATCH can use it as a precondition too')}</h3>
@@ -401,7 +400,7 @@ export function Writes() {
       </Step>
 
       <Step n={2} title={t('PATCH の種類', 'PATCH types')}>
-        <PresetButtons presets={PATCH_PRESETS} value={patchId} onChange={setPatchId} />
+        <PresetPicker presets={PATCH_PRESETS} value={patchId} onChange={setPatchId} />
         <Expectation ok={patchPreset.ok}>{tr(patchPreset.explain)}</Expectation>
         <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
           <code>{patchPreset.contentType}</code> — {contentTypeRow(patchPreset.contentType).hint}
@@ -444,7 +443,7 @@ export function Writes() {
             'With Server-Side Apply you send a declaration holding only the fields you want to manage. The API server records an owner (manager) per field and stops you with a 409 when you try to write a different value to a field someone else owns. Send them in order.',
           )}
         </p>
-        <PresetButtons presets={APPLY_PRESETS} value={applyId} onChange={setApplyId} />
+        <PresetPicker presets={APPLY_PRESETS} value={applyId} onChange={setApplyId} />
         {web && (web.spec?.replicas ?? 3) !== 3 && (applyId === 'teamA' || applyId === 'teamB') && (
           <Callout kind="warn">
             {t(
@@ -474,12 +473,12 @@ export function Writes() {
           </ResultSummary>
         )}
         {managers && <ManagersTable fields={managers} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'k3s ではコントローラ・kubelet が同じプロセスなので、status を書いた manager は "k3s" (operation Update, subresource status) になる。playground は fieldManager=playground で作ったので "playground"。',
             'In k3s the controllers and kubelets share one process, so whoever wrote status shows as "k3s" (operation Update, subresource status). The playground created it with fieldManager=playground, hence "playground".',
           )}
-        </p>
+        </Note>
         <div className="flex items-center gap-2">
           <Button small variant="secondary" disabled={restoring || !web || web.spec?.replicas === 3} onClick={() => void restore()}>
             {t('replicas を 3 に戻す', 'Restore replicas to 3')}
@@ -492,7 +491,7 @@ export function Writes() {
       </Step>
 
       <Step n={4} title={t('dry-run とフィールド検証', 'Dry-run and field validation')}>
-        <PresetButtons presets={VALIDATION_PRESETS} value={valId} onChange={setValId} />
+        <PresetPicker presets={VALIDATION_PRESETS} value={valId} onChange={setValId} />
         <Expectation ok={valPreset.ok}>{tr(valPreset.explain)}</Expectation>
         <HttpExchange
           spec={kubeSpec({ label: t(`${valManifest.metadata.name} を作成 (dry-run)`, `Create ${valManifest.metadata.name} (dry-run)`), method: 'POST', path: kpath(RES.deployments), body: valBody, params: [FM_PLAYGROUND, ...valParams] })}
@@ -538,16 +537,8 @@ export function Writes() {
 
       <Section title={t('エラーの意味', 'What the errors mean')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-56 py-1 pr-2">{t('エラー', 'Error')}</th>
-                <th className="py-1 pr-2">{t('原因', 'Cause')}</th>
-                <th className="w-64 py-1">{t('対処', 'Fix')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
+          <FieldList
+            rows={[
                 {
                   err: '409 Conflict "the object has been modified"',
                   cause: t('送った resourceVersion (PUT のボディ / PATCH の前提条件) が古い。間に誰かが書いた', 'The resourceVersion you sent (PUT body / PATCH precondition) is stale: someone wrote in between'),
@@ -566,15 +557,16 @@ export function Writes() {
                 },
                 { err: '422 "fieldManager: Required value"', cause: t('apply に fieldManager が無い', 'Apply without fieldManager'), fix: t('?fieldManager=<名前> を付ける', 'Add ?fieldManager=<name>') },
                 { err: '400 "strict decoding error: unknown field"', cause: t('fieldValidation=Strict で、知らないフィールドがある (タイプミス)', 'fieldValidation=Strict and an unknown field (a typo)'), fix: t('フィールド名を直す (kubectl explain で確認)', 'Fix the field name (check with kubectl explain)') },
-              ].map((r) => (
-                <tr key={r.err} className="border-b border-slate-100 align-top">
-                  <td className="py-1.5 pr-2 font-mono">{r.err}</td>
-                  <td className="py-1.5 pr-2">{r.cause}</td>
-                  <td className="py-1.5">{r.fix}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            ].map((r) => ({
+              term: r.err,
+              desc: r.cause,
+              meta: (
+                <>
+                  {t('対処', 'Fix')}: {r.fix}
+                </>
+              ),
+            }))}
+          />
         </Card>
       </Section>
 
@@ -598,19 +590,13 @@ export function Writes() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/basics/watch">{t('Watch と resourceVersion', 'Watch and resourceVersion')}</Link> — {t('同じ resourceVersion が watch のカーソルにもなる', 'the same resourceVersion is also the watch cursor')}
-          </li>
-          <li>
-            <Link to="/basics/resources">{t('すべては API オブジェクト', 'Everything is an API object')}</Link> — {t('REST の規則と kubectl の対応', 'REST rules and their kubectl equivalents')}
-          </li>
-          <li>
-            <Link to="/extend/controller">{t('自作コントローラ', 'A home-made controller')}</Link> — {t('コントローラは SSA (force=true) で子の Deployment を書く', 'the controller writes its child Deployment with SSA (force=true)')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion'), why: t('同じ resourceVersion が watch のカーソルにもなる', 'the same resourceVersion is also the watch cursor') },
+          { to: '/basics/resources', label: t('すべては API オブジェクト', 'Everything is an API object'), why: t('REST の規則と kubectl の対応', 'REST rules and their kubectl equivalents') },
+          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller'), why: t('コントローラは SSA (force=true) で子の Deployment を書く', 'the controller writes its child Deployment with SSA (force=true)') },
+        ]}
+      />
     </Page>
   );
 }

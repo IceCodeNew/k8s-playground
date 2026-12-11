@@ -5,13 +5,12 @@ import { HttpExchange } from '../components/HttpExchange';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Page, Section, Step } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Note, Page, PresetPicker, Related, Section, Step } from '../components/ui';
 import { DEMO_IMAGE } from '../lib/catalog';
 import { getObject, listOf, ownerOf, useCluster } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun, type Run, type TraceEntry } from '../lib/trace';
 
 const BAD_IMAGE = 'traefik/whoami:v9.9.9';
@@ -189,19 +188,26 @@ export function Rollout() {
             Deployment の Pod テンプレートを変えると、deployment-controller は<strong>新しい ReplicaSet</strong>を作り、新旧 2 つの ReplicaSet の replicas を少しずつ付け替えます。止まらずに入れ替える
             (ローリングアップデート) のは、この「2 つの数を動かす」ループです。
           </p>
-          <p>
-            このページでは、ReplicaSet ごとの数をバーでライブ表示しながら、新バージョン・戦略の違い・壊れたイメージ・ロールバックを本物のクラスタで試します。ロールバックも特別な命令ではなく、テンプレートを元に戻すだけです。
-          </p>
+          <p>このページでは、ReplicaSet ごとの数をバーでライブ表示しながら、本物のクラスタで次を試します。</p>
+          <ul>
+            <li>新バージョン</li>
+            <li>戦略の違い</li>
+            <li>壊れたイメージ</li>
+            <li>ロールバック — 特別な命令ではなく、テンプレートを元に戻すだけ</li>
+          </ul>
         </>,
         <>
           <p>
             When you change a Deployment’s Pod template, deployment-controller creates a <strong>new ReplicaSet</strong> and gradually shifts replicas from the old ReplicaSet to the new one. A rolling update is
             just this loop moving two numbers.
           </p>
-          <p>
-            This page shows each ReplicaSet’s counts as live bars while you try a new version, different strategies, a broken image and a rollback on a real cluster. Rolling back is not a special command
-            either: you put the template back.
-          </p>
+          <p>This page shows each ReplicaSet’s counts as live bars while you try, on a real cluster:</p>
+          <ul>
+            <li>a new version</li>
+            <li>different strategies</li>
+            <li>a broken image</li>
+            <li>a rollback — not a special command either: you put the template back</li>
+          </ul>
         </>,
       )}
     >
@@ -214,10 +220,11 @@ export function Rollout() {
       <Step n={0} title={t('見える速さにする (minReadySeconds 5)', 'Make it watchable (minReadySeconds 5)')} done={Number(web?.spec?.minReadySeconds ?? 0) >= 5}>
         <p className="text-sm text-slate-600">
           {t(
-            'whoami はすぐ起動するので、そのままだとロールアウトは約 2 秒で終わってしまう。minReadySeconds は「Ready になってからこの秒数たって初めて available と数える」設定。5 にすると 3 レプリカの入れ替えに約 16 秒かかり、available が ready より 5 秒遅れて増える (実測)。',
-            'whoami starts instantly, so a rollout finishes in about 2 s. minReadySeconds means “count a Pod as available only after it has been Ready this long”. With 5, swapping 3 replicas takes about 16 s and available lags ready by 5 s (measured).',
+            'whoami はすぐ起動するので、そのままだとロールアウトは約 2 秒で終わってしまう。minReadySeconds は「Ready になってからこの秒数たって初めて available と数える」設定。',
+            'whoami starts instantly, so a rollout finishes in about 2 s. minReadySeconds means “count a Pod as available only after it has been Ready this long”.',
           )}
         </p>
+        <Note>{t('実測: 5 にすると 3 レプリカの入れ替えに約 16 秒かかり、available が ready より 5 秒遅れて増える。', 'Measured: with 5, swapping 3 replicas takes about 16 s and available lags ready by 5 s.')}</Note>
         <Expectation ok>{t('200。テンプレートは変わらないので新しい ReplicaSet はできない', '200. The template does not change, so no new ReplicaSet appears')}</Expectation>
         <HttpExchange
           spec={patchSpec(t('web に minReadySeconds 5', 'Set minReadySeconds 5 on web'), { spec: { minReadySeconds: 5 } }, CT.merge)}
@@ -229,7 +236,7 @@ export function Rollout() {
         {s0.last && <ResultSummary entry={s0.last.entry} expectOk />}
       </Step>
 
-      <Step n={1} title={t('✅ 新しいバージョン (v2) を出す', '✅ Ship a new version (v2)')} done={!!s1.last}>
+      <Step n={1} title={t('新しいバージョン (v2) を出す', 'Ship a new version (v2)')} done={!!s1.last}>
         <Expectation ok>
           {t(
             <>
@@ -242,25 +249,21 @@ export function Rollout() {
             </>,
           )}
         </Expectation>
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'Strategic Merge Patch なので containers は name (whoami) をキーにマージされ、image や readinessProbe はそのまま残る。同じボディを merge-patch で送ると containers が丸ごと置き換わり 422 になる。',
             'This is a Strategic Merge Patch, so containers merge by name (whoami) and image and readinessProbe stay. The same body as a merge-patch replaces the whole containers list and returns 422.',
           )}
-        </p>
+        </Note>
         <HttpExchange spec={patchSpec(t('web を v2 に', 'Roll web to v2'), { spec: { template: templateFor('v2') } })} runId={s1.runId} disabled={!web} sendLabel={t('PATCH', 'PATCH')} onResponse={s1.finish} />
         {s1.last && <ResultSummary entry={s1.last.entry} expectOk />}
         <Trace run={s1} title={t('v2 へのロールアウトのシーケンス図', 'Sequence diagram of the v2 rollout')} />
       </Step>
 
       <Step n={2} title={t('戦略を変えて入れ替える', 'Swap with a different strategy')}>
-        <div className="flex flex-wrap gap-2">
-          {STRATEGIES.map((s) => (
-            <Button key={s.id} small variant={s.id === strategyId ? 'primary' : 'secondary'} onClick={() => setStrategyId(s.id)}>
-              ✅ {tr(s.title)}
-            </Button>
-          ))}
-          <span className="ml-2 text-xs text-slate-500">{t('次のバージョン', 'Next version')}:</span>
+        <PresetPicker presets={STRATEGIES.map((s) => ({ id: s.id, ok: true, title: s.title }))} value={strategyId} onChange={setStrategyId} />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-slate-500">{t('次のバージョン', 'Next version')}:</span>
           {['v3', 'v4', 'v5'].map((v) => (
             <Button key={v} small variant={v === nextVersion ? 'primary' : 'ghost'} onClick={() => setNextVersion(v)}>
               {v}
@@ -286,7 +289,7 @@ export function Rollout() {
         <Trace run={s2} title={t('この入れ替えのシーケンス図', 'Sequence diagram of this swap')} />
       </Step>
 
-      <Step n={3} title={t('❌ 存在しないイメージを出す', '❌ Ship an image that does not exist')}>
+      <Step n={3} title={t('存在しないイメージを出す (失敗する)', 'Ship an image that does not exist (fails)')}>
         <Expectation ok={false}>
           {t(
             <>
@@ -299,12 +302,12 @@ export function Rollout() {
             </>,
           )}
         </Expectation>
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             '注: 1 Pod だけ・古い 3 Pod は残る、は既定の戦略 (25% / 25%) で測った結果。Step 2 で戦略を変えたなら、Pod の数は変わりうる。',
             'Note: “only 1 new Pod, old 3 stay” was measured with the default strategy (25% / 25%). If you changed the strategy in Step 2, the counts may differ.',
           )}
-        </p>
+        </Note>
         <HttpExchange
           spec={patchSpec(t(`web のイメージを ${BAD_IMAGE} に`, `Set web’s image to ${BAD_IMAGE}`), {
             spec: { progressDeadlineSeconds: 15, template: { spec: { containers: [{ name: 'whoami', image: BAD_IMAGE }] } } },
@@ -436,22 +439,14 @@ export function Rollout() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link> — {t('Deployment → ReplicaSet → Pod の連鎖', 'the Deployment → ReplicaSet → Pod chain')}
-          </li>
-          <li>
-            <Link to="/workloads/probes">{t('readiness と liveness', 'Readiness and liveness')}</Link> — {t('「Ready」を誰がどう決めるか (ロールアウトはこれを待つ)', 'who decides “Ready” and how (rollouts wait for it)')}
-          </li>
-          <li>
-            <Link to="/basics/writes">{t('書き込みの種類', 'Kinds of writes')}</Link> — {t('merge-patch と Strategic Merge Patch の違い', 'merge-patch vs Strategic Merge Patch')}
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('pod-template-hash ラベルで新旧の Pod を分ける', 'the pod-template-hash label separates old and new Pods')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('Deployment → ReplicaSet → Pod の連鎖', 'the Deployment → ReplicaSet → Pod chain') },
+          { to: '/workloads/probes', label: t('readiness と liveness', 'Readiness and liveness'), why: t('「Ready」を誰がどう決めるか (ロールアウトはこれを待つ)', 'who decides “Ready” and how (rollouts wait for it)') },
+          { to: '/basics/writes', label: t('書き込みの種類', 'Kinds of writes'), why: t('merge-patch と Strategic Merge Patch の違い', 'merge-patch vs Strategic Merge Patch') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('pod-template-hash ラベルで新旧の Pod を分ける', 'the pod-template-hash label separates old and new Pods') },
+        ]}
+      />
     </Page>
   );
 }

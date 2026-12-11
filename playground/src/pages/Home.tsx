@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ClusterBoard } from '../components/ClusterBoard';
-import { Badge, Button, Callout, Card, CopyButton, Page, Section } from '../components/ui';
+import { Badge, Button, Callout, Card, CopyButton, FieldList, Note, Page, Points, Section } from '../components/ui';
 import { adminApi } from '../lib/admin';
 import { IDENTITIES, KIND_INFO, NODE_INFO } from '../lib/catalog';
 import { listOf, nodeReady, taintText, useCluster } from '../lib/cluster';
@@ -189,136 +189,111 @@ function ConnectionInfo() {
   return (
     <Section title={t('接続情報', 'Connection info')}>
       <Card>
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 text-left text-slate-500">
-              <th className="w-48 py-1">{t('相手', 'Endpoint')}</th>
-              <th className="py-1">URL</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-b border-slate-100 align-top">
-              <td className="py-1.5 pr-2">
-                <div className="font-semibold text-slate-800">{t('この playground', 'This playground')}</div>
-                <div className="text-[11px] text-slate-500">{t('いま見ている画面', 'The UI you are looking at')}</div>
-              </td>
-              <td className="py-1.5">
-                <UrlCell href={config.playgroundUrl} open />
-              </td>
-            </tr>
-            <tr className="border-b border-slate-100 align-top">
-              <td className="py-1.5 pr-2">
-                <div className="font-semibold text-slate-800">kube-apiserver</div>
-                <div className="text-[11px] text-slate-500">
+        <FieldList
+          rows={[
+            { term: t('この playground', 'This playground'), desc: <UrlCell href={config.playgroundUrl} open />, meta: t('いま見ている画面', 'The UI you are looking at') },
+            {
+              term: 'kube-apiserver',
+              desc: <UrlCell href={config.kubeUrl} />,
+              meta: (
+                <>
                   {t('k3s ', 'k3s ')}
                   {config.version ?? ''}
                   {t('。下のトークンを Bearer で付ける', '. Send one of the tokens below as a Bearer token')}
-                </div>
-              </td>
-              <td className="py-1.5">
-                <UrlCell href={config.kubeUrl} />
-              </td>
-            </tr>
-            <tr className="border-b border-slate-100 align-top">
-              <td className="py-1.5 pr-2">
-                <div className="font-semibold text-slate-800">NodePort 30080</div>
-                <div className="text-[11px] text-slate-500">{t('Service web を作るとここに届く (kube-proxy 経由)', 'Reaches the web Service once you create it (through kube-proxy)')}</div>
-              </td>
-              <td className="py-1.5">
-                <UrlCell href={`${config.nodePortUrl}/api`} open />
-              </td>
-            </tr>
-            <tr className="align-top">
-              <td className="py-1.5 pr-2">
-                <div className="font-semibold text-slate-800">kubectl</div>
-                <div className="text-[11px] text-slate-500">{t('k3s が書き出した管理者の kubeconfig (リポジトリ直下で)', 'The admin kubeconfig k3s wrote out (run from the repository root)')}</div>
-              </td>
-              <td className="py-1.5">
+                </>
+              ),
+            },
+            {
+              term: 'NodePort 30080',
+              desc: <UrlCell href={`${config.nodePortUrl}/api`} open />,
+              meta: t('Service web を作るとここに届く (kube-proxy 経由)', 'Reaches the web Service once you create it (through kube-proxy)'),
+            },
+            {
+              term: 'kubectl',
+              desc: (
                 <div className="flex items-start gap-2">
                   <pre className="flex-1 rounded bg-slate-100 px-2 py-1 font-mono text-[11px] whitespace-pre-wrap">{kubectl}</pre>
                   <CopyButton text={kubectl} />
                 </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              ),
+              meta: t('k3s が書き出した管理者の kubeconfig (リポジトリ直下で)', 'The admin kubeconfig k3s wrote out (run from the repository root)'),
+            },
+          ]}
+        />
       </Card>
       <Card>
-        <h3 className="mb-1 text-xs font-semibold text-slate-600">{t('ユーザーとトークン (k3s/tokens.csv。kube-apiserver の --token-auth-file)', 'Users and tokens (k3s/tokens.csv, the kube-apiserver --token-auth-file)')}</h3>
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 text-left text-slate-500">
-              <th className="w-20 py-1 pr-3">{t('ユーザー', 'User')}</th>
-              <th className="w-28 py-1 pr-3">{t('トークン', 'Token')}</th>
-              <th className="w-32 py-1 pr-3">{t('グループ', 'Groups')}</th>
-              <th className="py-1">{t('できること', 'What it can do')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {IDENTITIES.map((u) => (
-              <tr key={u.id} className="border-b border-slate-100 align-top">
-                <td className="py-1.5 pr-3 font-mono font-semibold">{u.user}</td>
-                <td className="py-1.5 pr-3 font-mono">{config.tokens[u.id]}</td>
-                <td className="py-1.5 pr-3 font-mono">{u.groups.join(', ')}</td>
-                <td className="py-1.5 text-slate-700">{tr(u.summary)}</td>
-              </tr>
-            ))}
-            <tr className="align-top">
-              <td className="py-1.5 pr-3 font-mono text-slate-500">—</td>
-              <td className="py-1.5 pr-3 font-mono text-slate-500">{t('(なし)', '(none)')}</td>
-              <td className="py-1.5 pr-3" />
-              <td className="py-1.5 text-slate-700">
-                {t('k3s は匿名アクセスを無効にしているので、/version や /healthz も含めて 401 Unauthorized', 'k3s disables anonymous access, so everything (even /version and /healthz) is 401 Unauthorized')}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div className="mt-2 flex items-start gap-2">
+        <h3 className="mb-2 text-xs font-semibold text-slate-600">
+          {t('ユーザーとトークン', 'Users and tokens')}{' '}
+          <span className="font-normal text-slate-500">{t('(k3s/tokens.csv。kube-apiserver の --token-auth-file)', '(k3s/tokens.csv, the kube-apiserver --token-auth-file)')}</span>
+        </h3>
+        <FieldList
+          rows={[
+            ...IDENTITIES.map((u) => ({
+              term: <span className="font-semibold">{u.user}</span>,
+              desc: tr(u.summary),
+              meta: (
+                <>
+                  {t('トークン', 'Token')} <code>{config.tokens[u.id]}</code> · {t('グループ', 'Groups')} <code>{u.groups.join(', ')}</code>
+                </>
+              ),
+            })),
+            {
+              term: <span className="text-slate-500">—</span>,
+              desc: t('k3s は匿名アクセスを無効にしているので、/version や /healthz も含めて 401 Unauthorized', 'k3s disables anonymous access, so everything (even /version and /healthz) is 401 Unauthorized'),
+              meta: (
+                <>
+                  {t('トークン', 'Token')} {t('(なし)', '(none)')}
+                </>
+              ),
+            },
+          ]}
+        />
+        <div className="mt-3 flex items-start gap-2">
           <pre className="flex-1 rounded bg-slate-100 px-2 py-1 font-mono text-[11px] whitespace-pre-wrap">{curl}</pre>
           <CopyButton text={curl} />
         </div>
-        <p className="mt-1 text-[11px] text-slate-500">
-          {t(
-            'curl で試すときの例 (-k は証明書の検証を省く。playground サーバーは kubeconfig の CA で検証している)',
-            'An example for curl (-k skips certificate verification; the playground server verifies with the CA from the kubeconfig)',
-          )}
-        </p>
+        <div className="mt-1">
+          <Note>
+            {t(
+              'curl で試すときの例 (-k は証明書の検証を省く。playground サーバーは kubeconfig の CA で検証している)',
+              'An example for curl (-k skips certificate verification; the playground server verifies with the CA from the kubeconfig)',
+            )}
+          </Note>
+        </div>
       </Card>
       <Card>
-        <h3 className="mb-1 text-xs font-semibold text-slate-600">{t('ノード (docker compose のコンテナ 1 つが 1 ノード)', 'Nodes (one docker compose container per node)')}</h3>
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 text-left text-slate-500">
-              <th className="w-28 py-1 pr-3">{t('ノード', 'Node')}</th>
-              <th className="w-16 py-1 pr-3">Ready</th>
-              <th className="w-56 py-1 pr-3">{t('ラベル / taint', 'Labels / taints')}</th>
-              <th className="py-1">{t('役割', 'Role')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(nodes.length ? nodes.map((n) => n.metadata.name) : config.seedNodes.nodes.map((n) => n.name)).map((name) => {
-              const n = nodes.find((x) => x.metadata.name === name);
-              return (
-                <tr key={name} className="border-b border-slate-100 align-top">
-                  <td className="py-1.5 pr-3 font-mono font-semibold">{name}</td>
-                  <td className="py-1.5 pr-3">{n ? <Badge color={nodeReady(n) === 'True' ? 'green' : 'red'}>{nodeReady(n)}</Badge> : '—'}</td>
-                  <td className="py-1.5 pr-3 font-mono text-[11px]">
-                    {['topology.kubernetes.io/zone', 'disktype', 'gpu']
-                      .filter((k) => n?.metadata.labels?.[k])
-                      .map((k) => `${k.replace('topology.kubernetes.io/', '')}=${n?.metadata.labels?.[k]}`)
-                      .join(' ')}
-                    {(n?.spec?.taints ?? []).map((x) => (
-                      <div key={taintText(x)} className="text-rose-700">
-                        {taintText(x)}
-                      </div>
-                    ))}
-                  </td>
-                  <td className="py-1.5 text-slate-700">{NODE_INFO[name] && tr(NODE_INFO[name])}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <h3 className="mb-2 text-xs font-semibold text-slate-600">
+          {t('ノード', 'Nodes')} <span className="font-normal text-slate-500">{t('(docker compose のコンテナ 1 つが 1 ノード)', '(one docker compose container per node)')}</span>
+        </h3>
+        <FieldList
+          rows={(nodes.length ? nodes.map((n) => n.metadata.name) : config.seedNodes.nodes.map((n) => n.name)).map((name) => {
+            const n = nodes.find((x) => x.metadata.name === name);
+            const labels = ['topology.kubernetes.io/zone', 'disktype', 'gpu']
+              .filter((k) => n?.metadata.labels?.[k])
+              .map((k) => `${k.replace('topology.kubernetes.io/', '')}=${n?.metadata.labels?.[k]}`)
+              .join(' ');
+            const taints = (n?.spec?.taints ?? []).map((x) => taintText(x));
+            return {
+              term: (
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{name}</span>
+                  {n ? <Badge color={nodeReady(n) === 'True' ? 'green' : 'red'}>Ready: {nodeReady(n)}</Badge> : <span className="text-slate-400">—</span>}
+                </span>
+              ),
+              desc: NODE_INFO[name] && tr(NODE_INFO[name]),
+              meta: (labels !== '' || taints.length > 0) && (
+                <span className="font-mono">
+                  {labels}
+                  {taints.map((x) => (
+                    <span key={x} className="block text-rose-700">
+                      {x}
+                    </span>
+                  ))}
+                </span>
+              ),
+            };
+          })}
+        />
       </Card>
       <Callout kind="warn">
         {t(
@@ -351,7 +326,8 @@ function ResetTools() {
     }
   };
   return (
-    <Callout kind="k8s" title={t('元に戻す', 'Put things back')}>
+    <Card>
+      <h3 className="mb-2 text-sm font-semibold text-slate-800">{t('元に戻す', 'Put things back')}</h3>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" small disabled={!!busy} onClick={() => void run('reset')}>
           {busy === 'reset' ? t('片付け中…', 'Cleaning up…') : t('demo 名前空間を片付ける', 'Clean up the demo namespace')}
@@ -361,7 +337,8 @@ function ResetTools() {
         </Button>
         {result && <span className="text-xs">{result}</span>}
       </div>
-      <p className="mt-2">
+      <div className="mt-2">
+        <Note>
         {t(
           <>
             どちらも playground サーバーが admin として送り、HTTP トレースに残ります。クラスタごと初期状態に戻すなら <code>docker compose down -v &amp;&amp; docker compose up -d</code> (約 1 分)。
@@ -370,15 +347,16 @@ function ResetTools() {
             Both are sent by the playground server as admin and show up in the HTTP trace. To reset the whole cluster, run <code>docker compose down -v &amp;&amp; docker compose up -d</code> (about a minute).
           </>,
         )}
-      </p>
-    </Callout>
+        </Note>
+      </div>
+    </Card>
   );
 }
 
 function CastDiagram() {
   const box = (x: number, y: number, w: number, h: number, fill: string, stroke: string) => <rect x={x} y={y} width={w} height={h} rx={8} fill={fill} stroke={stroke} />;
   return (
-    <svg viewBox="0 0 860 330" className="w-full" role="img" aria-label={t('playground の構成', 'How the playground is put together')}>
+    <svg viewBox="0 0 860 230" className="w-full" role="img" aria-label={t('playground の構成', 'How the playground is put together')}>
       <defs>
         <marker id="home-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="#64748b" />
@@ -465,21 +443,6 @@ function CastDiagram() {
           <line x1={w.x - 2} y1={(w.y ?? 10) + 50} x2={472} y2={66} stroke="#64748b" strokeDasharray="4 3" markerEnd="url(#home-arrow)" />
         </g>
       ))}
-      <text x={20} y={250} fontSize={12} fill="#334155">
-        {t(
-          '点線: どのコンポーネントも kube-apiserver だけと話す (watch で変化を受け取り、オブジェクトを書く)。コンポーネント同士は直接呼び合わない',
-          'Dashed: every component talks only to the kube-apiserver (receives changes via watch, writes objects). Components never call each other directly',
-        )}
-      </text>
-      <text x={20} y={272} fontSize={12} fill="#334155">
-        {t(
-          '実線: あなたの操作は playground サーバーが中継し、すべて右の HTTP トレースに残る',
-          'Solid: your actions are relayed by the playground server, and every one of them lands in the HTTP trace on the right',
-        )}
-      </text>
-      <text x={20} y={294} fontSize={12} fill="#334155">
-        {t('NodePort 30080 はホストの 127.0.0.1:30080 に出してある (kube-proxy が Pod に振り分ける)', 'NodePort 30080 is published on the host as 127.0.0.1:30080 (kube-proxy spreads it over the Pods)')}
-      </text>
     </svg>
   );
 }
@@ -493,27 +456,37 @@ export function Home() {
           <p>
             {t(
               <>
-                「Kubernetes が複雑」なのではなく、Kubernetes が引き受けている<strong>分散システムそのもの</strong>が複雑です。どこで動かすか、何個動かすか、落ちたら戻す、動き回る相手を見つける、死んだのか遅いだけなのか判断する — どれも Kubernetes が無くても誰かが解く問題です。
+                「Kubernetes が複雑」なのではなく、Kubernetes が引き受けている<strong>分散システムそのもの</strong>が複雑です。次のどれも、Kubernetes が無くても誰かが解く問題です。
               </>,
               <>
-                Kubernetes is not what is complex; the <strong>distributed system</strong> it takes on is. Where to run, how many copies, bringing them back when they die, finding instances that move around,
-                telling a dead machine from a slow one — someone has to solve these with or without Kubernetes.
+                Kubernetes is not what is complex; the <strong>distributed system</strong> it takes on is. Someone has to solve each of these, with or without Kubernetes:
               </>,
             )}
           </p>
+          <ul>
+            <li>{t('どこで動かすか', 'where to run')}</li>
+            <li>{t('何個動かすか', 'how many copies')}</li>
+            <li>{t('落ちたら戻す', 'bringing them back when they die')}</li>
+            <li>{t('動き回る相手を見つける', 'finding instances that move around')}</li>
+            <li>{t('死んだのか遅いだけなのか判断する', 'telling a dead machine from a slow one')}</li>
+          </ul>
           <p>
             {t(
               <>
                 それでも「リソースの種類が多い」「ラベルセレクタで多対多につながる」という Kubernetes 自身の複雑さは残ります。この playground は、docker compose で起動した 3 ノードの本物のクラスタ (k3s{' '}
-                {config.version ?? ''}) に HTTP を送りながら、その複雑さが<strong>同じ形の API オブジェクト</strong>と<strong>それぞれが自分の差だけを埋める制御ループ</strong>と<strong>4 種類のつながり</strong>に分解できることを確かめる場所です。
+                {config.version ?? ''}) に HTTP を送りながら、その複雑さが次の 3 つに分解できることを確かめる場所です。
               </>,
               <>
                 Kubernetes’ own complexity still remains: many resource kinds, linked many-to-many by label selectors. This playground lets you send HTTP to a real three-node cluster (k3s {config.version ?? ''}) started by
-                docker compose, and check that this complexity breaks down into <strong>API objects of one shape</strong>, <strong>control loops that each close only their own gap</strong>, and{' '}
-                <strong>four kinds of links</strong>.
+                docker compose, and check that this complexity breaks down into:
               </>,
             )}
           </p>
+          <ul>
+            <li>{t('同じ形の API オブジェクト', 'API objects of one shape')}</li>
+            <li>{t('それぞれが自分の差だけを埋める制御ループ', 'control loops that each close only their own gap')}</li>
+            <li>{t('4 種類のつながり', 'four kinds of links')}</li>
+          </ul>
           <p>
             {t(
               <>
@@ -536,11 +509,11 @@ export function Home() {
             'One kind at a time. Each page creates real objects so you can look at their fields and at the component that acts on them.',
           )}
         </p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
           {BASICS.map((b) => (
-            <Link key={b.to} to={b.to} className="block rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition-colors hover:border-indigo-400">
-              <div className="font-mono text-sm font-semibold text-slate-900">{b.title}</div>
-              <div className="mt-1 text-[11px] leading-relaxed text-slate-600">{tr(b.what)}</div>
+            <Link key={b.to} to={b.to} className="block rounded-lg border border-slate-200 bg-white p-3 transition-colors hover:border-indigo-400">
+              <div className="font-mono text-sm font-semibold break-words text-slate-900">{b.title}</div>
+              <div className="mt-1 text-xs leading-relaxed text-slate-600">{tr(b.what)}</div>
             </Link>
           ))}
         </div>
@@ -551,18 +524,17 @@ export function Home() {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-52 py-1 pr-3">{t('問題', 'Problem')}</th>
-                <th className="py-1 pr-3">{t('Kubernetes の答え (リソース / コントローラ)', 'Kubernetes’ answer (resource / controller)')}</th>
-                <th className="w-48 py-1">{t('試すページ', 'Try it')}</th>
+                <th className="w-56 py-1 pr-3">{t('問題', 'Problem')}</th>
+                <th className="py-1">{t('Kubernetes の答え (リソース / コントローラ) と試すページ', 'Kubernetes’ answer (resource / controller) and where to try it')}</th>
               </tr>
             </thead>
             <tbody>
               {COMPLEXITY.map((c) => (
-                <tr key={c.to} className="border-b border-slate-100 align-top">
-                  <td className="py-1.5 pr-3 font-semibold text-slate-800">{tr(c.problem)}</td>
-                  <td className="py-1.5 pr-3 text-slate-700">{tr(c.answer)}</td>
-                  <td className="py-1.5">
-                    <Link to={c.to} className="text-indigo-700 hover:underline">
+                <tr key={c.to} className="border-b border-slate-100 align-top last:border-0">
+                  <td className="py-2 pr-3 font-semibold text-slate-800">{tr(c.problem)}</td>
+                  <td className="py-2 text-slate-700">
+                    <div>{tr(c.answer)}</div>
+                    <Link to={c.to} className="mt-0.5 inline-block text-indigo-700 hover:underline">
                       {tr(c.page)} →
                     </Link>
                   </td>
@@ -587,6 +559,17 @@ export function Home() {
       <Section title={t('登場人物', 'The cast')}>
         <Card>
           <CastDiagram />
+          <Points
+            className="mt-3"
+            items={[
+              t(
+                '点線: どのコンポーネントも kube-apiserver だけと話す (watch で変化を受け取り、オブジェクトを書く)。コンポーネント同士は直接呼び合わない',
+                'Dashed: every component talks only to the kube-apiserver (receives changes via watch, writes objects). Components never call each other directly',
+              ),
+              t('実線: あなたの操作は playground サーバーが中継し、すべて右の HTTP トレースに残る', 'Solid: your actions are relayed by the playground server, and every one of them lands in the HTTP trace on the right'),
+              t('NodePort 30080 はホストの 127.0.0.1:30080 に出してある (kube-proxy が Pod に振り分ける)', 'NodePort 30080 is published on the host as 127.0.0.1:30080 (kube-proxy spreads it over the Pods)'),
+            ]}
+          />
         </Card>
         <ClusterBoard title={t('いまのクラスタ (名前空間 demo の Pod)', 'The cluster right now (Pods in the demo namespace)')} />
       </Section>
@@ -617,12 +600,20 @@ export function Home() {
             <li>
               {t(
                 <>
-                  別のユーザーで試すなら <code>kubectl config set-credentials bob --token=bob-token</code> で利用者を足してから <code>kubectl --user=bob get secrets -n demo</code> (→ 403)。
+                  別のユーザーで試すなら <code>kubectl config set-credentials bob --token=bob-token</code> で利用者を足してから <code>kubectl --user=bob get secrets -n demo</code> (→ 403)
+                </>,
+                <>
+                  To act as another user, add it with <code>kubectl config set-credentials bob --token=bob-token</code>, then run <code>kubectl --user=bob get secrets -n demo</code> (→ 403)
+                </>,
+              )}
+            </li>
+            <li>
+              {t(
+                <>
                   <code>kubectl --token=bob-token …</code> だけだと、kubeconfig の管理者のクライアント証明書が先に認証されて system:admin のまま動きます
                 </>,
                 <>
-                  To act as another user, add it with <code>kubectl config set-credentials bob --token=bob-token</code>, then run <code>kubectl --user=bob get secrets -n demo</code> (→ 403). With just{' '}
-                  <code>kubectl --token=bob-token …</code> the admin client certificate in the kubeconfig authenticates first and you stay system:admin
+                  With just <code>kubectl --token=bob-token …</code> the admin client certificate in the kubeconfig authenticates first and you stay system:admin
                 </>,
               )}
             </li>

@@ -4,7 +4,7 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { getObject, listOf, podReady, useCluster, type K8sObject } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
@@ -197,9 +197,15 @@ export function Pdb() {
             PodDisruptionBudget は「この Pod たちは、<strong>自発的な退避</strong>で同時にいくつまで減ってよいか」を宣言するオブジェクトです。ノードの保守 (drain) のように、Pod を
             <strong>Eviction API</strong> 経由で追い出すときに API サーバーが確かめます。普通の DELETE やノード障害は止めません。
           </p>
+          <p>数を数えて status を書くのは kube-controller-manager の disruption-controller です。このページでは本物の API で次を確かめます:</p>
+          <ul>
+            <li>minAvailable / maxUnavailable の丸め方</li>
+            <li>status の読み方</li>
+            <li>Eviction の 201 と 429</li>
+            <li>ちょっと変わったケース</li>
+          </ul>
           <p>
-            数を数えて status を書くのは kube-controller-manager の disruption-controller です。このページでは minAvailable / maxUnavailable の丸め方、status の読み方、Eviction の 201 と
-            429、ちょっと変わったケースを、本物の API で確かめます。drain の中で PDB がどう効くかは <Link to="/nodes/maintenance">ノードの保守</Link> で扱います。
+            drain の中で PDB がどう効くかは <Link to="/nodes/maintenance">ノードの保守</Link> で扱います。
           </p>
         </>,
         <>
@@ -207,9 +213,15 @@ export function Pdb() {
             A PodDisruptionBudget declares “how many of these Pods may be down at once through <strong>voluntary evictions</strong>”. The API server checks it when a Pod is removed through the
             <strong> Eviction API</strong>, as node maintenance (drain) does. It does not stop a plain DELETE or a node failure.
           </p>
+          <p>The disruption-controller inside kube-controller-manager counts Pods and writes the status. This page checks, on the real API:</p>
+          <ul>
+            <li>how minAvailable / maxUnavailable round</li>
+            <li>how to read the status</li>
+            <li>Eviction’s 201 vs 429</li>
+            <li>a few odd cases</li>
+          </ul>
           <p>
-            The disruption-controller inside kube-controller-manager counts Pods and writes the status. This page checks, on the real API, how minAvailable / maxUnavailable round, how to read the status,
-            Eviction’s 201 vs 429, and a few odd cases. How a PDB behaves during a drain is covered in <Link to="/nodes/maintenance">Node maintenance</Link>.
+            How a PDB behaves during a drain is covered in <Link to="/nodes/maintenance">Node maintenance</Link>.
           </p>
         </>,
       )}
@@ -232,18 +244,12 @@ export function Pdb() {
             'Values are integers or percentages. Percentages are multiplied by the Pod count and rounded up: minAvailable 50% means “1.5 → keep 2”, maxUnavailable 50% means “1.5 → up to 2 may go”, so the same 50% leaves different numbers (values below measured with 3 Ready Pods).',
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
-          {BUDGETS.map((b) => (
-            <Button key={b.id} small variant={b.id === budgetId ? 'primary' : 'secondary'} onClick={() => setBudgetId(b.id)}>
-              {b.ok ? '✅' : '❌'} {tr(b.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={BUDGETS} value={budgetId} onChange={setBudgetId} />
         <Expectation ok={budget.ok}>{tr(budget.explain)}</Expectation>
         {pdb && budget.field !== 'both' && (
-          <p className="text-xs text-slate-500">
+          <Note>
             {t('PDB はもうあるので merge patch で変えます。もう片方のフィールドは null で消します (両方あると 422)。', 'The PDB exists, so this is a merge patch; the other field is set to null to remove it (both → 422).')}
-          </p>
+          </Note>
         )}
         <HttpExchange
           spec={budgetSpec}
@@ -256,41 +262,24 @@ export function Pdb() {
         {budgetRun.last && <ResultSummary entry={budgetRun.last.entry} expectOk={budgetSentOk} />}
         <PdbCard pdb={pdb} />
         {pdb && (
-          <p className="text-xs text-slate-500">
+          <Note>
             {t(
               'spec を変えた直後の PATCH の応答では metadata.generation 2 / status.observedGeneration 1 だった。約 2 秒後に disruption-controller が数え直して observedGeneration が追いつく。',
               'Right after a spec change the PATCH response showed metadata.generation 2 / status.observedGeneration 1. About 2 s later the disruption-controller recounted and observedGeneration caught up.',
             )}
-          </p>
+          </Note>
         )}
       </Step>
 
       <Section title={t('PDB の構造 (フィールドと、誰が書くか)', 'Anatomy (fields and who writes them)')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-56 py-1 pr-2">{t('フィールド', 'Field')}</th>
-                <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-                <th className="w-48 py-1">{t('書くのは', 'Written by')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {FIELDS.map(([f, meaning, who]) => (
-                <tr key={f} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono">{f}</td>
-                  <td className="py-1 pr-2">{tr(meaning)}</td>
-                  <td className="py-1">{tr(who)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-500">
+          <FieldList rows={FIELDS.map(([f, meaning, who]) => ({ term: f, desc: tr(meaning), meta: <>{t('書くのは', 'Written by')}: {tr(who)}</> }))} />
+          <Note>
             {t(
               'managedFields を見ると spec は作った人、status は manager "k3s" (subresource status)。k3s は kube-controller-manager を同じプロセスに埋め込んでいるため。',
               'In managedFields, spec belongs to whoever created it and status to manager "k3s" (subresource status), because k3s embeds kube-controller-manager in its own process.',
             )}
-          </p>
+          </Note>
         </Card>
         <HttpExchange spec={kubeSpec({ label: t(`PDB ${APP} を GET`, `GET PDB ${APP}`), path: kpath(RES.pdbs, APP) })} runId={getRun.runId} onResponse={getRun.finish} disabled={!pdb} />
       </Section>
@@ -322,14 +311,14 @@ export function Pdb() {
             'An eviction is a POST to the Pod subresource pods/<name>/eviction with the Eviction object below as body. The API server checks the PDB: with room it deletes the Pod and decrements disruptionsAllowed, otherwise it returns 429. DELETE never looks at the PDB.',
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button small variant={mode === 'evict' ? 'primary' : 'secondary'} onClick={() => setMode('evict')}>
-            {evictExpectOk || mode !== 'evict' ? '✅' : '❌'} {t('Eviction (POST)', 'Eviction (POST)')}
-          </Button>
-          <Button small variant={mode === 'delete' ? 'primary' : 'secondary'} onClick={() => setMode('delete')}>
-            ✅ {t('ただの DELETE', 'Plain DELETE')}
-          </Button>
-        </div>
+        <PresetPicker
+          presets={[
+            { id: 'evict', ok: evictExpectOk || mode !== 'evict', title: { ja: 'Eviction (POST)', en: 'Eviction (POST)' } },
+            { id: 'delete', ok: true, title: { ja: 'ただの DELETE', en: 'Plain DELETE' } },
+          ]}
+          value={mode}
+          onChange={(id) => setMode(id as typeof mode)}
+        />
         <Expectation ok={evictExpectOk}>
           {mode === 'delete'
             ? t('200。PDB が disruptionsAllowed 0 でも消える (minAvailable 3 / 3 Pod で実測)。ReplicaSet がすぐ代わりを作るので、数秒後の status はまた currentHealthy 3', '200. It is deleted even with disruptionsAllowed 0 (measured with minAvailable 3 / 3 Pods). The ReplicaSet replaces it right away, so a few seconds later the status shows currentHealthy 3 again')
@@ -357,22 +346,16 @@ export function Pdb() {
         />
         {evictRun.last && <ResultSummary entry={evictRun.last.entry} expectOk={evictSentOk} />}
         {evictRun.entries.length > 0 && <SequenceDiagram entries={evictRun.entries} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             '退避専用の Event は出ない。見えるのは kubelet の Killing "Stopping container whoami" と、ReplicaSet が作る代わりの Pod。',
             'No eviction-specific Event appears. You see the kubelet’s Killing "Stopping container …" and the replacement Pod the ReplicaSet creates.',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={5} title={t('変わったケース: 空の PDB と、重なる PDB (pdb-demo-2)', 'Odd cases: an empty PDB and overlapping PDBs (pdb-demo-2)')} done={!!pdb2}>
-        <div className="flex flex-wrap gap-2">
-          {SECOND.map((s) => (
-            <Button key={s.id} small variant={s.id === secondId ? 'primary' : 'secondary'} onClick={() => setSecondId(s.id)}>
-              {s.ok ? '✅' : '❌'} {tr(s.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={SECOND} value={secondId} onChange={setSecondId} />
         <Expectation ok={second.ok}>{tr(second.explain)}</Expectation>
         {pdb2 && <Callout kind="warn">{t('pdb-demo-2 はもうあります。作り直すなら下の削除ボタンで消してから。', 'pdb-demo-2 already exists. Delete it below before creating another.')}</Callout>}
         <HttpExchange
@@ -445,13 +428,13 @@ export function Pdb() {
               </tr>
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-slate-500">
+          <Note>
             {t(
               '退避した not Ready の Pod は ReplicaSet がまた作り直す (それも not Ready)。退避は Step 4 から送る。いま not Ready: ',
               'The ReplicaSet recreates an evicted not-Ready Pod (also not Ready). Send evictions from Step 4. Not Ready now: ',
             )}
             <span className="font-mono">{unready.map((p) => p.metadata.name).join(', ') || '—'}</span>
-          </p>
+          </Note>
         </Card>
       </Step>
 
@@ -498,19 +481,13 @@ export function Pdb() {
         </p>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>
-            <Link to="/nodes/maintenance">{t('ノードの保守 — cordon / drain の中で PDB が退避を止める様子', 'Node maintenance — a PDB holding back a drain')}</Link>
-          </li>
-          <li>
-            <Link to="/workloads/probes">{t('Probe — Ready / not Ready が決まる仕組み', 'Probes — how Ready / not Ready is decided')}</Link>
-          </li>
-          <li>
-            <Link to="/labels/selectors">{t('ラベルセレクタ — PDB が Pod を選ぶ方法', 'Label selectors — how a PDB picks Pods')}</Link>
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/nodes/maintenance', label: t('ノードの保守', 'Node maintenance'), why: t('cordon / drain の中で PDB が退避を止める様子', 'a PDB holding back a drain') },
+          { to: '/workloads/probes', label: t('Probe', 'Probes'), why: t('Ready / not Ready が決まる仕組み', 'how Ready / not Ready is decided') },
+          { to: '/labels/selectors', label: t('ラベルセレクタ', 'Label selectors'), why: t('PDB が Pod を選ぶ方法', 'how a PDB picks Pods') },
+        ]}
+      />
     </Page>
   );
 }

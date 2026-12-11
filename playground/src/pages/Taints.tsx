@@ -5,7 +5,7 @@ import { HttpExchange } from '../components/HttpExchange';
 import { NodeSeedDiff } from '../components/NodeSeedDiff';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Page, Section, Step } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, FieldList, Note, Page, PresetPicker, Related, Section, Step } from '../components/ui';
 import { DEMO_IMAGE } from '../lib/catalog';
 import { getObject, listOf, podStatusText, taintText, useCluster, type Change, type K8sObject, type Toleration } from '../lib/cluster';
 import { send } from '../lib/http';
@@ -199,26 +199,7 @@ function Diagram() {
 }
 
 function FieldTable({ rows }: { rows: Array<[string, string, string]> }) {
-  return (
-    <table className="w-full text-xs">
-      <thead>
-        <tr className="border-b border-slate-200 text-left text-slate-500">
-          <th className="w-40 py-1 pr-2">{t('フィールド', 'Field')}</th>
-          <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-          <th className="w-32 py-1">{t('書き手', 'Written by')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([f, m, w]) => (
-          <tr key={f} className="border-b border-slate-100 align-top">
-            <td className="py-1.5 pr-2 font-mono">{f}</td>
-            <td className="py-1.5 pr-2">{m}</td>
-            <td className="py-1.5">{w}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  return <FieldList rows={rows.map(([f, m, w]) => ({ term: f, desc: m, meta: <>{t('書き手', 'Written by')}: {w}</> }))} />;
 }
 
 const tolText = (x: Toleration) =>
@@ -361,7 +342,7 @@ export function Taints() {
       <Section title={t('taint と toleration の形', 'Anatomy')}>
         <Card>
           <Diagram />
-          <div className="mt-3 grid gap-4 lg:grid-cols-2">
+          <div className="mt-3 space-y-4">
             <div>
               <h3 className="mb-1 text-sm font-semibold">{t('Node の spec.taints[]', 'Node spec.taints[]')}</h3>
               <FieldTable
@@ -429,13 +410,7 @@ export function Taints() {
             'Every Pod is pinned to control-plane with nodeSelector kubernetes.io/hostname=control-plane; only the toleration changes. Nothing is written to the node.',
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         <HttpExchange spec={createSpec} runId={create.runId} sendLabel={t('作成 (POST)', 'Create (POST)')} onResponse={create.finish} />
         {create.last && (
@@ -464,26 +439,26 @@ export function Taints() {
               <Badge color={workersTainted.length > 0 ? 'green' : 'slate'}>{t('worker-1 に NoSchedule の taint あり', 'worker-1 has a NoSchedule taint')}</Badge> <span className="font-mono break-all">{MSG_W1_TAINTED}</span>
             </li>
           </ul>
-          <p className="mt-1 text-xs text-slate-500">
+          <Note>
             {t('いま NoSchedule の taint があるワーカー: ', 'Workers with a NoSchedule taint now: ')}
             <span className="font-mono">{workersTainted.join(', ') || '—'}</span>
             {t(' — 2 つめは worker-1 に maintenance=true:NoSchedule があったときの実測で、worker-1 は「ラベル違い」ではなく「taint」の側に数えられた。', ' — the second was measured with worker-1 tainted maintenance=true:NoSchedule; worker-1 was counted under “taint”, not under “selector”.')}
-          </p>
+          </Note>
         </Card>
       </Step>
 
       <Step n={2} title={t('あとから toleration を足す', 'Add a toleration afterwards')} done={!!getObject(cluster, 'Pod', 'tol-none')?.spec?.nodeName}>
         <p className="text-sm text-slate-600">
-          {t('Pod の spec はほとんど変更できませんが、toleration の追加だけは許されています。Step 1 の ❌ toleration なし (tol-none) が Pending のときに試します。', 'A Pod’s spec is mostly immutable, but adding tolerations is allowed. Try it while ❌ No toleration (tol-none) from Step 1 is Pending.')}
+          {t('Pod の spec はほとんど変更できませんが、toleration の追加だけは許されています。Step 1 の失敗例「toleration なし」(tol-none) が Pending のときに試します。', 'A Pod’s spec is mostly immutable, but adding tolerations is allowed. Try it while the failing example “No toleration” (tol-none) from Step 1 is Pending.')}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button small variant={fixMode === 'add' ? 'primary' : 'secondary'} onClick={() => setFixMode('add')}>
-            ✅ {t('tol-none に追加 (strategic merge)', 'Add to tol-none (strategic merge)')}
-          </Button>
-          <Button small variant={fixMode === 'replace' ? 'primary' : 'secondary'} onClick={() => setFixMode('replace')}>
-            ❌ {t('tol-exact の toleration を空にする', 'Empty tol-exact’s tolerations')}
-          </Button>
-        </div>
+        <PresetPicker
+          presets={[
+            { id: 'add', ok: true, title: { ja: 'tol-none に追加 (strategic merge)', en: 'Add to tol-none (strategic merge)' } },
+            { id: 'replace', ok: false, title: { ja: 'tol-exact の toleration を空にする', en: 'Empty tol-exact’s tolerations' } },
+          ]}
+          value={fixMode}
+          onChange={(id) => setFixMode(id as typeof fixMode)}
+        />
         <Expectation ok={fixMode === 'add'}>
           {fixMode === 'add'
             ? t(
@@ -492,8 +467,8 @@ export function Taints() {
               )
             : t(`422 Invalid: "Pod \\"tol-exact\\" is invalid: ${ERR_MODIFY}" — 既存の toleration は消せない`, `422 Invalid: "Pod \\"tol-exact\\" is invalid: ${ERR_MODIFY}" — existing tolerations cannot be removed`)}
         </Expectation>
-        {fixMode === 'add' && !getObject(cluster, 'Pod', 'tol-none') && <Callout kind="info">{t('先に Step 1 で ❌ toleration なし を作ってください。', 'Create ❌ No toleration in Step 1 first.')}</Callout>}
-        {fixMode === 'replace' && !getObject(cluster, 'Pod', 'tol-exact') && <Callout kind="info">{t('先に Step 1 で ✅ key + Exists + effect を作ってください。', 'Create ✅ key + Exists + effect in Step 1 first.')}</Callout>}
+        {fixMode === 'add' && !getObject(cluster, 'Pod', 'tol-none') && <Callout kind="info">{t('先に Step 1 で失敗例「toleration なし」を作ってください。', 'Create the failing example “No toleration” in Step 1 first.')}</Callout>}
+        {fixMode === 'replace' && !getObject(cluster, 'Pod', 'tol-exact') && <Callout kind="info">{t('先に Step 1 で成功例「key + Exists + effect」を作ってください。', 'Create the succeeding example “key + Exists + effect” in Step 1 first.')}</Callout>}
         <HttpExchange spec={fixSpec} runId={fix.runId} sendLabel={t('送る (PATCH)', 'Send (PATCH)')} onResponse={fix.finish} />
         {fix.last && <ResultSummary entry={fix.last.entry} expectOk={fixMode === 'add'} />}
         {fix.entries.length > 0 && <SequenceDiagram entries={fix.entries} />}
@@ -518,9 +493,9 @@ export function Taints() {
           {t('tol-spread のノード別 (ライブ): ', 'tol-spread per node (live): ')}
           <span className="font-mono">{perNode(ownedBy('tol-spread')) || '—'}</span>
         </p>
-        <p className="text-xs text-slate-500">
+        <Note>
           {t('特定のノードだけに置きたいなら、toleration に加えて nodeSelector / nodeAffinity も書く (Step 1 の Pod がそれ)。', 'To place Pods only on particular nodes, add a nodeSelector / nodeAffinity besides the toleration (as the Step 1 Pods do).')}
-        </p>
+        </Note>
       </Step>
 
       <Section title={t('ここからノードに書き込みます', 'From here on you write to the node')}>
@@ -552,12 +527,26 @@ export function Taints() {
       </Step>
 
       <Step n={5} title={t('NoExecute: 動いている Pod を追い出す', 'NoExecute: evict running Pods')} done={tePods.length > 0 && cpTaints.some((x) => x.effect === 'NoExecute')}>
-        <p className="text-sm text-slate-600">
+        <div className="text-sm text-slate-600">
           {t(
-            'まず control-plane に 3 つの Pod を置きます。どれも control-plane:NoSchedule は許容し、NoExecute の taint evict については tol-te-none: 許容しない / tol-te-20s: 20 秒だけ許容 / tol-te-forever: ずっと許容 です。',
-            'First put three Pods on control-plane. All tolerate control-plane:NoSchedule; for the NoExecute taint evict, tol-te-none: not tolerated / tol-te-20s: tolerated for 20 s / tol-te-forever: tolerated forever.',
+            <>
+              <p>まず control-plane に 3 つの Pod を置きます。どれも control-plane:NoSchedule は許容し、NoExecute の taint evict については:</p>
+              <ul className="mt-1 list-disc pl-5">
+                <li>tol-te-none: 許容しない</li>
+                <li>tol-te-20s: 20 秒だけ許容</li>
+                <li>tol-te-forever: ずっと許容</li>
+              </ul>
+            </>,
+            <>
+              <p>First put three Pods on control-plane. All tolerate control-plane:NoSchedule; for the NoExecute taint evict:</p>
+              <ul className="mt-1 list-disc pl-5">
+                <li>tol-te-none: not tolerated</li>
+                <li>tol-te-20s: tolerated for 20 s</li>
+                <li>tol-te-forever: tolerated forever</li>
+              </ul>
+            </>,
           )}
-        </p>
+        </div>
         <div className="flex items-center gap-2">
           <Button small variant="secondary" disabled={busy || tePods.length === 3} onClick={() => void createTePods()}>
             {t('tol-te-none / tol-te-20s / tol-te-forever を作る', 'Create tol-te-none / tol-te-20s / tol-te-forever')}
@@ -575,12 +564,12 @@ export function Taints() {
         <HttpExchange spec={cpTaintSpec(t('control-plane に evict=now:NoExecute', 'Taint control-plane evict=now:NoExecute'), [{ key: 'evict', value: 'now', effect: 'NoExecute' }])} runId={noexec.runId} sendLabel={t('taint を付ける (PATCH)', 'Add taint (PATCH)')} onResponse={noexec.finish} />
         {noexec.last && <ResultSummary entry={noexec.last.entry} expectOk />}
         {noexec.entries.length > 0 && <SequenceDiagram entries={noexec.entries} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             '追い出された Pod は素の Pod なので戻ってこない (Deployment の Pod なら ReplicaSet が別のノードに作り直す)。この PATCH は Step 4 の pref taint も上書きで消す。',
             'The evicted Pods are bare Pods, so they do not come back (Deployment Pods would be recreated elsewhere by the ReplicaSet). This PATCH also overwrites the pref taint from Step 4.',
           )}
-        </p>
+        </Note>
         <Expectation ok>{t('200。control-plane の taint が control-plane:NoSchedule だけに戻る (seed と同じ)', '200. control-plane is back to just control-plane:NoSchedule (same as the seed)')}</Expectation>
         <HttpExchange spec={cpTaintSpec(t('control-plane の taint を戻す', 'Restore control-plane taints'), [])} runId={restore.runId} sendLabel={t('戻す (PATCH)', 'Restore (PATCH)')} onResponse={restore.finish} />
         {restore.last && <ResultSummary entry={restore.last.entry} expectOk />}
@@ -602,58 +591,40 @@ export function Taints() {
 
       <Section title={t('自動で付く taint と、それを許容する Pod', 'Taints added automatically, and who tolerates them')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-72 py-1 pr-2">taint / toleration</th>
-                <th className="py-1 pr-2">{t('いつ・誰が (実測)', 'When / who (measured)')}</th>
-                <th className="w-40 py-1">{t('詳しく', 'More')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-slate-100 align-top">
-                <td className="py-1.5 pr-2 font-mono">node.kubernetes.io/unschedulable:NoSchedule</td>
-                <td className="py-1.5 pr-2">{t('cordon (spec.unschedulable=true) すると約 2 秒で node controller が付ける。timeAdded 付き', 'Added by the node controller about 2 s after a cordon (spec.unschedulable=true), with timeAdded')}</td>
-                <td className="py-1.5">
-                  <Link to="/nodes/maintenance">{t('ノードの保守', 'Node maintenance')}</Link>
-                </td>
-              </tr>
-              <tr className="border-b border-slate-100 align-top">
-                <td className="py-1.5 pr-2 font-mono">node.kubernetes.io/unreachable:NoSchedule + :NoExecute</td>
-                <td className="py-1.5 pr-2">
-                  {t(
-                    'ノードが応答しなくなり、最後の Lease 更新から約 52 秒で node-controller が付ける。既定の toleration (300 秒) の Pod は 5 分間そのまま。tolerationSeconds 30 の Pod は taint の 31 秒後に TaintManagerEviction',
-                    'Added by node-controller about 52 s after the node’s last Lease renewal. Pods with the default toleration (300 s) were untouched for 5 minutes; Pods with tolerationSeconds 30 got TaintManagerEviction 31 s after the taint',
-                  )}
-                </td>
-                <td className="py-1.5">
-                  <Link to="/nodes/failure">{t('ノード障害', 'Node failure')}</Link>
-                </td>
-              </tr>
-              <tr className="border-b border-slate-100 align-top">
-                <td className="py-1.5 pr-2 font-mono">not-ready / unreachable Exists NoExecute 300s</td>
-                <td className="py-1.5 pr-2">{t('admission が Pod 作成時に足す既定の toleration (上の「形」を参照)', 'Default tolerations added by admission when a Pod is created (see Anatomy above)')}</td>
-                <td className="py-1.5">—</td>
-              </tr>
-              <tr className="border-b border-slate-100 align-top">
-                <td className="py-1.5 pr-2 font-mono">DaemonSet Pod: not-ready / unreachable NoExecute ({t('秒数なし', 'no seconds')}), disk-/memory-/pid-pressure, unschedulable NoSchedule</td>
-                <td className="py-1.5 pr-2">
-                  {t(
-                    'daemonset-controller が足す (すべて Exists)。だから cordon したノードにも DaemonSet の Pod は作り直される (5 秒後に Running)。ただし自分で許容していない NoSchedule の taint のノードには置かない',
-                    'Added by daemonset-controller (all Exists). That is why DaemonSet Pods are recreated even on a cordoned node (Running 5 s later). But nodes with a NoSchedule taint they do not tolerate get none',
-                  )}
-                </td>
-                <td className="py-1.5">
-                  <Link to="/workloads/daemonsets">DaemonSet</Link>
-                </td>
-              </tr>
-              <tr className="align-top">
-                <td className="py-1.5 pr-2 font-mono">CoreDNS: CriticalAddonsOnly Exists, control-plane Exists NoSchedule</td>
-                <td className="py-1.5 pr-2">{t('k3s の CoreDNS の toleration。control-plane の taint を許容するので control-plane にも置かれうる (Step 5 で追い出されたのはそのため)', 'Tolerations of k3s’s CoreDNS. It tolerates the control-plane taint, so it may run there (which is why Step 5 evicted it)')}</td>
-                <td className="py-1.5">—</td>
-              </tr>
-            </tbody>
-          </table>
+          <FieldList
+            rows={[
+              {
+                term: 'node.kubernetes.io/unschedulable:NoSchedule',
+                desc: t('cordon (spec.unschedulable=true) すると約 2 秒で node controller が付ける。timeAdded 付き', 'Added by the node controller about 2 s after a cordon (spec.unschedulable=true), with timeAdded'),
+                meta: <Link to="/nodes/maintenance">{t('ノードの保守', 'Node maintenance')}</Link>,
+              },
+              {
+                term: 'node.kubernetes.io/unreachable:NoSchedule + :NoExecute',
+                desc: t(
+                  'ノードが応答しなくなり、最後の Lease 更新から約 52 秒で node-controller が付ける。既定の toleration (300 秒) の Pod は 5 分間そのまま。tolerationSeconds 30 の Pod は taint の 31 秒後に TaintManagerEviction',
+                  'Added by node-controller about 52 s after the node’s last Lease renewal. Pods with the default toleration (300 s) were untouched for 5 minutes; Pods with tolerationSeconds 30 got TaintManagerEviction 31 s after the taint',
+                ),
+                meta: <Link to="/nodes/failure">{t('ノード障害', 'Node failure')}</Link>,
+              },
+              {
+                term: 'not-ready / unreachable Exists NoExecute 300s',
+                desc: t('admission が Pod 作成時に足す既定の toleration (上の「形」を参照)', 'Default tolerations added by admission when a Pod is created (see Anatomy above)'),
+              },
+              {
+                term: <>DaemonSet Pod: not-ready / unreachable NoExecute ({t('秒数なし', 'no seconds')}), disk-/memory-/pid-pressure, unschedulable NoSchedule</>,
+                desc: t(
+                  'daemonset-controller が足す (すべて Exists)。だから cordon したノードにも DaemonSet の Pod は作り直される (5 秒後に Running)。ただし自分で許容していない NoSchedule の taint のノードには置かない',
+                  'Added by daemonset-controller (all Exists). That is why DaemonSet Pods are recreated even on a cordoned node (Running 5 s later). But nodes with a NoSchedule taint they do not tolerate get none',
+                ),
+                meta: <Link to="/workloads/daemonsets">DaemonSet</Link>,
+              },
+              {
+                term: 'CoreDNS: CriticalAddonsOnly Exists, control-plane Exists NoSchedule',
+                desc: t('k3s の CoreDNS の toleration。control-plane の taint を許容するので control-plane にも置かれうる (Step 5 で追い出されたのはそのため)', 'Tolerations of k3s’s CoreDNS. It tolerates the control-plane taint, so it may run there (which is why Step 5 evicted it)'),
+              },
+            ]}
+          />
+          <Note>{t('いつ・誰が付けるかは実測', 'When / who: measured')}</Note>
         </Card>
       </Section>
 
@@ -712,25 +683,15 @@ export function Taints() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('taint はスケジューラのフィルタの 1 つ。nodeSelector・リソースと合わせた判断', 'taints are one of the scheduler’s filters, alongside nodeSelector and resources')}
-          </li>
-          <li>
-            <Link to="/nodes/node">Node</Link> — {t('spec.taints を持つオブジェクトそのもの', 'the object that holds spec.taints')}
-          </li>
-          <li>
-            <Link to="/nodes/maintenance">{t('ノードの保守', 'Node maintenance')}</Link> — {t('cordon・drain と、NoExecute で Deployment の Pod が移る様子', 'cordon, drain, and Deployment Pods moving on NoExecute')}
-          </li>
-          <li>
-            <Link to="/nodes/failure">{t('ノード障害', 'Node failure')}</Link> — {t('unreachable の taint と tolerationSeconds', 'the unreachable taint and tolerationSeconds')}
-          </li>
-          <li>
-            <Link to="/workloads/daemonsets">DaemonSet</Link> — {t('ノードごとに 1 つ、追加の toleration 付き', 'one per node, with extra tolerations')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('taint はスケジューラのフィルタの 1 つ。nodeSelector・リソースと合わせた判断', 'taints are one of the scheduler’s filters, alongside nodeSelector and resources') },
+          { to: '/nodes/node', label: 'Node', why: t('spec.taints を持つオブジェクトそのもの', 'the object that holds spec.taints') },
+          { to: '/nodes/maintenance', label: t('ノードの保守', 'Node maintenance'), why: t('cordon・drain と、NoExecute で Deployment の Pod が移る様子', 'cordon, drain, and Deployment Pods moving on NoExecute') },
+          { to: '/nodes/failure', label: t('ノード障害', 'Node failure'), why: t('unreachable の taint と tolerationSeconds', 'the unreachable taint and tolerationSeconds') },
+          { to: '/workloads/daemonsets', label: 'DaemonSet', why: t('ノードごとに 1 つ、追加の toleration 付き', 'one per node, with extra tolerations') },
+        ]}
+      />
     </Page>
   );
 }

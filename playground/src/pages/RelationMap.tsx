@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChangeFeed } from '../components/ChangeFeed';
 import { podStatusColor } from '../components/ClusterBoard';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Page, Section, type BadgeColor } from '../components/ui';
+import { Badge, Button, Callout, Card, FieldList, Note, Page, Related, Section, type BadgeColor } from '../components/ui';
 import { KIND_INFO } from '../lib/catalog';
 import { listOf, ownerOf, podStatusText, useCluster, type ClusterState, type K8sObject } from '../lib/cluster';
 import { send } from '../lib/http';
@@ -565,17 +565,27 @@ export function RelationMap() {
       lead={t(
         <>
           <p>
-            「種類が多いうえに、ラベルセレクタで多対多につながるから Kubernetes は難しい」— その<strong>つながり</strong>を、demo 名前空間のライブな状態からそのまま描いたのがこの図です。線は
-            <strong>4 種類しかありません</strong>: 子が持ち主を指す ownerReferences、セレクタがラベルで Pod を選ぶつながり (保存されず、毎回計算される)、名前での参照、そして Pod がどのノードにいるか (spec.nodeName)。
+            「種類が多いうえに、ラベルセレクタで多対多につながるから Kubernetes は難しい」— その<strong>つながり</strong>を、demo 名前空間のライブな状態からそのまま描いたのがこの図です。線は<strong>4 種類しかありません</strong>:
           </p>
+          <ul>
+            <li>子が持ち主を指す ownerReferences</li>
+            <li>セレクタがラベルで Pod を選ぶつながり (保存されず、毎回計算される)</li>
+            <li>名前での参照</li>
+            <li>Pod がどのノードにいるか (spec.nodeName)</li>
+          </ul>
           <p>それぞれの線には「誰が書き、誰が読んで動き、いつ評価されるか」が決まっています。箱や線をクリックして確かめてください。</p>
         </>,
         <>
           <p>
             “Kubernetes is hard because there are so many kinds and label selectors link them many-to-many.” This graph draws exactly those <strong>links</strong>, live, from the demo namespace. There are{' '}
-            <strong>only four kinds of line</strong>: ownerReferences from a child to its owner, selectors choosing Pods by label (never stored, computed every time), references by name, and which node a Pod
-            runs on (spec.nodeName).
+            <strong>only four kinds of line</strong>:
           </p>
+          <ul>
+            <li>ownerReferences from a child to its owner</li>
+            <li>selectors choosing Pods by label (never stored, computed every time)</li>
+            <li>references by name</li>
+            <li>which node a Pod runs on (spec.nodeName)</li>
+          </ul>
           <p>Each kind of line has a fixed answer to “who writes it, who acts on it, and when is it evaluated”. Click boxes and lines to see it.</p>
         </>,
       )}
@@ -596,17 +606,35 @@ export function RelationMap() {
             {t('サンプル一式を削除', 'Delete the sample set')}
           </Button>
         </div>
-        <p className="mt-2 text-xs text-slate-600">
+        <div className="mt-2 text-xs text-slate-600">
           {nearlyEmpty
             ? t(
-                'demo 名前空間がほぼ空なので、図にはノードくらいしか出ません。サンプル一式を作ると、多対多のつながりが見えます: Deployment web (3 Pod)、Service web (app=web)、Deployment web-canary (1 Pod、app=web,track=canary)、PDB web (minAvailable 2、app=web)。Service web と PDB web は、web と web-canary の両方の Pod を選びます。',
-                'The demo namespace is nearly empty, so the graph shows little more than the nodes. Create the sample set to see many-to-many links: Deployment web (3 Pods), Service web (app=web), Deployment web-canary (1 Pod, app=web,track=canary) and PDB web (minAvailable 2, app=web). Service web and PDB web select the Pods of both web and web-canary.',
+                <>
+                  <p>demo 名前空間がほぼ空なので、図にはノードくらいしか出ません。サンプル一式を作ると、多対多のつながりが見えます:</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    <li>Deployment web (3 Pod)</li>
+                    <li>Service web (app=web)</li>
+                    <li>Deployment web-canary (1 Pod、app=web,track=canary)</li>
+                    <li>PDB web (minAvailable 2、app=web)</li>
+                  </ul>
+                  <p className="mt-1">Service web と PDB web は、web と web-canary の両方の Pod を選びます。</p>
+                </>,
+                <>
+                  <p>The demo namespace is nearly empty, so the graph shows little more than the nodes. Create the sample set to see many-to-many links:</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    <li>Deployment web (3 Pods)</li>
+                    <li>Service web (app=web)</li>
+                    <li>Deployment web-canary (1 Pod, app=web,track=canary)</li>
+                    <li>PDB web (minAvailable 2, app=web)</li>
+                  </ul>
+                  <p className="mt-1">Service web and PDB web select the Pods of both web and web-canary.</p>
+                </>,
               )
             : t(
                 'Deployment web + Service web + Deployment web-canary (app=web,track=canary) + PDB web (minAvailable 2)。PDB web は Node のメンテナンスページの退避 (eviction) の結果も変えるので、終わったら消してください。',
                 'Deployment web + Service web + Deployment web-canary (app=web,track=canary) + PDB web (minAvailable 2). PDB web also changes the eviction results on the node maintenance page, so delete it when you are done.',
               )}
-        </p>
+        </div>
         {sampleErrors.length > 0 && (
           <ul className="mt-2 list-disc pl-5 font-mono text-xs break-all text-rose-700">
             {sampleErrors.map((e) => (
@@ -643,9 +671,7 @@ export function RelationMap() {
             );
           })}
         </div>
-        <p className="text-xs text-slate-500">
-          {t('チェックで線の表示を切り替え、名前をクリックすると説明が出ます。', 'Toggle each kind of line with its checkbox; click its name for an explanation.')}
-        </p>
+        <Note>{t('チェックで線の表示を切り替え、名前をクリックすると説明が出ます。', 'Toggle each kind of line with its checkbox; click its name for an explanation.')}</Note>
         {typeCard && <EdgeTypeCard ty={typeCard} onClose={() => setTypeCard(null)} />}
 
         <div className="space-y-3">
@@ -786,28 +812,25 @@ export function RelationMap() {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-slate-500">
+          <Note>
             {t(
               'オブジェクトの種類はいくつあっても、線の種類はこの 4 つだけ。どの線も、1 つのフィールドと、それを見て動く 1 つのコンポーネントに対応している。',
               'However many kinds of object there are, there are only these four kinds of line, and each maps to one field and the component that acts on it.',
             )}
-          </p>
+          </Note>
           {makers.length > 0 && (
             <>
               <h4 className="mt-3 mb-1 text-xs font-semibold text-slate-700">{t('誰が読んで、何を作るか', 'Who reads it and what it makes')}</h4>
-              <table className="w-full text-xs">
-                <tbody>
-                  {makers.map((m) => (
-                    <tr key={m.kind} className="border-b border-slate-100 align-top">
-                      <td className="py-1 pr-2 whitespace-nowrap">
-                        {KIND_STYLE[m.kind]?.short ?? m.kind} × {m.n}
-                      </td>
-                      <td className="py-1 pr-2 font-mono whitespace-nowrap text-slate-600">{m.controller}</td>
-                      <td className="py-1 text-slate-600">{tr(m.makes)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ul className="divide-y divide-slate-100 text-xs">
+                {makers.map((m) => (
+                  <li key={m.kind} className="py-1">
+                    <span className="font-medium text-slate-800">
+                      {KIND_STYLE[m.kind]?.short ?? m.kind} × {m.n}
+                    </span>{' '}
+                    <span className="font-mono break-all text-slate-600">{m.controller}</span> → <span className="text-slate-600">{tr(m.makes)}</span>
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </Card>
@@ -878,27 +901,35 @@ export function RelationMap() {
                         <span className="ml-1 text-slate-500">
                           {c.podNode
                             ? c.pvNode && c.pvNode !== c.podNode
-                              ? `⚠️ ${t(`Pod は ${c.podNode}`, `Pod is on ${c.podNode}`)}`
+                              ? `· ${t(`ノードが違う: Pod は ${c.podNode}`, `different node: Pod is on ${c.podNode}`)}`
                               : `· ${t(`Pod も ${c.podNode}`, `Pod on ${c.podNode} too`)}`
                             : `· ${t('Pod はノード未定', 'Pod not scheduled yet')}`}
                         </span>
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-1 text-slate-500">
+                  <Note>
                     {t(
                       'local-path の PV はノード上のディレクトリ。PV の spec.nodeAffinity がそのノードを指すので、Pod を消して作り直しても (StatefulSet の db-0 など)、default-scheduler は同じノードにしか置けない。',
                       'A local-path PV is a directory on a node. Its spec.nodeAffinity names that node, so when the Pod is deleted and recreated (a StatefulSet’s db-0, say), default-scheduler can only place it on the same node.',
                     )}
-                  </p>
+                  </Note>
                 </div>
               )}
-              <p className="text-slate-500">
+              <Note>
                 {t(
-                  'セレクタに合うこと (破線) と、持ち主であること (実線) は別物。Deployment web の app=web は web-canary の Pod にも合うが、持ち主の線は ReplicaSet から出ている。Service と PDB は持ち主を気にせず、合う Pod 全部を相手にする。',
-                  'Matching a selector (dashed) and being the owner (solid) are different things. Deployment web’s app=web also matches the web-canary Pods, yet the owner lines come from their ReplicaSet. Services and PDBs ignore ownership and act on every Pod that matches.',
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    <li>セレクタに合うこと (破線) と、持ち主であること (実線) は別物。</li>
+                    <li>Deployment web の app=web は web-canary の Pod にも合うが、持ち主の線は ReplicaSet から出ている。</li>
+                    <li>Service と PDB は持ち主を気にせず、合う Pod 全部を相手にする。</li>
+                  </ul>,
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    <li>Matching a selector (dashed) and being the owner (solid) are different things.</li>
+                    <li>Deployment web’s app=web also matches the web-canary Pods, yet the owner lines come from their ReplicaSet.</li>
+                    <li>Services and PDBs ignore ownership and act on every Pod that matches.</li>
+                  </ul>,
                 )}
-              </p>
+              </Note>
             </div>
           )}
         </Card>
@@ -918,32 +949,29 @@ export function RelationMap() {
       )}
 
       <Section title={t('4 種類の線を並べる', 'The four kinds of line side by side')}>
-        <Card className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-36 py-1 pr-2">{t('線', 'Line')}</th>
-                <th className="py-1 pr-2">{t('どこに保存されるか', 'Where it is stored')}</th>
-                <th className="py-1 pr-2">{t('誰が書くか', 'Who writes it')}</th>
-                <th className="py-1 pr-2">{t('誰が解決 / 評価するか', 'Who resolves / evaluates it')}</th>
-                <th className="py-1">{t('いつ', 'When')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {EDGE_ORDER.map((ty) => (
-                <tr key={ty} className="border-b border-slate-100 align-top">
-                  <td className="py-1.5 pr-2 font-semibold" style={{ color: EDGE_TYPES[ty].color }}>
-                    {tr(EDGE_TYPES[ty].title)}
-                  </td>
-                  <td className="py-1.5 pr-2">{tr(EDGE_TYPES[ty].stored)}</td>
-                  <td className="py-1.5 pr-2">{tr(EDGE_TYPES[ty].writer)}</td>
-                  <td className="py-1.5 pr-2">{tr(EDGE_TYPES[ty].resolver)}</td>
-                  <td className="py-1.5">{tr(EDGE_TYPES[ty].when)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <FieldList
+          rows={EDGE_ORDER.map((ty) => ({
+            term: <span style={{ color: EDGE_TYPES[ty].color }}>{tr(EDGE_TYPES[ty].title)}</span>,
+            desc: (
+              <div className="space-y-0.5">
+                <div>
+                  <span className="text-slate-500">{t('保存場所', 'Stored in')}:</span> {tr(EDGE_TYPES[ty].stored)}
+                </div>
+                <div>
+                  <span className="text-slate-500">{t('誰が書くか', 'Who writes it')}:</span> {tr(EDGE_TYPES[ty].writer)}
+                </div>
+                <div>
+                  <span className="text-slate-500">{t('誰が解決 / 評価するか', 'Who resolves / evaluates it')}:</span> {tr(EDGE_TYPES[ty].resolver)}
+                </div>
+              </div>
+            ),
+            meta: (
+              <>
+                {t('いつ', 'When')}: {tr(EDGE_TYPES[ty].when)}
+              </>
+            ),
+          }))}
+        />
       </Section>
 
       <Section title={t('線が切れるとどうなるか (実測)', 'What happens when a link breaks (measured)')}>
@@ -1020,26 +1048,17 @@ export function RelationMap() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ラベルを 1 つ変えて、実線と破線が組み変わるのを見る', 'change one label and watch the solid and dashed lines re-link')}
-          </li>
-          <li>
-            <Link to="/labels/services">Service / EndpointSlice</Link> — {t('セレクタ → EndpointSlice → targetRef の流れ', 'selector → EndpointSlice → targetRef')}
-          </li>
-          <li>
-            <Link to="/workloads/config">{t('ConfigMap と参照', 'ConfigMaps and references')}</Link> — {t('名前の参照が起動時に解決されること', 'name references resolved at start-up')}
-          </li>
-          <li>
-            <Link to="/labels/selectors">{t('ラベルとセレクタ', 'Labels and selectors')}</Link> — {t('セレクタの書き方と、API サーバーのエラー', 'selector syntax and the API server’s errors')}
-          </li>
-          <li>
-            <Link to="/workloads/statefulsets">StatefulSets</Link> / <Link to="/workloads/daemonsets">DaemonSets</Link> / <Link to="/workloads/jobs">{t('Job と CronJob', 'Jobs and CronJobs')}</Link> —{' '}
-            {t('この図の新しい箱 (PVC、PV、ControllerRevision、CronJob の Job) を作って見る', 'create the new boxes in this graph (PVC, PV, ControllerRevision, Jobs of a CronJob)')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ラベルを 1 つ変えて、実線と破線が組み変わるのを見る', 'change one label and watch the solid and dashed lines re-link') },
+          { to: '/labels/services', label: 'Service / EndpointSlice', why: t('セレクタ → EndpointSlice → targetRef の流れ', 'selector → EndpointSlice → targetRef') },
+          { to: '/workloads/config', label: t('ConfigMap と参照', 'ConfigMaps and references'), why: t('名前の参照が起動時に解決されること', 'name references resolved at start-up') },
+          { to: '/labels/selectors', label: t('ラベルとセレクタ', 'Labels and selectors'), why: t('セレクタの書き方と、API サーバーのエラー', 'selector syntax and the API server’s errors') },
+          { to: '/workloads/statefulsets', label: 'StatefulSets', why: t('この図の新しい箱 (PVC、PV、ControllerRevision) を作って見る', 'create the new boxes in this graph (PVC, PV, ControllerRevision)') },
+          { to: '/workloads/daemonsets', label: 'DaemonSets', why: t('この図の新しい箱 (ControllerRevision) を作って見る', 'create the new boxes in this graph (ControllerRevision)') },
+          { to: '/workloads/jobs', label: t('Job と CronJob', 'Jobs and CronJobs'), why: t('この図の新しい箱 (CronJob の Job) を作って見る', 'create the new boxes in this graph (Jobs of a CronJob)') },
+        ]}
+      />
     </Page>
   );
 }
@@ -1231,8 +1250,12 @@ function EdgeLine({ e, graph, self, onPick, onPickEdge }: { e: GEdge; graph: Gra
         </button>
       </div>
       <div className="font-mono text-[10px] break-all text-slate-500">{e.via}</div>
-      <div className="text-[11px] text-slate-600">✍️ {who.writer}</div>
-      <div className="text-[11px] text-slate-600">⚙️ {who.resolver}</div>
+      <div className="text-[11px] text-slate-600">
+        <span className="text-slate-400">{t('書く', 'writes')}:</span> {who.writer}
+      </div>
+      <div className="text-[11px] text-slate-600">
+        <span className="text-slate-400">{t('解決', 'resolves')}:</span> {who.resolver}
+      </div>
     </li>
   );
 }
@@ -1266,7 +1289,9 @@ function NodeDetail({ node, graph, visible, onPick, onPickEdge }: { node: GNode;
       {info && (
         <div className="space-y-0.5 text-slate-600">
           <div>{tr(info.what)}</div>
-          <div className="text-slate-500">⚙️ {tr(info.actor)}</div>
+          <div className="text-slate-500">
+            <span className="text-slate-400">{t('動かす', 'acts')}:</span> {tr(info.actor)}
+          </div>
         </div>
       )}
       {node.missing && (
@@ -1389,7 +1414,9 @@ function EdgeDetail({ edge, graph, onPick }: { edge: GEdge; graph: Graph; onPick
       <div>
         <span className="font-semibold text-slate-500">{t('いつ', 'When')}:</span> {tr(st.when)}
       </div>
-      <div className="text-slate-600">{tr(st.measured)}</div>
+      <div className="text-slate-600">
+        <span className="font-semibold text-slate-500">{t('実測', 'Measured')}:</span> {tr(st.measured)}
+      </div>
     </Card>
   );
 }

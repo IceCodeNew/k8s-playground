@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HttpExchange, rawHttp, ResponseView } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
-import { Badge, Button, Callout, Card, Expectation, Field, inputBase, inputClass, Page, Section, Select, StatusBadge, Step } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, inputBase, inputClass, Note, Page, Points, PresetPicker, Related, Section, Select, StatusBadge, Step } from '../components/ui';
 import { IDENTITIES, type IdentityId } from '../lib/catalog';
 import { age } from '../lib/cluster';
 import { config } from '../lib/config';
@@ -86,8 +86,8 @@ const PRESETS: Preset[] = [
     ok: true,
     title: { ja: 'demo の Pod を表で (admin)', en: 'Pods in demo as a Table (admin)' },
     explain: {
-      ja: '200 で kind: Table。列 (columnDefinitions) と行 (rows) はサーバーが決める。kubectl get も同じ Accept (as=Table) を送っている',
-      en: '200 with kind: Table. The server decides the columns (columnDefinitions) and rows. kubectl get sends the same Accept (as=Table)',
+      ja: '200。`kind: Table` が返る。列 (columnDefinitions) と行 (rows) はサーバーが決める。kubectl get も同じ Accept (as=Table) を送っている',
+      en: '200. Returns `kind: Table`. The server decides the columns (columnDefinitions) and rows. kubectl get sends the same Accept (as=Table)',
     },
     group: '',
     resource: 'pods',
@@ -122,8 +122,8 @@ const PRESETS: Preset[] = [
     ok: false,
     title: { ja: 'bob が Secret を一覧', en: 'bob lists Secrets' },
     explain: {
-      ja: '403 Forbidden "secrets is forbidden: User \"bob\" cannot list resource \"secrets\" in API group \"\" in the namespace \"demo\""。view は Secret を含まない (Pod の一覧なら 200)',
-      en: '403 Forbidden "secrets is forbidden: User \"bob\" cannot list resource \"secrets\" in API group \"\" in the namespace \"demo\"". view excludes Secrets (listing Pods returns 200)',
+      ja: '403 Forbidden "secrets is forbidden: User \\"bob\\" cannot list resource \\"secrets\\" in API group \\"\\" in the namespace \\"demo\\""。view は Secret を含まない (Pod の一覧なら 200)',
+      en: '403 Forbidden "secrets is forbidden: User \\"bob\\" cannot list resource \\"secrets\\" in API group \\"\\" in the namespace \\"demo\\"". view excludes Secrets (listing Pods returns 200)',
     },
     group: '',
     resource: 'secrets',
@@ -135,8 +135,8 @@ const PRESETS: Preset[] = [
     ok: false,
     title: { ja: 'alice が Node を一覧', en: 'alice lists Nodes' },
     explain: {
-      ja: '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope"。alice の権限は demo の RoleBinding だけ',
-      en: '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope". alice’s rights come only from a RoleBinding in demo',
+      ja: '403 "nodes is forbidden: User \\"alice\\" cannot list resource \\"nodes\\" in API group \\"\\" at the cluster scope"。alice の権限は demo の RoleBinding だけ',
+      en: '403 "nodes is forbidden: User \\"alice\\" cannot list resource \\"nodes\\" in API group \\"\\" at the cluster scope". alice’s rights come only from a RoleBinding in demo',
     },
     group: '',
     resource: 'nodes',
@@ -318,18 +318,21 @@ export function Explorer() {
           <p>
             kube-apiserver は、自分が扱えるリソースの種類を<strong>ディスカバリ</strong>として返します。kubectl もまずこれを読んでから、<code>get pods</code> を <code>/api/v1/namespaces/…/pods</code> に変換しています。
           </p>
-          <p>
-            このページは自由に歩き回るための道具です。種類を選んで一覧 (表 / JSON) を取り、1 件を開くと、どの種類も同じ apiVersion・kind・metadata の形をしていること、そして managedFields に「どのフィールドを誰が書いたか」が残っていることが見えます。
-          </p>
+          <p>このページは自由に歩き回るための道具です。種類を選んで一覧 (表 / JSON) を取り、1 件を開くと、次のことが見えます。</p>
+          <ul>
+            <li>どの種類も同じ apiVersion・kind・metadata の形をしていること</li>
+            <li>managedFields に「どのフィールドを誰が書いたか」が残っていること</li>
+          </ul>
         </>,
         <>
           <p>
             kube-apiserver tells clients which resource types it serves through <strong>discovery</strong>. kubectl reads it first, then turns <code>get pods</code> into <code>/api/v1/namespaces/…/pods</code>.
           </p>
-          <p>
-            This page is a tool for wandering around. Pick a type, list it (as a Table or JSON) and open one object: every kind has the same apiVersion, kind and metadata shape, and managedFields records who wrote
-            which fields.
-          </p>
+          <p>This page is a tool for wandering around. Pick a type, list it (as a Table or JSON) and open one object to see that:</p>
+          <ul>
+            <li>every kind has the same apiVersion, kind and metadata shape</li>
+            <li>managedFields records who wrote which fields</li>
+          </ul>
         </>,
       )}
     >
@@ -356,7 +359,7 @@ export function Explorer() {
           </Button>
         </div>
         {discError && <Callout kind="danger">{discError}</Callout>}
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             <>
               ページを開いたときに 2 本の GET を送っています (右上のトレースに出ます)。Accept に <code>as=APIGroupDiscoveryList</code> を付けると、グループごとの版・リソース・動詞 (verbs)・短縮名・サブリソースがまとめて返ります。実測では
@@ -367,7 +370,7 @@ export function Explorer() {
               at once. Measured: 17 under /api and 68 under /apis, 85 in total (before adding the websites CRD). Adding a CRD adds rows here.
             </>,
           )}
-        </p>
+        </Note>
         <details className="text-xs" onToggle={(e) => setShowRaw(e.currentTarget.open)}>
           <summary className="cursor-pointer font-semibold text-slate-600">{t('送ったリクエストとレスポンス', 'The requests and responses')}</summary>
           <div className="mt-2 space-y-3">
@@ -449,13 +452,14 @@ export function Explorer() {
       </Step>
 
       <Step n={2} title={t('種類を選んで一覧する (GET コレクション)', 'List a type (GET the collection)')} done={!!listEntry && (listEntry.response?.status ?? 0) < 300}>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId && presetActive ? 'primary' : 'secondary'} disabled={!allTypes.length} onClick={() => applyPreset(p)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker
+          presets={PRESETS}
+          value={presetActive && presetId ? presetId : ''}
+          onChange={(id) => {
+            const p = PRESETS.find((x) => x.id === id);
+            if (p && allTypes.length) applyPreset(p);
+          }}
+        />
         {selected ? (
           <>
             <div className="grid gap-3 sm:grid-cols-4">
@@ -485,13 +489,11 @@ export function Explorer() {
                 </label>
               </Field>
             </div>
-            <p className="text-xs text-slate-500">{tr(IDENTITIES.find((i) => i.id === identity)?.summary ?? { ja: '', en: '' })}</p>
+            <Note>{tr(IDENTITIES.find((i) => i.id === identity)?.summary ?? { ja: '', en: '' })}</Note>
             {presetActive && preset ? (
               <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
             ) : (
-              <p className="text-xs text-slate-500">
-                {t('自由に選んだ組み合わせなので予想は出しません。何が返るかは、送って確かめてください。', 'A free-form combination, so no prediction here. Send it and see what comes back.')}
-              </p>
+              <Note>{t('自由に選んだ組み合わせなので予想は出しません。何が返るかは、送って確かめてください。', 'A free-form combination, so no prediction here. Send it and see what comes back.')}</Note>
             )}
             {!listable && (
               <Callout kind="warn">
@@ -671,23 +673,22 @@ export function Explorer() {
               ) : (
                 <p className="text-xs text-slate-500">{t('(managedFields はありません)', '(no managedFields)')}</p>
               )}
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
-                <li>
-                  {t(
+              <Points
+                className="mt-2"
+                items={[
+                  t(
                     'k3s では controller-manager・scheduler・全ノードの kubelet が 1 つのプロセスなので、どれも manager "k3s" に見える (status を書いたものは subresource: status)。本家の Kubernetes なら kube-controller-manager / kube-scheduler / kubelet と分かれる',
                     'In k3s, controller-manager, scheduler and every node’s kubelet run in one process, so all of them appear as manager "k3s" (status writes show subresource: status). Upstream Kubernetes would show kube-controller-manager / kube-scheduler / kubelet',
-                  )}
-                </li>
-                <li>
-                  {t(
+                  ),
+                  t(
                     'この playground の実験は ?fieldManager=playground を付けて書くので "playground"。付けないと User-Agent の製品名になる (curl なら "curl")',
                     'This playground’s experiments write with ?fieldManager=playground, hence "playground". Without it the User-Agent product is used ("curl" for curl)',
-                  )}
-                </li>
-                <li>
-                  {t('Server-Side Apply で書いたものは operation: Apply。', 'Writes made with Server-Side Apply show operation: Apply.')} <Link to="/basics/writes">{t('書き方の違い', 'Ways to write')}</Link>
-                </li>
-              </ul>
+                  ),
+                  <>
+                    {t('Server-Side Apply で書いたものは operation: Apply。', 'Writes made with Server-Side Apply show operation: Apply.')} <Link to="/basics/writes">{t('書き方の違い', 'Ways to write')}</Link>
+                  </>,
+                ]}
+              />
             </Card>
 
             <div className="grid gap-3 md:grid-cols-2">
@@ -819,22 +820,14 @@ export function Explorer() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/basics/resources">{t('API オブジェクトの形', 'The shape of API objects')}</Link> — {t('URL・apiVersion・kind・metadata の決まり', 'the rules for URL, apiVersion, kind and metadata')}
-          </li>
-          <li>
-            <Link to="/basics/writes">{t('書き方の違い', 'Ways to write')}</Link> — {t('managedFields と Server-Side Apply の衝突', 'managedFields and Server-Side Apply conflicts')}
-          </li>
-          <li>
-            <Link to="/access/rbac">RBAC</Link> — {t('403 になる理由と、許可を足す方法', 'why you get 403 and how to grant access')}
-          </li>
-          <li>
-            <Link to="/extend/crd">CRD</Link> — {t('ディスカバリに種類を足す', 'add a type to discovery')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/basics/resources', label: t('API オブジェクトの形', 'The shape of API objects'), why: t('URL・apiVersion・kind・metadata の決まり', 'the rules for URL, apiVersion, kind and metadata') },
+          { to: '/basics/writes', label: t('書き方の違い', 'Ways to write'), why: t('managedFields と Server-Side Apply の衝突', 'managedFields and Server-Side Apply conflicts') },
+          { to: '/access/rbac', label: 'RBAC', why: t('403 になる理由と、許可を足す方法', 'why you get 403 and how to grant access') },
+          { to: '/extend/crd', label: 'CRD', why: t('ディスカバリに種類を足す', 'add a type to discovery') },
+        ]}
+      />
     </Page>
   );
 }

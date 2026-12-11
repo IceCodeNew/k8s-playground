@@ -5,13 +5,12 @@ import { HttpExchange } from '../components/HttpExchange';
 import { NodeSeedDiff } from '../components/NodeSeedDiff';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Page, Section, Step } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Note, Page, Points, PresetPicker, Related, Section, Step } from '../components/ui';
 import { DEMO_IMAGE } from '../lib/catalog';
 import { getObject, listOf, podStatusText, taintText, useCluster, type Change, type K8sObject } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES, webDeployment, type Manifest } from '../lib/kube';
-import { Link } from '../lib/router';
 import { newRunId, useRun, watchSubject } from '../lib/trace';
 
 const MSG_SELECTOR =
@@ -280,14 +279,24 @@ export function Scheduling() {
             「ノード × Pod」の組み合わせが複雑に見えるのは、置き場所の判断に<strong>ノードのラベル・taint・空きリソース・他の Pod</strong> が絡むからです。でも判断するのは default-scheduler ただ 1 つで、やることは「Pending の Pod に
             spec.nodeName を書く」だけです。
           </p>
-          <p>このページでは置けない Pod をわざと作り、スケジューラが残す理由 (ノードごとの内訳) を読み、Pod ではなくクラスタ側を直すと即座に置かれることを確かめます。</p>
+          <p>このページでは:</p>
+          <ul>
+            <li>置けない Pod をわざと作る</li>
+            <li>スケジューラが残す理由 (ノードごとの内訳) を読む</li>
+            <li>Pod ではなくクラスタ側を直すと即座に置かれることを確かめる</li>
+          </ul>
         </>,
         <>
           <p>
             “Nodes × Pods” looks complex because placement depends on <strong>node labels, taints, free resources and other Pods</strong>. Yet a single component, default-scheduler, decides, and all it does is write spec.nodeName on
             Pending Pods.
           </p>
-          <p>Here you create Pods that cannot be placed on purpose, read the reason the scheduler leaves (a per-node breakdown), and see that fixing the cluster instead of the Pod places it immediately.</p>
+          <p>Here you:</p>
+          <ul>
+            <li>create Pods that cannot be placed, on purpose</li>
+            <li>read the reason the scheduler leaves (a per-node breakdown)</li>
+            <li>see that fixing the cluster instead of the Pod places it immediately</li>
+          </ul>
         </>,
       )}
     >
@@ -296,37 +305,28 @@ export function Scheduling() {
       <Section title={t('スケジューラの仕事', 'What the scheduler does')}>
         <Card>
           <Funnel />
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
-            <li>
-              {t(
+          <Points
+            className="mt-2 text-xs text-slate-600"
+            items={[
+              t(
                 'フィルタで置けないノードを落とし、残りをスコアで並べ、1 つ選んで binding (spec.nodeName を書く)。コンテナを動かすのはそのノードの kubelet で、スケジューラではない',
                 'Filter out nodes that cannot take the Pod, score the rest, pick one and bind (write spec.nodeName). The node’s kubelet runs the container, not the scheduler',
-              )}
-            </li>
-            <li>
-              {t(
+              ),
+              t(
                 '置けないときは Pod の PodScheduled=False (reason Unschedulable) と Event FailedScheduling に、「0/3 nodes are available:」に続けてノードごとの落ちた理由の数が並ぶ',
                 'When nothing fits, PodScheduled=False (reason Unschedulable) and the FailedScheduling Event list "0/3 nodes are available:" followed by counts of why each node was filtered out',
-              )}
-            </li>
-            <li>
-              {t(
+              ),
+              t(
                 '後半の "preemption: …" は、優先度の低い Pod を追い出せば置けるかの検討結果。このクラスタでは "Preemption is not helpful for scheduling" (追い出しても解決しない) や "No preemption victims found" になる',
                 'The trailing "preemption: …" is whether evicting lower-priority Pods would help. Here it says "Preemption is not helpful for scheduling" or "No preemption victims found"',
-              )}
-            </li>
-          </ul>
+              ),
+            ]}
+          />
         </Card>
       </Section>
 
       <Step n={1} title={t('Pod を作って置き場所を見る', 'Create a Pod and see where it lands')} done={testPods.length > 0}>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         <HttpExchange
           spec={createSpec}
@@ -368,11 +368,11 @@ export function Scheduling() {
       <Step n={2} title={t('Pod ではなくクラスタを直す (ノードにラベル)', 'Fix the cluster instead of the Pod (label a node)')} done={worker2?.metadata.labels?.gpu === 'true'}>
         <Expectation ok>
           {t(
-            '200。Step 1 の ❌ gpu=true の Pod (sched-gpu) が Pending なら、同じ秒のうちに Scheduled "Successfully assigned demo/… to worker-2" になる。スケジューラはノードの変化も watch していて、Pending の Pod を試し直す',
-            '200. If the ❌ gpu=true Pod from Step 1 (sched-gpu) is Pending, it becomes Scheduled "Successfully assigned demo/… to worker-2" within the same second. The scheduler watches nodes too and retries Pending Pods',
+            '200。Step 1 の失敗例 gpu=true の Pod (sched-gpu) が Pending なら、同じ秒のうちに Scheduled "Successfully assigned demo/… to worker-2" になる。スケジューラはノードの変化も watch していて、Pending の Pod を試し直す',
+            '200. If the failing gpu=true Pod from Step 1 (sched-gpu) is Pending, it becomes Scheduled "Successfully assigned demo/… to worker-2" within the same second. The scheduler watches nodes too and retries Pending Pods',
           )}
         </Expectation>
-        {!gpuPod && <Callout kind="info">{t('先に Step 1 で ❌ nodeSelector gpu=true の Pod を作っておくと、反応が見えます。', 'Create the ❌ nodeSelector gpu=true Pod in Step 1 first to see the reaction.')}</Callout>}
+        {!gpuPod && <Callout kind="info">{t('先に Step 1 で失敗例 nodeSelector gpu=true の Pod を作っておくと、反応が見えます。', 'Create the failing nodeSelector gpu=true Pod in Step 1 first to see the reaction.')}</Callout>}
         <HttpExchange
           spec={kubeSpec({
             label: t('worker-2 に gpu=true を付ける', 'Label worker-2 gpu=true'),
@@ -389,12 +389,12 @@ export function Scheduling() {
         {fix.last && <ResultSummary entry={fix.last.entry} expectOk />}
         {fix.last && <WhyPanel target="sched-gpu" since={fix.last.since} />}
         {fix.entries.length > 0 && <SequenceDiagram entries={fix.entries} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'ラベルを戻しても、もう置かれた Pod は動かない (nodeSelector はスケジュール時だけ見る)。戻すには上の「seed の値に戻す」。',
             'Removing the label again does not move the already-placed Pod (nodeSelector only matters at scheduling time). Use “Restore seed values” above to reset.',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={3} title={t('taint でノードを拒否させる', 'Make a node refuse Pods with a taint')} done={!!getObject(cluster, 'Pod', 'sched-ssd-tol')?.spec?.nodeName}>
@@ -420,13 +420,7 @@ export function Scheduling() {
           <span className="font-mono">{(worker1?.spec?.taints ?? []).map(taintText).join(', ') || '—'}</span>
           {t(' — merge patch は配列を丸ごと置き換えるので、seed で taint のない worker-1 でだけ安全に使える', ' — a merge patch replaces the whole array, which is safe here only because worker-1 has no taints in the seed')}
         </p>
-        <div className="flex flex-wrap gap-2">
-          {TAINT_PODS.map((p) => (
-            <Button key={p.id} small variant={p.id === taintPresetId ? 'primary' : 'secondary'} onClick={() => setTaintPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={TAINT_PODS} value={taintPresetId} onChange={setTaintPresetId} />
         <Expectation ok={taintPreset.ok}>{tr(taintPreset.explain)}</Expectation>
         {!w1Tainted && <Callout kind="warn">{t('worker-1 にまだ taint がありません。先に上の PATCH を送ってください。', 'worker-1 is not tainted yet. Send the PATCH above first.')}</Callout>}
         <HttpExchange
@@ -440,7 +434,7 @@ export function Scheduling() {
         />
         {taintPods.last && <ResultSummary entry={taintPods.last.entry} expectOk={taintPods.last.entry.response?.status === 201} />}
         {taintSent && <WhyPanel target={taintSent.target} since={taintPods.last?.since} />}
-        <p className="text-xs text-slate-500">{t('終わったら「seed の値に戻す」で taint を外し、Step 1 のボタンで Pod を消してください。', 'When done, remove the taint with “Restore seed values” and delete the Pods with the Step 1 button.')}</p>
+        <Note>{t('終わったら「seed の値に戻す」で taint を外し、Step 1 のボタンで Pod を消してください。', 'When done, remove the taint with “Restore seed values” and delete the Pods with the Step 1 button.')}</Note>
       </Step>
 
       <Section title={t('メッセージの読み方', 'Reading the messages')}>
@@ -467,19 +461,13 @@ export function Scheduling() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/nodes/maintenance">{t('ノードの保守', 'Node maintenance')}</Link> — {t('cordon・drain・PDB と NoExecute taint', 'cordon, drain, PDB and NoExecute taints')}
-          </li>
-          <li>
-            <Link to="/nodes/failure">{t('ノード障害とハートビート', 'Node failure and heartbeats')}</Link> — {t('ノードが応答しなくなったとき自動で付く taint', 'the taints added automatically when a node stops answering')}
-          </li>
-          <li>
-            <Link to="/labels/selectors">{t('ラベルとセレクタ', 'Labels and selectors')}</Link> — {t('nodeSelector もラベルの一致', 'nodeSelector is label matching too')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/nodes/maintenance', label: t('ノードの保守', 'Node maintenance'), why: t('cordon・drain・PDB と NoExecute taint', 'cordon, drain, PDB and NoExecute taints') },
+          { to: '/nodes/failure', label: t('ノード障害とハートビート', 'Node failure and heartbeats'), why: t('ノードが応答しなくなったとき自動で付く taint', 'the taints added automatically when a node stops answering') },
+          { to: '/labels/selectors', label: t('ラベルとセレクタ', 'Labels and selectors'), why: t('nodeSelector もラベルの一致', 'nodeSelector is label matching too') },
+        ]}
+      />
     </Page>
   );
 }

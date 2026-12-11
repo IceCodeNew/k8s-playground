@@ -4,13 +4,12 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, useNow } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, useNow } from '../components/ui';
 import { age, getObject, listOf, ownerOf, useCluster, type K8sObject } from '../lib/cluster';
 import { KIND_INFO } from '../lib/catalog';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES, type Manifest } from '../lib/kube';
-import { Link } from '../lib/router';
 import { newRunId, useRun } from '../lib/trace';
 
 // このページが demo に作るもの (片付けボタンはこれだけを消す)
@@ -277,19 +276,27 @@ export function Jobs() {
       lead={t(
         <>
           <p>
-            Deployment の Pod は「動き続けること」が目的ですが、<strong>Job</strong> の Pod は「最後まで走って成功すること」が目的です。Job は成功した Pod の数を数え、決めた回数 (completions) に届いたら終わります。失敗したら作り直し、上限を超えたら Job ごと失敗にします。
+            Deployment の Pod は「動き続けること」が目的ですが、<strong>Job</strong> の Pod は「最後まで走って成功すること」が目的です。
           </p>
-          <p>
-            <strong>CronJob</strong> は時刻表 (cron 形式) に従って Job を作るだけのオブジェクトです。CronJob → Job → Pod と、それぞれ別のコントローラ (cronjob-controller・job-controller) が 1 段ずつ作ります。このページでは両方を demo 名前空間で実際に動かします。
-          </p>
+          <ul>
+            <li>Job は成功した Pod の数を数え、決めた回数 (completions) に届いたら終わる</li>
+            <li>失敗したら作り直し、上限を超えたら Job ごと失敗にする</li>
+            <li>
+              <strong>CronJob</strong> は時刻表 (cron 形式) に従って Job を作るだけ。CronJob → Job → Pod と、それぞれ別のコントローラ (cronjob-controller・job-controller) が 1 段ずつ作る
+            </li>
+          </ul>
+          <p>このページでは両方を demo 名前空間で実際に動かします。</p>
         </>,
         <>
-          <p>
-            A Deployment’s Pods are meant to keep running; a <strong>Job</strong>’s Pods are meant to run to the end and succeed. A Job counts successful Pods and finishes when the count reaches completions. Failed Pods are replaced, and past a limit the whole Job fails.
-          </p>
-          <p>
-            A <strong>CronJob</strong> only creates Jobs on a (cron-format) schedule. CronJob → Job → Pod: separate controllers (cronjob-controller, job-controller) each create one level. This page runs both for real in namespace demo.
-          </p>
+          <p>A Deployment’s Pods are meant to keep running; a <strong>Job</strong>’s Pods are meant to run to the end and succeed.</p>
+          <ul>
+            <li>A Job counts successful Pods and finishes when the count reaches completions</li>
+            <li>Failed Pods are replaced, and past a limit the whole Job fails</li>
+            <li>
+              A <strong>CronJob</strong> only creates Jobs on a (cron-format) schedule. CronJob → Job → Pod: separate controllers (cronjob-controller, job-controller) each create one level
+            </li>
+          </ul>
+          <p>This page runs both for real in namespace demo.</p>
         </>,
       )}
     >
@@ -300,24 +307,22 @@ export function Jobs() {
               <Badge color="indigo">{k}</Badge> {tr(KIND_INFO[k].what)} — <span className="text-slate-500">{t('動かすのは', 'acted on by')} {tr(KIND_INFO[k].actor)}</span>
             </li>
           ))}
-          <li className="text-xs text-slate-500">
-            {t(
-              '用語: completions = 必要な成功の数、parallelism = 同時に動かす Pod の上限、backoffLimit = 許す失敗の数。cron 形式 = 「分 時 日 月 曜日」の 5 つのフィールドで時刻を表す書き方',
-              'Terms: completions = how many successes are needed, parallelism = how many Pods may run at once, backoffLimit = how many failures are allowed. Cron format = five fields “minute hour day month weekday” describing times',
-            )}
-          </li>
+        </ul>
+        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-500">
+          <li>{t('completions = 必要な成功の数', 'completions = how many successes are needed')}</li>
+          <li>{t('parallelism = 同時に動かす Pod の上限', 'parallelism = how many Pods may run at once')}</li>
+          <li>{t('backoffLimit = 許す失敗の数', 'backoffLimit = how many failures are allowed')}</li>
+          <li>{t('cron 形式 = 「分 時 日 月 曜日」の 5 つのフィールドで時刻を表す書き方', 'Cron format = five fields “minute hour day month weekday” describing times')}</li>
         </ul>
       </Card>
 
       <Step n={1} title={t('Job を作る (POST)', 'Create a Job (POST)')} done={jobs.some((j) => JOB_NAMES.includes(j.metadata.name))}>
-        <div className="flex flex-wrap gap-2">
-          {JOB_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === jobPresetId ? 'primary' : 'secondary'} onClick={() => setJobPresetId(p.id)}>
-              {p.ok ? (p.fails ? '💥' : '✅') : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
-        <p className="text-xs text-slate-500">{t('✅ 成功する Job / 💥 作れるが Job が失敗する / ❌ API サーバーが拒否する', '✅ the Job succeeds / 💥 created, but the Job fails / ❌ rejected by the API server')}</p>
+        <PresetPicker
+          presets={JOB_PRESETS.map((p) => ({ id: p.id, ok: p.ok, title: p.fails ? { ja: `${p.title.ja} (Job は失敗)`, en: `${p.title.en} (Job fails)` } : p.title }))}
+          value={jobPresetId}
+          onChange={setJobPresetId}
+        />
+        <Note>{t('成功する = API が受け付ける (うち「Job は失敗」は作れるが Job が失敗する) / 失敗する = API サーバーが拒否する', 'Succeeds = accepted by the API (those marked (Job fails) are created, but the Job fails) / Fails = rejected by the API server')}</Note>
         <Expectation ok={jobPreset.ok}>{tr(jobPreset.explain)}</Expectation>
         {exists && jobPreset.ok && (
           <Callout kind="warn">
@@ -436,46 +441,31 @@ export function Jobs() {
         )}
         <HttpExchange spec={kubeSpec({ label: t(`Job ${inspectTarget} を取得`, `Get Job ${inspectTarget}`), path: kpath(RES.jobs, inspectTarget || '(none)') })} runId={inspect.runId} disabled={!inspectTarget} sendLabel={t('取得 (GET)', 'Get (GET)')} onResponse={inspect.finish} />
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-64 py-1 pr-2">{t('フィールド', 'Field')}</th>
-                <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-                <th className="w-36 py-1">{t('書くのは', 'Written by')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ['spec.completions / parallelism', { ja: '必要な成功の数 / 同時に動かす上限 (省略時はどちらも 1)', en: 'Successes needed / max Pods at once (both 1 when omitted)' }, { ja: 'あなた', en: 'you' }],
-                  ['spec.backoffLimit', { ja: '許す失敗の数。省略時 6', en: 'Failures allowed; 6 when omitted' }, { ja: 'あなた (既定は API サーバー)', en: 'you (default: API server)' }],
-                  ['spec.activeDeadlineSeconds', { ja: 'Job 全体の制限時間。超えたら Pod を消して DeadlineExceeded', en: 'Time limit for the whole Job; past it the Pods are deleted (DeadlineExceeded)' }, { ja: 'あなた', en: 'you' }],
-                  ['spec.ttlSecondsAfterFinished', { ja: '終わってから何秒で Job (と Pod) を消すか', en: 'Seconds after finishing before the Job (and Pods) are deleted' }, { ja: 'あなた', en: 'you' }],
-                  ['spec.template.spec.restartPolicy', { ja: 'Never (失敗 → 新しい Pod) か OnFailure (同じ Pod で再起動)。Always は不可', en: 'Never (failure → new Pod) or OnFailure (restart in the same Pod). Always is not allowed' }, { ja: 'あなた', en: 'you' }],
-                  ['spec.selector, template labels', { ja: 'batch.kubernetes.io/controller-uid=<Job の uid>。job-name ラベルも付く', en: 'batch.kubernetes.io/controller-uid=<Job uid>, plus job-name labels' }, { ja: 'API サーバー', en: 'API server' }],
-                  ['status.active / ready / succeeded / failed', { ja: '今動いている数と、数え終えた成功・失敗', en: 'Pods running now, and counted successes / failures' }, { ja: 'job-controller', en: 'job-controller' }],
-                  ['status.conditions', { ja: 'SuccessCriteriaMet + Complete、または FailureTarget + Failed', en: 'SuccessCriteriaMet + Complete, or FailureTarget + Failed' }, { ja: 'job-controller', en: 'job-controller' }],
-                  ['status.startTime / completionTime', { ja: '開始・完了の時刻 (失敗した Job に completionTime はない)', en: 'Start / completion time (no completionTime on a failed Job)' }, { ja: 'job-controller', en: 'job-controller' }],
-                ] as Array<[string, Text, Text]>
-              ).map(([field, meaning, who]) => (
-                <tr key={field} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono">{field}</td>
-                  <td className="py-1 pr-2">{tr(meaning)}</td>
-                  <td className="py-1">{tr(who)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <FieldList
+            rows={(
+              [
+                ['spec.completions / parallelism', { ja: '必要な成功の数 / 同時に動かす上限 (省略時はどちらも 1)', en: 'Successes needed / max Pods at once (both 1 when omitted)' }, { ja: 'あなた', en: 'you' }],
+                ['spec.backoffLimit', { ja: '許す失敗の数。省略時 6', en: 'Failures allowed; 6 when omitted' }, { ja: 'あなた (既定は API サーバー)', en: 'you (default: API server)' }],
+                ['spec.activeDeadlineSeconds', { ja: 'Job 全体の制限時間。超えたら Pod を消して DeadlineExceeded', en: 'Time limit for the whole Job; past it the Pods are deleted (DeadlineExceeded)' }, { ja: 'あなた', en: 'you' }],
+                ['spec.ttlSecondsAfterFinished', { ja: '終わってから何秒で Job (と Pod) を消すか', en: 'Seconds after finishing before the Job (and Pods) are deleted' }, { ja: 'あなた', en: 'you' }],
+                ['spec.template.spec.restartPolicy', { ja: 'Never (失敗 → 新しい Pod) か OnFailure (同じ Pod で再起動)。Always は不可', en: 'Never (failure → new Pod) or OnFailure (restart in the same Pod). Always is not allowed' }, { ja: 'あなた', en: 'you' }],
+                ['spec.selector, template labels', { ja: 'batch.kubernetes.io/controller-uid=<Job の uid>。job-name ラベルも付く', en: 'batch.kubernetes.io/controller-uid=<Job uid>, plus job-name labels' }, { ja: 'API サーバー', en: 'API server' }],
+                ['status.active / ready / succeeded / failed', { ja: '今動いている数と、数え終えた成功・失敗', en: 'Pods running now, and counted successes / failures' }, { ja: 'job-controller', en: 'job-controller' }],
+                ['status.conditions', { ja: 'SuccessCriteriaMet + Complete、または FailureTarget + Failed', en: 'SuccessCriteriaMet + Complete, or FailureTarget + Failed' }, { ja: 'job-controller', en: 'job-controller' }],
+                ['status.startTime / completionTime', { ja: '開始・完了の時刻 (失敗した Job に completionTime はない)', en: 'Start / completion time (no completionTime on a failed Job)' }, { ja: 'job-controller', en: 'job-controller' }],
+              ] as Array<[string, Text, Text]>
+            ).map(([field, meaning, who]) => ({ term: field, desc: tr(meaning), meta: <>{t('書くのは', 'Written by')}: {tr(who)}</> }))}
+          />
         </Card>
       </Step>
 
       <Step n={4} title={t('Job を消す: Pod はどうなる?', 'Delete a Job: what happens to its Pods?')}>
         <div className="flex flex-wrap gap-2">
           <Button small variant={delMode === 'default' ? 'primary' : 'secondary'} onClick={() => setDelMode('default')}>
-            ⚠️ {t('propagationPolicy なし', 'No propagationPolicy')}
+            {t('propagationPolicy なし (Pod が残る)', 'No propagationPolicy (Pods stay)')}
           </Button>
           <Button small variant={delMode === 'background' ? 'primary' : 'secondary'} onClick={() => setDelMode('background')}>
-            ✅ propagationPolicy=Background
+            propagationPolicy=Background
           </Button>
         </div>
         <Expectation ok>
@@ -516,13 +506,7 @@ export function Jobs() {
       </Step>
 
       <Step n={5} title={t('CronJob を作る: 毎分 Job が生まれる', 'Create a CronJob: a Job every minute')} done={cronJobs.length > 0}>
-        <div className="flex flex-wrap gap-2">
-          {CRON_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === cronPresetId ? 'primary' : 'secondary'} onClick={() => setCronPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={CRON_PRESETS} value={cronPresetId} onChange={setCronPresetId} />
         <Expectation ok={cronPreset.ok}>{tr(cronPreset.explain)}</Expectation>
         {cron && cronPreset.ok && <Callout kind="warn">{t(`CronJob ${CRON} はもうあります (送ると 409)。作り直すなら下の片付けで消してから。`, `CronJob ${CRON} already exists (sending returns 409). Delete it with the cleanup below to start over.`)}</Callout>}
         <HttpExchange
@@ -554,12 +538,14 @@ export function Jobs() {
                 lastScheduleTime {cronStatus.lastScheduleTime ?? '-'} · lastSuccessfulTime {cronStatus.lastSuccessfulTime ?? '-'} · active {(cronStatus.active ?? []).map((a) => a.name).join(', ') || '-'}
               </span>
             </div>
-            <p className="mt-2 text-xs text-slate-500">
-              {t(
-                'Job 名の数字は「予定時刻を Unix 時刻の分で表したもの」(29948266 × 60 秒 = 2026-12-10T09:46:00Z)。Job には annotation batch.kubernetes.io/cronjob-scheduled-timestamp も付く',
-                'The number in the Job name is the scheduled time in minutes since the Unix epoch (29948266 × 60 s = 2026-12-10T09:46:00Z). Jobs also get the annotation batch.kubernetes.io/cronjob-scheduled-timestamp',
-              )}
-            </p>
+            <div className="mt-2">
+              <Note>
+                {t(
+                  'Job 名の数字は「予定時刻を Unix 時刻の分で表したもの」(29948266 × 60 秒 = 2026-12-10T09:46:00Z)。Job には annotation batch.kubernetes.io/cronjob-scheduled-timestamp も付く',
+                  'The number in the Job name is the scheduled time in minutes since the Unix epoch (29948266 × 60 s = 2026-12-10T09:46:00Z). Jobs also get the annotation batch.kubernetes.io/cronjob-scheduled-timestamp',
+                )}
+              </Note>
+            </div>
           </Card>
         )}
         {cronRun.last && <ChangeFeed since={cronRun.last.since} kinds={['CronJob', 'Job', 'Pod', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
@@ -728,22 +714,14 @@ export function Jobs() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/workloads/pods">Pods</Link> — {t('Job が作る Pod そのもの (restartPolicy・終了コード)', 'the Pods a Job creates (restartPolicy, exit codes)')}
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ownerReferences と propagationPolicy', 'ownerReferences and propagationPolicy')}
-          </li>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link> — {t('job-controller も同じ「差を埋める」ループ', 'job-controller is the same “close the gap” loop')}
-          </li>
-          <li>
-            <Link to="/inspect/events">Events</Link> — {t('コントローラが残す Event を読む', 'read the Events controllers leave')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/workloads/pods', label: 'Pods', why: t('Job が作る Pod そのもの (restartPolicy・終了コード)', 'the Pods a Job creates (restartPolicy, exit codes)') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ownerReferences と propagationPolicy', 'ownerReferences and propagationPolicy') },
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('job-controller も同じ「差を埋める」ループ', 'job-controller is the same “close the gap” loop') },
+          { to: '/inspect/events', label: 'Events', why: t('コントローラが残す Event を読む', 'read the Events controllers leave') },
+        ]}
+      />
     </Page>
   );
 }

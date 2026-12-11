@@ -72,7 +72,7 @@ export function ChangeFeed({ since, kinds, filter, max = 40, title }: { since?: 
     .reverse();
   const fmt = (ts: number) => new Date(ts).toLocaleTimeString(getLang() === 'ja' ? 'ja-JP' : 'en-US', { hour12: false }) + '.' + String(Math.floor(ts) % 1000).padStart(3, '0');
   return (
-    <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="rounded-lg border border-slate-200 bg-slate-50/60">
       <div className="border-b border-slate-100 px-3 py-2 text-xs font-semibold text-slate-700">
         {title ?? t('watch で見えた変化 (新しい順)', 'Changes seen via watch (newest first)')}
         <span className="ml-2 font-normal text-slate-400">{list.length}</span>

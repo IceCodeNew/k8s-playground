@@ -3,12 +3,11 @@ import { HttpExchange } from '../components/HttpExchange';
 import { JsonView } from '../components/JsonView';
 import { JwtView } from '../components/JwtView';
 import { ResultSummary } from '../components/ResultSummary';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { listOf, useCluster } from '../lib/cluster';
 import { send, responseJson } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES, type Identity } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 type SaToken = { token: string; label: string };
@@ -292,39 +291,50 @@ export function Rbac() {
       title={t('認証と認可 (RBAC)', 'Authentication and RBAC')}
       lead={t(
         <>
-          <p>
-            kube-apiserver はリクエストごとに 2 つのことを順に確かめます。<strong>認証</strong> (あなたは誰か: トークンからユーザー名とグループを決める) と<strong>認可</strong> (その人はこの動詞をこのリソースに使ってよいか: RBAC)。失敗すると、それぞれ 401 と 403 になります。
-          </p>
+          <p>kube-apiserver はリクエストごとに 2 つのことを順に確かめます。失敗すると、それぞれ 401 と 403 になります。</p>
+          <ul>
+            <li>
+              <strong>認証</strong> — あなたは誰か: トークンからユーザー名とグループを決める (失敗 → 401)
+            </li>
+            <li>
+              <strong>認可</strong> — その人はこの動詞をこのリソースに使ってよいか: RBAC (失敗 → 403)
+            </li>
+          </ul>
           <p>このページでは 4 つの ID で同じリクエストを送り比べ、権限を足し、ServiceAccount のトークンを発行して、その違いを本物の応答で確かめます。</p>
         </>,
         <>
-          <p>
-            For every request kube-apiserver checks two things in order: <strong>authentication</strong> (who are you: turn the token into a username and groups) and <strong>authorization</strong> (may that person use this verb on this resource: RBAC). Failing them gives 401 and 403 respectively.
-          </p>
+          <p>For every request kube-apiserver checks two things in order. Failing them gives 401 and 403 respectively.</p>
+          <ul>
+            <li>
+              <strong>authentication</strong> — who are you: turn the token into a username and groups (fails → 401)
+            </li>
+            <li>
+              <strong>authorization</strong> — may that person use this verb on this resource: RBAC (fails → 403)
+            </li>
+          </ul>
           <p>On this page you send the same request as four identities, add a permission and issue a ServiceAccount token, and see the difference in real responses.</p>
         </>,
       )}
     >
       <Card>
         <h3 className="mb-2 text-sm font-semibold">{t('このページの ID', 'Identities on this page')}</h3>
-        <table className="w-full text-xs">
-          <tbody>
-            {[
-              ['admin', 'admin-token', 'system:masters', t('RBAC を通らずに何でもできる', 'Skips RBAC; can do anything')],
-              ['alice', 'alice-token', 'developers', t('RoleBinding developers-edit → ClusterRole edit (demo だけ)', 'RoleBinding developers-edit → ClusterRole edit (demo only)')],
-              ['bob', 'bob-token', 'viewers', t('RoleBinding viewers-view → ClusterRole view (demo だけ)', 'RoleBinding viewers-view → ClusterRole view (demo only)')],
-              ['none', '—', '—', t('Authorization ヘッダーなし → 401', 'No Authorization header → 401')],
-              ...tokens.map((x) => [x.label, t('このページで発行', 'issued on this page'), 'system:serviceaccounts', t('ServiceAccount のトークン (JWT)', 'A ServiceAccount token (JWT)')]),
-            ].map(([id, tok, groups, what]) => (
-              <tr key={id} className="border-b border-slate-100 align-top">
-                <td className="w-40 py-1 pr-2 font-mono font-semibold">{id}</td>
-                <td className="w-40 py-1 pr-2 font-mono">{tok}</td>
-                <td className="w-44 py-1 pr-2 font-mono">{groups}</td>
-                <td className="py-1 text-slate-600">{what}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <FieldList
+          rows={[
+            ['admin', 'admin-token', 'system:masters', t('RBAC を通らずに何でもできる', 'Skips RBAC; can do anything')],
+            ['alice', 'alice-token', 'developers', t('RoleBinding developers-edit → ClusterRole edit (demo だけ)', 'RoleBinding developers-edit → ClusterRole edit (demo only)')],
+            ['bob', 'bob-token', 'viewers', t('RoleBinding viewers-view → ClusterRole view (demo だけ)', 'RoleBinding viewers-view → ClusterRole view (demo only)')],
+            ['none', '—', '—', t('Authorization ヘッダーなし → 401', 'No Authorization header → 401')],
+            ...tokens.map((x) => [x.label, t('このページで発行', 'issued on this page'), 'system:serviceaccounts', t('ServiceAccount のトークン (JWT)', 'A ServiceAccount token (JWT)')]),
+          ].map(([id, tok, groups, what]) => ({
+            term: id,
+            desc: what,
+            meta: (
+              <>
+                {t('トークン', 'token')} <span className="font-mono">{tok}</span> · {t('グループ', 'groups')} <span className="font-mono">{groups}</span>
+              </>
+            ),
+          }))}
+        />
       </Card>
 
       <Step n={1} title={t('私は誰? (SelfSubjectReview)', 'Who am I? (SelfSubjectReview)')} done={!!whoInfo}>
@@ -366,13 +376,7 @@ export function Rbac() {
       </Step>
 
       <Step n={2} title={t('同じリクエストを別の ID で', 'The same request as different identities')}>
-        <div className="flex flex-wrap gap-2">
-          {ACCESS_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === accessId ? 'primary' : 'secondary'} onClick={() => setAccessId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={ACCESS_PRESETS} value={accessId} onChange={setAccessId} />
         <Expectation ok={ap.ok}>{tr(ap.explain)}</Expectation>
         <HttpExchange
           spec={kubeSpec({ label: tr(ap.title), path: ap.path, identity: ap.identity })}
@@ -385,14 +389,34 @@ export function Rbac() {
         />
         {access.last && <ResultSummary entry={access.last.entry} expectOk={accessOk} />}
         <Callout kind="tip" title={t('401 と 403 の違い', '401 vs 403')}>
-          {t(
-            <>
-              <strong>401 = 「あなたは誰?」</strong>: トークンがない・間違っている (認証の失敗)。<strong>403 = 「あなたは分かったが、それは許されていない」</strong>: 認証は通り、RBAC が拒否した。403 の message には User 名・動詞・リソース・API グループ・名前空間 (または at the cluster scope) が全部入っているので、どの Role を足せばよいかが読み取れます。
-            </>,
-            <>
-              <strong>401 = “who are you?”</strong>: the token is missing or wrong (authentication failed). <strong>403 = “I know who you are, but that is not allowed”</strong>: authentication passed and RBAC refused. A 403 message carries the user, verb, resource, API group and namespace (or “at the cluster scope”), so it tells you which Role is missing.
-            </>,
-          )}
+          <ul>
+            <li>
+              {t(
+                <>
+                  <strong>401 = 「あなたは誰?」</strong>: トークンがない・間違っている (認証の失敗)。
+                </>,
+                <>
+                  <strong>401 = “who are you?”</strong>: the token is missing or wrong (authentication failed).
+                </>,
+              )}
+            </li>
+            <li>
+              {t(
+                <>
+                  <strong>403 = 「あなたは分かったが、それは許されていない」</strong>: 認証は通り、RBAC が拒否した。
+                </>,
+                <>
+                  <strong>403 = “I know who you are, but that is not allowed”</strong>: authentication passed and RBAC refused.
+                </>,
+              )}
+            </li>
+          </ul>
+          <p>
+            {t(
+              '403 の message には User 名・動詞・リソース・API グループ・名前空間 (または at the cluster scope) が全部入っているので、どの Role を足せばよいかが読み取れます。',
+              'A 403 message carries the user, verb, resource, API group and namespace (or “at the cluster scope”), so it tells you which Role is missing.',
+            )}
+          </p>
         </Callout>
       </Step>
 
@@ -487,13 +511,7 @@ export function Rbac() {
       </Step>
 
       <Step n={4} title={t('権限を足す (Role + RoleBinding)', 'Grant a permission (Role + RoleBinding)')} done={!!podDeleter && bindings.some((b) => b.metadata.name === 'bob-pod-deleter')}>
-        <div className="flex flex-wrap gap-2">
-          {GRANT_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === grantId ? 'primary' : 'secondary'} onClick={() => setGrantId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={GRANT_PRESETS} value={grantId} onChange={setGrantId} />
         <Expectation ok={gp.ok}>{tr(gp.explain)}</Expectation>
         <HttpExchange
           spec={kubeSpec({
@@ -544,22 +562,16 @@ export function Rbac() {
       </Step>
 
       <Step n={5} title={t('確かめる順番: 認可が先、探すのは後', 'Order of checks: authorize first, look up later')}>
-        <div className="flex flex-wrap gap-2">
-          {ORDER_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === orderId ? 'primary' : 'secondary'} onClick={() => setOrderId(p.id)}>
-              ❌ {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={ORDER_PRESETS.map((p) => ({ id: p.id, ok: false, title: p.title }))} value={orderId} onChange={setOrderId} />
         <Expectation ok={false}>{tr(op.explain)}</Expectation>
         <HttpExchange spec={kubeSpec({ label: tr(op.title), method: op.method, path: kpath(RES.pods, 'nope'), identity: 'bob' })} runId={order.runId} sendLabel={op.method} onResponse={order.finish} />
         {order.last && <ResultSummary entry={order.last.entry} expectOk={false} />}
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             '権限のない人には「ある / ない」すら教えない、という順番です。だから 403 は「そのオブジェクトがある」ことを意味しません。',
             'Someone without permission is not even told whether the object exists. So a 403 does not mean the object is there.',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={6} title={t('ServiceAccount: Pod やプログラムの ID', 'ServiceAccount: an identity for Pods and programs')} done={!!saToken}>
@@ -577,14 +589,16 @@ export function Rbac() {
           onResponse={sa.finish}
         />
         <Field label="expirationSeconds" hint={t('60 にすると 422 (10 分未満は不可)', '60 gives 422 (under 10 minutes is refused)')}>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-start gap-3">
             <input type="number" className={`${inputBase} w-28`} value={ttl} onChange={(e) => setTtl(Number(e.target.value))} />
-            <Button small variant={ttl === 3600 ? 'primary' : 'secondary'} onClick={() => setTtl(3600)}>
-              ✅ 3600
-            </Button>
-            <Button small variant={ttl === 60 ? 'primary' : 'secondary'} onClick={() => setTtl(60)}>
-              ❌ 60
-            </Button>
+            <PresetPicker
+              presets={[
+                { id: '3600', ok: true, title: '3600' },
+                { id: '60', ok: false, title: '60' },
+              ]}
+              value={String(ttl)}
+              onChange={(id) => setTtl(Number(id))}
+            />
           </div>
         </Field>
         <Expectation ok={ttl >= 600}>
@@ -614,7 +628,7 @@ export function Rbac() {
         {saToken && (
           <>
             <JwtView raw={saToken} />
-            <p className="text-xs text-slate-600">{t('ID の選択肢に sa:reader が加わりました。Step 1 で聞けば username は system:serviceaccount:demo:reader。', 'sa:reader is now in the identity pickers. Ask in Step 1 and the username is system:serviceaccount:demo:reader.')}</p>
+            <Note>{t('ID の選択肢に sa:reader が加わりました。Step 1 で聞けば username は system:serviceaccount:demo:reader。', 'sa:reader is now in the identity pickers. Ask in Step 1 and the username is system:serviceaccount:demo:reader.')}</Note>
             <Expectation ok={false}>
               {t(
                 '403 "pods is forbidden: User \"system:serviceaccount:demo:reader\" cannot list resource \"pods\" …"。認証は通った (誰かは分かった) が、reader にはまだ何の Role も付いていない',
@@ -700,19 +714,13 @@ export function Rbac() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/extend/controller">{t('自作コントローラ', 'A home-made controller')}</Link> — {t('ServiceAccount + Role で動くプログラム。ルールを 1 行消すと 403', 'A program running as a ServiceAccount + Role. Remove one rule and it gets 403')}
-          </li>
-          <li>
-            <Link to="/basics/resources">{t('API リソース', 'API resources')}</Link> — {t('動詞 × リソース × API グループ = RBAC のルールの形', 'verb × resource × API group = the shape of an RBAC rule')}
-          </li>
-          <li>
-            <Link to="/inspect/explorer">{t('エクスプローラ', 'Explorer')}</Link> — {t('ID を変えて何が見えるか試す', 'Try what each identity can see')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller'), why: t('ServiceAccount + Role で動くプログラム。ルールを 1 行消すと 403', 'A program running as a ServiceAccount + Role. Remove one rule and it gets 403') },
+          { to: '/basics/resources', label: t('API リソース', 'API resources'), why: t('動詞 × リソース × API グループ = RBAC のルールの形', 'verb × resource × API group = the shape of an RBAC rule') },
+          { to: '/inspect/explorer', label: t('エクスプローラ', 'Explorer'), why: t('ID を変えて何が見えるか試す', 'Try what each identity can see') },
+        ]}
+      />
     </Page>
   );
 }

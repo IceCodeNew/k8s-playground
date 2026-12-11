@@ -5,12 +5,11 @@ import { HttpExchange } from '../components/HttpExchange';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, Note, Page, Related, Section, Select, Step } from '../components/ui';
 import { getObject, listOf, podReady, podRestarts, podStatusText, useCluster } from '../lib/cluster';
 import { responseJson, send, type RequestSpec } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { authRows, kpath, kubeSpec, podProxyUrl, RES, serviceProxyUrl, webDeployment, type Manifest } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 /** Deployment live: livenessProbe /health (period 2, failureThreshold 3) と、TCP の readinessProbe */
@@ -115,18 +114,24 @@ export function Probes() {
       lead={t(
         <>
           <p>
-            「Pod が動いている」と「Pod にトラフィックを送ってよい」は別のことです。各ノードの <strong>kubelet</strong> がコンテナにプローブを送り、readiness が失敗すれば Pod を Ready から外し、liveness
-            が失敗すればコンテナを再起動します。
+            「Pod が動いている」と「Pod にトラフィックを送ってよい」は別のことです。各ノードの <strong>kubelet</strong> がコンテナにプローブを送ります。
           </p>
+          <ul>
+            <li>readiness が失敗すれば Pod を Ready から外す</li>
+            <li>liveness が失敗すればコンテナを再起動する</li>
+          </ul>
           <p>
             Ready が外れたあとトラフィックを止めるのは kubelet ではなく、Pod の condition を watch している endpointslice-controller です。このページでは whoami の /health をわざと失敗させて、その連鎖を見ます。
           </p>
         </>,
         <>
           <p>
-            “The Pod is running” and “the Pod may receive traffic” are different things. The <strong>kubelet</strong> on each node probes the containers: a failing readiness probe takes the Pod out of Ready, a
-            failing liveness probe restarts the container.
+            “The Pod is running” and “the Pod may receive traffic” are different things. The <strong>kubelet</strong> on each node probes the containers:
           </p>
+          <ul>
+            <li>a failing readiness probe takes the Pod out of Ready</li>
+            <li>a failing liveness probe restarts the container</li>
+          </ul>
           <p>
             Stopping traffic after Ready goes away is not the kubelet’s job but endpointslice-controller’s, which watches Pod conditions. This page makes whoami’s /health fail on purpose and follows that chain.
           </p>
@@ -169,7 +174,7 @@ export function Probes() {
         {traffic.entries.length > 0 && <SequenceDiagram entries={traffic.entries} />}
       </Step>
 
-      <Step n={2} title={t('❌ readiness を失敗させる', '❌ Make readiness fail')}>
+      <Step n={2} title={t('readiness を失敗させる', 'Make readiness fail')}>
         {webPods.length > 0 && (
           <Field label={t('対象の Pod', 'Target Pod')}>
             <Select value={pod} onChange={setPick} options={webPods.map((p) => ({ value: p.metadata.name, label: `${p.metadata.name} (${p.spec?.nodeName ?? 'Pending'})` }))} />
@@ -196,7 +201,7 @@ export function Probes() {
           sendLabel={t('/health を 500 にする', 'Make /health return 500')}
           onResponse={ready.finish}
         />
-        <p className="text-xs text-slate-500">{t('元に戻す: 本文 200 を送ると約 3 秒で Ready に戻る (実測)。', 'To restore: send body 200 and the Pod is Ready again within about 3 s (measured).')}</p>
+        <Note>{t('元に戻す: 本文 200 を送ると約 3 秒で Ready に戻る (実測)。', 'To restore: send body 200 and the Pod is Ready again within about 3 s (measured).')}</Note>
         <HttpExchange
           spec={healthSpec(pod, '200')}
           runId={ready.runId}
@@ -260,7 +265,7 @@ export function Probes() {
         {ready.last && <ChangeFeed since={ready.last.since} kinds={['Pod', 'EndpointSlice', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
       </Step>
 
-      <Step n={3} title={t('❌ liveness を失敗させる (Deployment live)', '❌ Make liveness fail (Deployment live)')} done={(liveStatus?.restartCount ?? 0) > 0}>
+      <Step n={3} title={t('liveness を失敗させる (Deployment live)', 'Make liveness fail (Deployment live)')} done={(liveStatus?.restartCount ?? 0) > 0}>
         <p className="text-sm text-slate-600">
           {t(
             'web とは別に、1 レプリカの Deployment live を作る。livenessProbe は httpGet /health (2 秒ごと、3 回失敗で再起動)、readinessProbe は TCP 接続だけを見る。',
@@ -423,19 +428,13 @@ export function Probes() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/labels/services">{t('Service と EndpointSlice', 'Services and EndpointSlices')}</Link> — {t('endpoint の ready をトラフィックに変えるしくみ', 'how endpoint readiness turns into traffic')}
-          </li>
-          <li>
-            <Link to="/workloads/rollout">{t('ローリングアップデート', 'Rolling updates')}</Link> — {t('ロールアウトは新しい Pod が Ready になるのを待つ', 'rollouts wait for new Pods to become Ready')}
-          </li>
-          <li>
-            <Link to="/inspect/events">{t('Event を読む', 'Reading Events')}</Link>
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices'), why: t('endpoint の ready をトラフィックに変えるしくみ', 'how endpoint readiness turns into traffic') },
+          { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates'), why: t('ロールアウトは新しい Pod が Ready になるのを待つ', 'rollouts wait for new Pods to become Ready') },
+          { to: '/inspect/events', label: t('Event を読む', 'Reading Events') },
+        ]}
+      />
     </Page>
   );
 }

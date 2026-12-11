@@ -4,13 +4,12 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Page, Section, Step, useNow } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Note, Page, Related, Section, Step, useNow } from '../components/ui';
 import { DEMO_IMAGE } from '../lib/catalog';
 import { getObject, listOf, podStatusText, useCluster } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t } from '../lib/i18n';
 import { authRows, CT, kpath, kubeSpec, podProxyUrl, RES, type Manifest } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 const CM = 'app-config';
@@ -146,7 +145,7 @@ export function Config() {
         )}
       </Card>
 
-      <Step n={1} title={t('❌ 環境変数で参照する Pod (ConfigMap はまだない)', '❌ A Pod that reads it as an env var (no ConfigMap yet)')} done={!!pods[0]}>
+      <Step n={1} title={t('環境変数で参照する Pod (ConfigMap はまだない → 起動しない)', 'A Pod that reads it as an env var (no ConfigMap yet → does not start)')} done={!!pods[0]}>
         <p className="text-sm text-slate-600">
           {t(
             <>
@@ -178,7 +177,7 @@ export function Config() {
         {s1.entries.length > 0 && <SequenceDiagram entries={s1.entries} />}
       </Step>
 
-      <Step n={2} title={t('❌ ファイルとしてマウントする Pod', '❌ A Pod that mounts it as a file')} done={!!pods[1]}>
+      <Step n={2} title={t('ファイルとしてマウントする Pod (起動しない)', 'A Pod that mounts it as a file (does not start)')} done={!!pods[1]}>
         <p className="text-sm text-slate-600">
           {t(
             'busybox が 3 秒ごとに /config/greeting を読んで出力する。ConfigMap は volume config として /config にマウントする。',
@@ -201,7 +200,7 @@ export function Config() {
         <ClusterBoard filter={(p) => p.metadata.labels?.app === 'cm-demo'} title={t('app=cm-demo の Pod (ライブ)', 'Pods with app=cm-demo (live)')} showEmptyNodes={false} />
       </Step>
 
-      <Step n={3} title={t('✅ ConfigMap を作る', '✅ Create the ConfigMap')} done={!!cm}>
+      <Step n={3} title={t('ConfigMap を作る', 'Create the ConfigMap')} done={!!cm}>
         <Expectation ok>
           {t(
             '201。だれも Pod を作り直さないが、kubelet が再試行して名前が解決でき、約 12 秒以内に両方の Pod が起動する (実測)。cm-env の whoami は名前 hello を名乗る',
@@ -271,12 +270,12 @@ export function Config() {
           </div>
           {logText && <pre className="mt-2 rounded bg-slate-900 p-2 font-mono text-[11px] text-slate-100">{logText}</pre>}
         </Card>
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'cm-env の whoami に Step 3 でもう一度聞くと、ConfigMap を変えたあとでも hello のまま。新しい値を使わせるには Pod を作り直す。',
             'Ask cm-env’s whoami again in Step 3: it still says hello after the change. To pick up the new value, recreate the Pod.',
           )}
-        </p>
+        </Note>
         {s4.last && <ChangeFeed since={s4.last.since} kinds={['ConfigMap', 'Pod', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
       </Step>
 
@@ -333,19 +332,13 @@ export function Config() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/labels/map">{t('関係マップ', 'Relation map')}</Link> — {t('4 種類のつながりのうちの「名前の参照」', '“name references”, one of the four kinds of links')}
-          </li>
-          <li>
-            <Link to="/workloads/rollout">{t('ローリングアップデート', 'Rolling updates')}</Link> — {t('Deployment なら、テンプレートを変えると Pod が作り直される', 'with a Deployment, changing the template recreates the Pods')}
-          </li>
-          <li>
-            <Link to="/inspect/events">{t('Event を読む', 'Reading Events')}</Link>
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/labels/map', label: t('関係マップ', 'Relation map'), why: t('4 種類のつながりのうちの「名前の参照」', '“name references”, one of the four kinds of links') },
+          { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates'), why: t('Deployment なら、テンプレートを変えると Pod が作り直される', 'with a Deployment, changing the template recreates the Pods') },
+          { to: '/inspect/events', label: t('Event を読む', 'Reading Events') },
+        ]}
+      />
     </Page>
   );
 }

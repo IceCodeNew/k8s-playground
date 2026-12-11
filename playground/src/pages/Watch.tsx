@@ -4,12 +4,11 @@ import { HttpExchange } from '../components/HttpExchange';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Step, inputBase, type BadgeColor } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Step, inputBase, type BadgeColor } from '../components/ui';
 import { listOf, useCluster } from '../lib/cluster';
 import { buildRequest, responseJson, send, stream, type Row } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 type WatchObject = {
@@ -264,13 +263,7 @@ export function Watch() {
       </Step>
 
       <Step n={2} title={t('その resourceVersion から WATCH する', 'WATCH from that resourceVersion')} done={lines.some((l) => l.type !== 'BOOKMARK' && l.type !== 'ERROR')}>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         {preset.id === 'fromList' && !listRv && (
           <Callout kind="info">{t('Step 1 で LIST するとその resourceVersion が入ります。空のままだと「今から」の watch になり、最初に今ある Pod が全部 ADDED で届きます。', 'LIST in Step 1 to fill in its resourceVersion. Left empty, the watch starts “now” and first delivers every existing Pod as ADDED.')}</Callout>
@@ -321,12 +314,14 @@ export function Watch() {
             )}
           </div>
           {watchError && <div className="mt-1 text-xs text-rose-700">{watchError}</div>}
-          <p className="mt-2 text-xs text-slate-500">
+          <div className="mt-2">
+            <Note>
             {t(
               '右上のトレースには、この watch が「streaming」バッジ付きの 1 本のエントリとして残ります (接続が開いている間ずっと)。',
               'In the trace panel this watch shows up as a single entry with a “streaming” badge for as long as the stream is open.',
             )}
-          </p>
+            </Note>
+          </div>
         </Card>
 
         {watching && preset.id === 'fromList' && (
@@ -346,12 +341,14 @@ export function Watch() {
                 replicas: {web?.spec?.replicas ?? '—'}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <div className="mt-1">
+              <Note>
               {t(
                 'Pod が 1 つ起動するまでに MODIFIED がおよそ 5 回届く (ノードへの割り当て、status の更新…)。削除では deletionTimestamp が付いた MODIFIED のあと、最後に DELETED。',
                 'A starting Pod produces about 5 MODIFIED lines (node binding, status updates, …). On delete you see MODIFIED with a deletionTimestamp and finally DELETED.',
               )}
-            </p>
+              </Note>
+            </div>
           </Card>
         )}
 
@@ -408,12 +405,12 @@ export function Watch() {
           </Callout>
         )}
         {lines.some((l) => l.type === 'BOOKMARK') && (
-          <p className="text-xs text-slate-500">
+          <Note>
             {t(
               'BOOKMARK の行: オブジェクトの中身は無く、resourceVersion だけが入っている。「ここまでは見せた」という印で、再接続するときのカーソルを進めるために使う。resourceVersion を付けずに watch すると、今あるオブジェクトがまず ADDED で全部届き、すぐ BOOKMARK が 1 行来る (実測)。',
               'A BOOKMARK line has no object content, just a resourceVersion. It marks “you have seen up to here” and lets the client advance its cursor for reconnects. A watch without a resourceVersion first sends every existing object as ADDED, then a BOOKMARK right away (measured).',
             )}
-          </p>
+          </Note>
         )}
         <ClusterBoard filter={(p) => p.metadata.labels?.app === 'web'} title={t('app=web の Pod (ライブ、サーバーの informer から)', 'Pods with app=web (live, from the server’s informer)')} />
         {poke.entries.length > 0 && (
@@ -425,22 +422,19 @@ export function Watch() {
 
       <Section title={t('エラーの意味', 'What the errors mean')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-56 py-1 pr-2">{t('エラー', 'Error')}</th>
-                <th className="py-1 pr-2">{t('原因', 'Cause')}</th>
-                <th className="w-64 py-1">{t('対処', 'Fix')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="align-top">
-                <td className="py-1.5 pr-2 font-mono">ERROR 410 Expired "too old resource version: 1 (4)"</td>
-                <td className="py-1.5 pr-2">{t('指定した resourceVersion からの履歴がもう API サーバーに無い', 'The API server no longer has the history from that resourceVersion')}</td>
-                <td className="py-1.5">{t('LIST からやり直し、返ってきた resourceVersion で WATCH する (relist)', 'Relist and WATCH from the returned resourceVersion')}</td>
-              </tr>
-            </tbody>
-          </table>
+          <FieldList
+            rows={[
+              {
+                term: 'ERROR 410 Expired "too old resource version: 1 (4)"',
+                desc: t('指定した resourceVersion からの履歴がもう API サーバーに無い', 'The API server no longer has the history from that resourceVersion'),
+                meta: (
+                  <>
+                    {t('対処', 'Fix')}: {t('LIST からやり直し、返ってきた resourceVersion で WATCH する (relist)', 'Relist and WATCH from the returned resourceVersion')}
+                  </>
+                ),
+              },
+            ]}
+          />
         </Card>
       </Section>
 
@@ -458,22 +452,14 @@ export function Watch() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link> — {t('watch で変化を受け取ったコントローラが何をするか', 'what controllers do with the changes they watch')}
-          </li>
-          <li>
-            <Link to="/basics/writes">{t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply')}</Link> — {t('resourceVersion は書き込みの衝突検出にも使う', 'resourceVersion also detects write conflicts')}
-          </li>
-          <li>
-            <Link to="/extend/controller">{t('自作コントローラ', 'A home-made controller')}</Link> — {t('LIST → WATCH を自分のコントローラで動かす', 'run LIST → WATCH in your own controller')}
-          </li>
-          <li>
-            <Link to="/inspect/events">{t('Event', 'Events')}</Link> — {t('Event も watch で流れてくるオブジェクト', 'Events are objects that flow through watches too')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('watch で変化を受け取ったコントローラが何をするか', 'what controllers do with the changes they watch') },
+          { to: '/basics/writes', label: t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply'), why: t('resourceVersion は書き込みの衝突検出にも使う', 'resourceVersion also detects write conflicts') },
+          { to: '/extend/controller', label: t('自作コントローラ', 'A home-made controller'), why: t('LIST → WATCH を自分のコントローラで動かす', 'run LIST → WATCH in your own controller') },
+          { to: '/inspect/events', label: t('Event', 'Events'), why: t('Event も watch で流れてくるオブジェクト', 'Events are objects that flow through watches too') },
+        ]}
+      />
     </Page>
   );
 }

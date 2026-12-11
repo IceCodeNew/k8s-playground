@@ -4,7 +4,7 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, useNow } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, useNow } from '../components/ui';
 import { getObject, listOf, podRestarts, podStatusText, useCluster, type Change, type K8sObject } from '../lib/cluster';
 import { DEMO_IMAGE, KIND_INFO } from '../lib/catalog';
 import { send } from '../lib/http';
@@ -93,33 +93,28 @@ function ConditionTimeline({ pod }: { pod: K8sObject }) {
     (a, b) => Date.parse(a.lastTransitionTime ?? '') - Date.parse(b.lastTransitionTime ?? '') || COND_ORDER.indexOf(a.type) - COND_ORDER.indexOf(b.type),
   );
   return (
-    <table className="w-full text-xs">
-      <thead>
-        <tr className="border-b border-slate-200 text-left text-slate-500">
-          <th className="w-52 py-1 pr-2">condition</th>
-          <th className="w-16 py-1 pr-2">status</th>
-          <th className="w-20 py-1 pr-2">{t('作成から', 'After create')}</th>
-          <th className="w-36 py-1 pr-2">{t('書き手', 'Writer')}</th>
-          <th className="py-1">{t('意味', 'Meaning')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {conds.map((c) => (
-          <tr key={c.type} className="border-b border-slate-100 align-top">
-            <td className="py-1 pr-2 font-mono">{c.type}</td>
-            <td className="py-1 pr-2">
-              <Badge color={c.status === 'True' ? 'green' : 'amber'}>{c.status}</Badge>
-            </td>
-            <td className="py-1 pr-2 font-mono">{Number.isNaN(created) || !c.lastTransitionTime ? '—' : `+${Math.round((Date.parse(c.lastTransitionTime) - created) / 1000)} s`}</td>
-            <td className="py-1 pr-2 font-mono">{COND_INFO[c.type]?.who ?? '—'}</td>
-            <td className="py-1 text-slate-600">
-              {COND_INFO[c.type] ? tr(COND_INFO[c.type].what) : ''}
-              {c.reason && <span className="ml-1 font-mono text-amber-700">{c.reason}{c.message ? `: ${c.message}` : ''}</span>}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <FieldList
+      rows={conds.map((c) => ({
+        term: c.type,
+        desc: (
+          <>
+            {COND_INFO[c.type] ? tr(COND_INFO[c.type].what) : ''}
+            {c.reason && <span className="ml-1 font-mono text-amber-700">{c.reason}{c.message ? `: ${c.message}` : ''}</span>}
+          </>
+        ),
+        meta: (
+          <span className="inline-flex flex-wrap items-center gap-x-2">
+            <Badge color={c.status === 'True' ? 'green' : 'amber'}>{c.status}</Badge>
+            <span>
+              {t('作成から', 'After create')} <span className="font-mono">{Number.isNaN(created) || !c.lastTransitionTime ? '—' : `+${Math.round((Date.parse(c.lastTransitionTime) - created) / 1000)} s`}</span>
+            </span>
+            <span>
+              {t('書き手', 'Writer')} <span className="font-mono">{COND_INFO[c.type]?.who ?? '—'}</span>
+            </span>
+          </span>
+        ),
+      }))}
+    />
   );
 }
 
@@ -350,25 +345,19 @@ export function Pods() {
     }
   };
 
-  const presetButtons = <P extends { id: string; ok: boolean; title: Text }>(list: P[], current: string, set: (id: string) => void) => (
-    <div className="flex flex-wrap gap-2">
-      {list.map((p) => (
-        <Button key={p.id} small variant={p.id === current ? 'primary' : 'secondary'} onClick={() => set(p.id)}>
-          {p.ok ? '✅' : '❌'} {tr(p.title)}
-        </Button>
-      ))}
-    </div>
-  );
-
   return (
     <Page
       title={t('Pod', 'Pod')}
       lead={t(
         <>
           <p>
-            Pod は Kubernetes がノードに置く<strong>最小の単位</strong>です。中身は 1 つ以上のコンテナで、同じ Pod のコンテナは同じノードで動き、<strong>1 つの IP を共有</strong>します (localhost で互いに届きます)。Deployment
-            も StatefulSet も Job も、最後に作るのはこの Pod です。
+            Pod は Kubernetes がノードに置く<strong>最小の単位</strong>です。Deployment も StatefulSet も Job も、最後に作るのはこの Pod です。
           </p>
+          <ul>
+            <li>中身は 1 つ以上のコンテナ</li>
+            <li>同じ Pod のコンテナは同じノードで動く</li>
+            <li><strong>1 つの IP を共有</strong>する (localhost で互いに届く)</li>
+          </ul>
           <p>
             このページでは「素の Pod」(コントローラを通さず直接作った Pod) を作り、状態の移り変わり、再起動のルール、削除にかかる時間、作成後に変えられない項目を実際のクラスタで確かめます。素の Pod
             には持ち主がいないので、消せば二度と戻りません。
@@ -376,9 +365,13 @@ export function Pods() {
         </>,
         <>
           <p>
-            A Pod is the <strong>smallest unit</strong> Kubernetes places on a node. It holds one or more containers; containers of one Pod run on the same node and <strong>share one IP</strong> (they reach each other via
-            localhost). Deployments, StatefulSets and Jobs all end up creating Pods.
+            A Pod is the <strong>smallest unit</strong> Kubernetes places on a node. Deployments, StatefulSets and Jobs all end up creating Pods.
           </p>
+          <ul>
+            <li>It holds one or more containers</li>
+            <li>Containers of one Pod run on the same node</li>
+            <li>They <strong>share one IP</strong> (they reach each other via localhost)</li>
+          </ul>
           <p>
             Here you create “bare” Pods (created directly, not through a controller) and check on the real cluster how their state moves, the restart rules, how long deletion takes and which fields cannot change after
             creation. A bare Pod has no owner, so once deleted it never comes back.
@@ -433,7 +426,7 @@ export function Pods() {
       </Section>
 
       <Step n={1} title={t('Pod を作り、状態の移り変わりを見る', 'Create a Pod and watch its state change')} done={!!hello && hello.status?.phase === 'Running'}>
-        {presetButtons(CREATE_PRESETS, createId, setCreateId)}
+        <PresetPicker presets={CREATE_PRESETS} value={createId} onChange={setCreateId} />
         <Expectation ok={createPreset.ok}>{tr(createPreset.explain)}</Expectation>
         {createPreset.id === 'hello' && hello && (
           <Callout kind="info">{t('pod-hello はもうあります。このまま送ると 409 になります。作り直すなら Step 4 で消してから。', 'pod-hello already exists; sending now returns 409. Delete it in Step 4 to start over.')}</Callout>
@@ -457,12 +450,14 @@ export function Pods() {
               <Badge color="indigo">phase {watched.status?.phase ?? '—'}</Badge>
             </div>
             <ConditionTimeline pod={watched} />
-            <p className="mt-2 text-xs text-slate-500">
-              {t(
-                '実測 (イメージがノードにある場合): watch では ADDED (Pending) → nodeName と PodScheduled=True → Initialized=True・ContainerCreating → PodReadyToStartContainers=True → Running・ContainersReady=True・Ready=True の 5 回。全部で約 1 秒。lastTransitionTime は秒単位なので同じ秒のものは上の順に並べている',
-                'Measured (image already on the node): the watch saw 5 events — ADDED (Pending) → nodeName and PodScheduled=True → Initialized=True, ContainerCreating → PodReadyToStartContainers=True → Running, ContainersReady=True, Ready=True — within about 1 s. lastTransitionTime has second resolution, so ties are shown in that order',
-              )}
-            </p>
+            <div className="mt-2">
+              <Note>
+                {t(
+                  '実測 (イメージがノードにある場合): watch では ADDED (Pending) → nodeName と PodScheduled=True → Initialized=True・ContainerCreating → PodReadyToStartContainers=True → Running・ContainersReady=True・Ready=True の 5 回。全部で約 1 秒。lastTransitionTime は秒単位なので同じ秒のものは上の順に並べている',
+                  'Measured (image already on the node): the watch saw 5 events — ADDED (Pending) → nodeName and PodScheduled=True → Initialized=True, ContainerCreating → PodReadyToStartContainers=True → Running, ContainersReady=True, Ready=True — within about 1 s. lastTransitionTime has second resolution, so ties are shown in that order',
+                )}
+              </Note>
+            </div>
           </Card>
         )}
         {create.entries.length > 0 && <SequenceDiagram entries={create.entries} />}
@@ -493,32 +488,32 @@ export function Pods() {
           }}
         />
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-56 py-1 pr-2">{t('フィールド', 'Field')}</th>
-                <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-                <th className="w-36 py-1 pr-2">{t('書き手', 'Writer')}</th>
-                <th className="w-72 py-1">{inspected ? t(`${inspected.metadata.name} の値`, `Value in ${inspected.metadata.name}`) : t('値 (GET すると出る)', 'Value (after GET)')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {FIELDS.map((f) => (
-                <tr key={f.path} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono">{f.path}</td>
-                  <td className="py-1 pr-2">{tr(f.what)}</td>
-                  <td className="py-1 pr-2">{tr(f.who)}</td>
-                  <td className="py-1 font-mono break-all text-slate-700">{inspected ? short(f.get(inspected)) : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-500">
-            {t(
-              '作成直後 (POST の応答) の status は {phase: Pending, qosClass: BestEffort} だけ。restartPolicy・terminationGracePeriodSeconds・serviceAccountName・既定の tolerations・ServiceAccount トークンの volume (kube-api-access-…) は書かなくても API サーバーが埋める',
-              'Right after creation (the POST response) status is only {phase: Pending, qosClass: BestEffort}. restartPolicy, terminationGracePeriodSeconds, serviceAccountName, the default tolerations and the ServiceAccount token volume (kube-api-access-…) are filled in by the API server even if you omit them',
-            )}
-          </p>
+          <FieldList
+            rows={FIELDS.map((f) => ({
+              term: f.path,
+              desc: tr(f.what),
+              meta: (
+                <>
+                  {t('書き手', 'Writer')}: {tr(f.who)}
+                  {inspected && (
+                    <>
+                      {' · '}
+                      {t(`${inspected.metadata.name} の値`, `Value in ${inspected.metadata.name}`)}: <span className="font-mono break-all text-slate-700">{short(f.get(inspected))}</span>
+                    </>
+                  )}
+                </>
+              ),
+            }))}
+          />
+          {!inspected && <p className="mt-2 text-xs text-slate-500">{t('値 (GET すると出る)', 'Value (after GET)')}</p>}
+          <div className="mt-3">
+            <Note>
+              {t(
+                '作成直後 (POST の応答) の status は {phase: Pending, qosClass: BestEffort} だけ。restartPolicy・terminationGracePeriodSeconds・serviceAccountName・既定の tolerations・ServiceAccount トークンの volume (kube-api-access-…) は書かなくても API サーバーが埋める',
+                'Right after creation (the POST response) status is only {phase: Pending, qosClass: BestEffort}. restartPolicy, terminationGracePeriodSeconds, serviceAccountName, the default tolerations and the ServiceAccount token volume (kube-api-access-…) are filled in by the API server even if you omit them',
+              )}
+            </Note>
+          </div>
         </Card>
       </Step>
 
@@ -614,7 +609,7 @@ export function Pods() {
             'On DELETE the API server marks the Pod (deletionTimestamp) at once, and the node’s kubelet sends SIGTERM to the containers. If a container does not exit by itself, it gets SIGKILL when the grace period ends. Once the kubelet confirms the stop, the Pod disappears from the API.',
           )}
         </p>
-        {presetButtons(DELETE_PRESETS.map((p) => ({ ...p, ok: true })), deleteId, setDeleteId)}
+        <PresetPicker presets={DELETE_PRESETS.map((p) => ({ ...p, ok: true }))} value={deleteId} onChange={setDeleteId} />
         <Expectation ok>{tr(deletePreset.explain)}</Expectation>
         {!delPod && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -664,7 +659,7 @@ export function Pods() {
             'A Pod’s spec is almost entirely fixed. Only a few fields such as image can change, and changing the image makes the kubelet restart the container inside the same Pod. The target is pod-hello.',
           )}
         </p>
-        {presetButtons(PATCH_PRESETS, patchId, setPatchId)}
+        <PresetPicker presets={PATCH_PRESETS} value={patchId} onChange={setPatchId} />
         <Expectation ok={patchPreset.ok}>{tr(patchPreset.explain)}</Expectation>
         {!hello && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -762,22 +757,15 @@ export function Pods() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/workloads/containers">{t('コンテナ', 'Containers')}</Link> — {t('Pod の中身: イメージ・コマンド・init コンテナ・リソース', 'What is inside a Pod: image, command, init containers, resources')}
-          </li>
-          <li>
-            <Link to="/workloads/replicasets">ReplicaSet</Link> / <Link to="/workloads/deployments">Deployment</Link> — {t('Pod の数を保ち、消えたら作り直す', 'Keep a number of Pods and recreate the missing ones')}
-          </li>
-          <li>
-            <Link to="/workloads/probes">{t('プローブ', 'Probes')}</Link> — {t('Ready をいつ True にするかを決める readinessProbe と、再起動させる livenessProbe', 'readinessProbe decides when Ready turns True; livenessProbe triggers restarts')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('PodScheduled が False のままになるとき', 'When PodScheduled stays False')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/workloads/containers', label: t('コンテナ', 'Containers'), why: t('Pod の中身: イメージ・コマンド・init コンテナ・リソース', 'What is inside a Pod: image, command, init containers, resources') },
+          { to: '/workloads/replicasets', label: 'ReplicaSet', why: t('Pod の数を保ち、消えたら作り直す', 'Keep a number of Pods and recreate the missing ones') },
+          { to: '/workloads/deployments', label: 'Deployment', why: t('Pod の数を保ち、消えたら作り直す', 'Keep a number of Pods and recreate the missing ones') },
+          { to: '/workloads/probes', label: t('プローブ', 'Probes'), why: t('Ready をいつ True にするかを決める readinessProbe と、再起動させる livenessProbe', 'readinessProbe decides when Ready turns True; livenessProbe triggers restarts') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('PodScheduled が False のままになるとき', 'When PodScheduled stays False') },
+        ]}
+      />
     </Page>
   );
 }

@@ -4,12 +4,11 @@ import { HttpExchange } from '../components/HttpExchange';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputClass } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, Points, PresetPicker, Related, Section, Select, Step, inputClass } from '../components/ui';
 import { getObject, listOf, useCluster, type K8sObject } from '../lib/cluster';
 import { send, responseJson } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { CT, kpath, kubeSpec, RES, webDeployment } from '../lib/kube';
-import { Link } from '../lib/router';
 import { matchesRequirements, parseSelector } from '../lib/selector';
 import { useRun, type TraceEntry } from '../lib/trace';
 
@@ -50,17 +49,12 @@ function itemNames(entry: TraceEntry): string[] {
   return (responseJson<{ items?: K8sObject[] }>(entry)?.items ?? []).map((i) => i.metadata.name);
 }
 
-function PresetButtons({ presets, current, onPick }: { presets: SelPreset[]; current: string; onPick: (p: SelPreset) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {presets.map((p) => (
-        <Button key={p.id} small variant={p.selector === current ? 'primary' : 'secondary'} onClick={() => onPick(p)}>
-          {p.ok ? '✅' : '❌'} <code>{p.selector}</code>
-        </Button>
-      ))}
-    </div>
-  );
+/** PresetPicker 用: 入力欄の値 (selector) そのものを id にして選択状態を保つ */
+function pickerOf(presets: SelPreset[]) {
+  return presets.map((p) => ({ id: p.selector, ok: p.ok, title: p.selector }));
 }
+const LABEL_PICKER = pickerOf(LABEL_PRESETS);
+const FIELD_PICKER = pickerOf(FIELD_PRESETS);
 
 export function Selectors() {
   const cluster = useCluster();
@@ -158,7 +152,7 @@ export function Selectors() {
       </Card>
 
       <Step n={1} title={t('labelSelector で Pod を LIST する', 'LIST Pods with labelSelector')} done={!!server}>
-        <PresetButtons presets={LABEL_PRESETS} current={labelSel} onPick={(p) => setLabelSel(p.selector)} />
+        <PresetPicker presets={LABEL_PICKER} value={labelSel} onChange={setLabelSel} />
         <Field label="labelSelector" hint={t('自由に書き換えられる。ボードのハイライトはブラウザ側の下見で、決めるのは API サーバー', 'Edit freely. The board highlight is a browser-side preview; the API server decides')}>
           <input className={`${inputClass} font-mono`} value={labelSel} onChange={(e) => setLabelSel(e.target.value)} />
         </Field>
@@ -210,15 +204,17 @@ export function Selectors() {
             <p className="mt-1 text-xs text-amber-700">{t('食い違いがあります。下見はライブの store から計算するので、送った瞬間とずれることがあります。正しいのは API サーバーの答えです。', 'They differ. The preview is computed from the live store and may lag the moment you sent; the API server’s answer is the truth.')}</p>
           )}
         </Card>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>{t('等価: key=value / key==value / key!=value (!= はキーが無いものにも合う)', 'Equality: key=value / key==value / key!=value (!= also matches objects without the key)')}</li>
-          <li>{t('集合: key in (a,b) / key notin (a,b) / key (持つ) / !key (持たない)', 'Set: key in (a,b) / key notin (a,b) / key (has it) / !key (does not have it)')}</li>
-          <li>{t('カンマはすべて AND。OR は無い (同じキーなら in で代用)', 'Every comma is AND. There is no OR (use in for one key)')}</li>
-        </ul>
+        <Points
+          items={[
+            t('等価: key=value / key==value / key!=value (!= はキーが無いものにも合う)', 'Equality: key=value / key==value / key!=value (!= also matches objects without the key)'),
+            t('集合: key in (a,b) / key notin (a,b) / key (持つ) / !key (持たない)', 'Set: key in (a,b) / key notin (a,b) / key (has it) / !key (does not have it)'),
+            t('カンマはすべて AND。OR は無い (同じキーなら in で代用)', 'Every comma is AND. There is no OR (use in for one key)'),
+          ]}
+        />
       </Step>
 
       <Step n={2} title={t('fieldSelector: ラベル以外の決まったフィールド', 'fieldSelector: a few fixed fields other than labels')} done={!!fieldResult}>
-        <PresetButtons presets={FIELD_PRESETS} current={fieldSel} onPick={(p) => setFieldSel(p.selector)} />
+        <PresetPicker presets={FIELD_PICKER} value={fieldSel} onChange={setFieldSel} />
         <Field label="fieldSelector">
           <input className={`${inputClass} font-mono`} value={fieldSel} onChange={(e) => setFieldSel(e.target.value)} />
         </Field>
@@ -266,7 +262,7 @@ export function Selectors() {
             {nodeNames && <div className="mt-1 text-xs">{nodeNames.map((n) => <Badge key={n} color="indigo">{n}</Badge>)}</div>}
           </ResultSummary>
         )}
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             <>
               ノードのラベル <code>topology.kubernetes.io/zone</code> は、Pod がノードに割り当てられた時点で Pod のラベルにもコピーされます (worker-1 の Pod → zone-a、worker-2 → zone-b。Kubernetes 1.37 で既定で有効)。上のボードの Pod ラベルで確かめられます。
@@ -275,14 +271,14 @@ export function Selectors() {
               The node label <code>topology.kubernetes.io/zone</code> is copied onto the Pod’s labels when the Pod is bound (worker-1 Pods → zone-a, worker-2 → zone-b; on by default in Kubernetes 1.37). Check the Pod labels on the board above.
             </>,
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={4} title={t('ラベルの書式: 値に使える文字', 'Label syntax: allowed characters')} done={!!syntax.last}>
         <Expectation ok={false}>
           {t(
-            '422 "metadata.labels: Invalid value: \"front end!\": a valid label must be an empty string or consist of alphanumeric characters, \'-\', \'_\' or \'.\', and must start and end with an alphanumeric character …"。空白と ! は使えないので保存されない (dryRun は不要)',
-            '422 "metadata.labels: Invalid value: \"front end!\": a valid label must be an empty string or consist of alphanumeric characters, \'-\', \'_\' or \'.\', and must start and end with an alphanumeric character …". Spaces and ! are not allowed, so nothing is stored (no dryRun needed)',
+            '422 "metadata.labels: Invalid value: \\"front end!\\": a valid label must be an empty string or consist of alphanumeric characters, \'-\', \'_\' or \'.\', and must start and end with an alphanumeric character …"。空白と ! は使えないので保存されない (dryRun は不要)',
+            '422 "metadata.labels: Invalid value: \\"front end!\\": a valid label must be an empty string or consist of alphanumeric characters, \'-\', \'_\' or \'.\', and must start and end with an alphanumeric character …". Spaces and ! are not allowed, so nothing is stored (no dryRun needed)',
           )}
         </Expectation>
         {pods.length > 0 ? (
@@ -308,40 +304,25 @@ export function Selectors() {
         />
         {syntax.last && <ResultSummary entry={syntax.last.entry} expectOk={false} />}
         {syntax.entries.length > 0 && <SequenceDiagram entries={syntax.entries} />}
-        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>{t('値: 空文字か、英数字・- _ . からなり先頭と末尾が英数字 (正規表現はエラー文のとおり)', 'Value: empty, or alphanumerics plus - _ . starting and ending with an alphanumeric (regex as in the error text)')}</li>
-          <li>{t('キー: 任意の接頭辞 (DNS 名) + / + 名前。kubernetes.io/ や k8s.io/ の接頭辞は Kubernetes 自身が使う', 'Key: an optional prefix (DNS name) + / + name. The kubernetes.io/ and k8s.io/ prefixes are used by Kubernetes itself')}</li>
-          <li>{t('任意の文字列を載せたいならラベルではなく annotations (セレクタでは引けない)', 'For arbitrary strings use annotations instead (not selectable)')}</li>
-        </ul>
+        <Points
+          items={[
+            t('値: 空文字か、英数字・- _ . からなり先頭と末尾が英数字 (正規表現はエラー文のとおり)', 'Value: empty, or alphanumerics plus - _ . starting and ending with an alphanumeric (regex as in the error text)'),
+            t('キー: 任意の接頭辞 (DNS 名) + / + 名前。kubernetes.io/ や k8s.io/ の接頭辞は Kubernetes 自身が使う', 'Key: an optional prefix (DNS name) + / + name. The kubernetes.io/ and k8s.io/ prefixes are used by Kubernetes itself'),
+            t('任意の文字列を載せたいならラベルではなく annotations (セレクタでは引けない)', 'For arbitrary strings use annotations instead (not selectable)'),
+          ]}
+        />
       </Step>
 
       <Section title={t('誰がどこでセレクタを評価するか', 'Who evaluates selectors where')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-44 py-1 pr-2">{t('評価する側', 'Evaluator')}</th>
-                <th className="w-64 py-1 pr-2">{t('セレクタ', 'Selector')}</th>
-                <th className="py-1">{t('結果をどうするか', 'What it does with the result')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {EVALUATORS.map((r) => (
-                <tr key={r.who} className="border-b border-slate-100 align-top">
-                  <td className="py-1.5 pr-2 font-mono">{r.who}</td>
-                  <td className="py-1.5 pr-2">{tr(r.sel)}</td>
-                  <td className="py-1.5">{tr(r.what)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-600">
-            {t(
-              'どれも「ラベルを持つ側」は相手を知りません。Pod のラベルを変えれば、次の評価で各コントローラの答えが変わるだけです。多対多に見えるのは、独立した問い合わせがたまたま同じ Pod を選んでいるからです。',
-              'In every case the labeled side knows nothing about who selects it. Change a Pod’s labels and each controller’s answer simply changes on its next evaluation. It looks many-to-many because independent queries happen to pick the same Pods.',
-            )}
-          </p>
+          <FieldList rows={EVALUATORS.map((r) => ({ term: r.who, desc: tr(r.what), meta: tr(r.sel) }))} />
         </Card>
+        <Note>
+          {t(
+            'どれも「ラベルを持つ側」は相手を知りません。Pod のラベルを変えれば、次の評価で各コントローラの答えが変わるだけです。多対多に見えるのは、独立した問い合わせがたまたま同じ Pod を選んでいるからです。',
+            'In every case the labeled side knows nothing about who selects it. Change a Pod’s labels and each controller’s answer simply changes on its next evaluation. It looks many-to-many because independent queries happen to pick the same Pods.',
+          )}
+        </Note>
       </Section>
 
       <Section title={t('エラーの意味', 'What the errors mean')}>
@@ -404,22 +385,14 @@ export function Selectors() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/labels/services">{t('Service と EndpointSlice', 'Services and EndpointSlices')}</Link> — {t('セレクタが通信先を決める', 'A selector decides where traffic goes')}
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ラベルを外すと ReplicaSet が手放す', 'Remove a label and the ReplicaSet lets go')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('ノードのラベルと nodeSelector', 'Node labels and nodeSelector')}
-          </li>
-          <li>
-            <Link to="/labels/map">{t('関係マップ', 'Relation map')}</Link>
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/labels/services', label: t('Service と EndpointSlice', 'Services and EndpointSlices'), why: t('セレクタが通信先を決める', 'A selector decides where traffic goes') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ラベルを外すと ReplicaSet が手放す', 'Remove a label and the ReplicaSet lets go') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('ノードのラベルと nodeSelector', 'Node labels and nodeSelector') },
+          { to: '/labels/map', label: t('関係マップ', 'Relation map') },
+        ]}
+      />
     </Page>
   );
 }

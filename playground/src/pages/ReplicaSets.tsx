@@ -4,7 +4,7 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { listOf, podReady, useCluster, type K8sObject } from '../lib/cluster';
 import { DEMO_IMAGE, KIND_INFO } from '../lib/catalog';
 import { send } from '../lib/http';
@@ -129,16 +129,26 @@ export function ReplicaSets() {
       lead={t(
         <>
           <p>
-            ReplicaSet は「このテンプレートの Pod が <strong>N 個</strong>ある状態」を保つだけのオブジェクトです。数えるのはラベルセレクタで、足りなければテンプレートから Pod を作り、多ければ消します。動かしているのは kube-controller-manager の中の replicaset-controller です。
+            ReplicaSet は「このテンプレートの Pod が <strong>N 個</strong>ある状態」を保つだけのオブジェクトです。
           </p>
+          <ul>
+            <li>数えるのはラベルセレクタ</li>
+            <li>足りなければテンプレートから Pod を作り、多ければ消す</li>
+            <li>動かしているのは kube-controller-manager の中の replicaset-controller</li>
+          </ul>
           <p>
             普段は Deployment が ReplicaSet を作るので直接触ることはあまりありませんが、ここでは Deployment なしで <code>rs-demo</code> を作り、数を保つしくみと、それだけでは足りない理由 (テンプレートを変えても既存の Pod は変わらない) を確かめます。
           </p>
         </>,
         <>
           <p>
-            A ReplicaSet only keeps “<strong>N</strong> Pods of this template exist”. It counts with a label selector, creates Pods from its template when short and deletes Pods when over. The work is done by replicaset-controller inside kube-controller-manager.
+            A ReplicaSet only keeps “<strong>N</strong> Pods of this template exist”.
           </p>
+          <ul>
+            <li>It counts with a label selector</li>
+            <li>It creates Pods from its template when short and deletes Pods when over</li>
+            <li>The work is done by replicaset-controller inside kube-controller-manager</li>
+          </ul>
           <p>
             You rarely touch one directly because Deployments create them, but here you create <code>rs-demo</code> without a Deployment to see how the count is kept, and why that alone is not enough (changing the template does not change existing Pods).
           </p>
@@ -157,13 +167,7 @@ export function ReplicaSets() {
       </Card>
 
       <Step n={1} title={t('ReplicaSet を作る (POST)', 'Create a ReplicaSet (POST)')} done={!!rs}>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         <HttpExchange
           spec={kubeSpec({
@@ -191,12 +195,14 @@ export function ReplicaSets() {
             <li>default-scheduler Scheduled — Successfully assigned …/rs-demo-7tgnw to worker-2</li>
             <li>kubelet Pulled / Created / Started</li>
           </ul>
-          <p className="mt-2 text-xs text-slate-600">
-            {t(
-              'Pod の名前は <ReplicaSet 名>-<ランダム 5 文字>。Deployment が作った ReplicaSet と違い、pod-template-hash ラベルは付かない (ラベルは app=rs-demo と、ノードからコピーされる topology.kubernetes.io/zone だけ)',
-              'Pod names are <ReplicaSet name>-<5 random chars>. Unlike a Deployment-made ReplicaSet there is no pod-template-hash label (only app=rs-demo and topology.kubernetes.io/zone copied from the node)',
-            )}
-          </p>
+          <div className="mt-2">
+            <Note>
+              {t(
+                'Pod の名前は <ReplicaSet 名>-<ランダム 5 文字>。Deployment が作った ReplicaSet と違い、pod-template-hash ラベルは付かない (ラベルは app=rs-demo と、ノードからコピーされる topology.kubernetes.io/zone だけ)',
+                'Pod names are <ReplicaSet name>-<5 random chars>. Unlike a Deployment-made ReplicaSet there is no pod-template-hash label (only app=rs-demo and topology.kubernetes.io/zone copied from the node)',
+              )}
+            </Note>
+          </div>
         </Card>
       </Step>
 
@@ -209,25 +215,8 @@ export function ReplicaSets() {
         </p>
         <HttpExchange spec={kubeSpec({ label: t('rs-demo を取得', 'Get rs-demo'), path: kpath(RES.replicasets, NAME) })} runId={look.runId} disabled={!rs} sendLabel="GET" onResponse={look.finish} />
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-56 py-1 pr-2">{t('フィールド', 'Field')}</th>
-                <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-                <th className="w-48 py-1">{t('誰が書く', 'Written by')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ANATOMY.map((a) => (
-                <tr key={a.field} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono">{a.field}</td>
-                  <td className="py-1 pr-2">{tr(a.meaning)}</td>
-                  <td className="py-1">{tr(a.who)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 font-mono text-xs text-slate-600">
+          <FieldList rows={ANATOMY.map((a) => ({ term: a.field, desc: tr(a.meaning), meta: <>{t('誰が書く', 'Written by')}: {tr(a.who)}</> }))} />
+          <p className="mt-3 font-mono text-xs break-all text-slate-500">
             {t('実測 (作成 6 秒後): ', 'Measured (6 s after create): ')}
             {'{"replicas":3,"fullyLabeledReplicas":3,"readyReplicas":3,"availableReplicas":3,"terminatingReplicas":0,"observedGeneration":1}'}
           </p>
@@ -356,12 +345,12 @@ export function ReplicaSets() {
           onResponse={sel.finish}
         />
         {sel.last && <ResultSummary entry={sel.last.entry} expectOk={false} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'selector を {app: other} だけにすると、2 つのエラーがまとめて返る: [spec.template.metadata.labels: … `selector` does not match template `labels`, spec.selector: … field is immutable]',
             'With selector {app: other} alone, both errors come back together: [spec.template.metadata.labels: … `selector` does not match template `labels`, spec.selector: … field is immutable]',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={6} title={t('同じラベルの Pod を手で作る', 'Create a Pod with the same label by hand')} done={!!stray.last}>
@@ -387,9 +376,9 @@ export function ReplicaSets() {
         {strayObj && <Badge color="amber">{STRAY}: {podReady(strayObj) ? 'Ready' : 'not Ready'} {strayObj.metadata.deletionTimestamp ? '· Terminating' : ''}</Badge>}
         {stray.entries.length > 0 && <SequenceDiagram entries={stray.entries} />}
         {stray.last && <ChangeFeed since={stray.last.since} kinds={['Pod', 'Event']} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(<>セレクタに合う持ち主のない Pod を引き取る「養子縁組」の詳細は <Link to="/labels/ownership">所有と養子縁組</Link> で。</>, <>Details of adopting ownerless matching Pods are on <Link to="/labels/ownership">Ownership and adoption</Link>.</>)}
-        </p>
+        </Note>
       </Step>
 
       <Step n={7} title={t('ReplicaSet を消す', 'Delete the ReplicaSet')} done={!rs && !!del.last}>
@@ -402,9 +391,9 @@ export function ReplicaSets() {
         <HttpExchange spec={kubeSpec({ label: t('rs-demo を削除', 'Delete rs-demo'), method: 'DELETE', path: kpath(RES.replicasets, NAME) })} runId={del.runId} disabled={!rs} sendLabel="DELETE" onResponse={del.finish} />
         {del.entries.length > 0 && <SequenceDiagram entries={del.entries} />}
         {del.last && <ChangeFeed since={del.last.since} kinds={['ReplicaSet', 'Pod', 'Event']} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(<>Pod を残す Orphan や、Pod が消えるまで待つ Foreground は <Link to="/labels/ownership">所有と養子縁組</Link> で。</>, <>Orphan (keep the Pods) and Foreground (wait for them) are on <Link to="/labels/ownership">Ownership and adoption</Link>.</>)}
-        </p>
+        </Note>
       </Step>
 
       <Card>
@@ -462,22 +451,14 @@ export function ReplicaSets() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/workloads/deployments">Deployment</Link> — {t('ReplicaSet を束ねてテンプレート変更を入れ替えに変える', 'Manages ReplicaSets to turn template changes into replacements')}
-          </li>
-          <li>
-            <Link to="/workloads/rollout">{t('ローリングアップデート', 'Rolling updates')}</Link>
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ownerReferences・孤児化・削除の伝播', 'ownerReferences, orphaning, deletion propagation')}
-          </li>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link>
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/workloads/deployments', label: 'Deployment', why: t('ReplicaSet を束ねてテンプレート変更を入れ替えに変える', 'Manages ReplicaSets to turn template changes into replacements') },
+          { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ownerReferences・孤児化・削除の伝播', 'ownerReferences, orphaning, deletion propagation') },
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops') },
+        ]}
+      />
     </Page>
   );
 }

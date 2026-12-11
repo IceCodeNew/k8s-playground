@@ -6,7 +6,7 @@ import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
 import { Lane } from '../components/TracePanel';
-import { Badge, Button, Callout, Card, Expectation, Field, inputBase, Page, Section, Select, Step } from '../components/ui';
+import { Badge, Callout, Card, Expectation, Field, FieldList, inputBase, Note, Page, PresetPicker, Related, Section, Select, Step } from '../components/ui';
 import { listOf, useCluster, type K8sObject } from '../lib/cluster';
 import { responseJson } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
@@ -252,19 +252,25 @@ export function Events() {
       title={t('イベント', 'Events')}
       lead={t(
         <>
-          <p>
-            コントローラ・スケジューラ・kubelet は、何かをするたびに <strong>Event</strong> というオブジェクトを API に書き残します。「deployment-controller が ReplicaSet を増やした」「scheduler が worker-1
-            に置いた」「kubelet がイメージを取ってきた」。互いを呼び合わない部品たちの足跡を、あとから 1 列に並べられるのはこれのおかげです。
-          </p>
+          <p>コントローラ・スケジューラ・kubelet は、何かをするたびに <strong>Event</strong> というオブジェクトを API に書き残します。</p>
+          <ul>
+            <li>「deployment-controller が ReplicaSet を増やした」</li>
+            <li>「scheduler が worker-1 に置いた」</li>
+            <li>「kubelet がイメージを取ってきた」</li>
+          </ul>
+          <p>互いを呼び合わない部品たちの足跡を、あとから 1 列に並べられるのはこれのおかげです。</p>
           <p>
             このページの表は watch で受け取っている本物の Event です。右上のトレースやシーケンス図に出る<strong>青緑の点線 (watch で観測)</strong>も、この Event から描いています。
           </p>
         </>,
         <>
-          <p>
-            Controllers, the scheduler and kubelets write an <strong>Event</strong> object to the API whenever they do something: “deployment-controller scaled a ReplicaSet”, “the scheduler put it on worker-1”, “the
-            kubelet pulled the image”. Thanks to them, the trail of parts that never call each other can be lined up afterwards.
-          </p>
+          <p>Controllers, the scheduler and kubelets write an <strong>Event</strong> object to the API whenever they do something:</p>
+          <ul>
+            <li>“deployment-controller scaled a ReplicaSet”</li>
+            <li>“the scheduler put it on worker-1”</li>
+            <li>“the kubelet pulled the image”</li>
+          </ul>
+          <p>Thanks to them, the trail of parts that never call each other can be lined up afterwards.</p>
           <p>
             The table on this page shows real Events received via watch. The <strong>teal dotted rows (seen via watch)</strong> in the trace and in the sequence diagrams are drawn from these same Events.
           </p>
@@ -275,8 +281,8 @@ export function Events() {
         <RequireWeb why={t('消して作り直される Pod が要ります。', 'You need a Pod that gets deleted and recreated.')} />
         <Expectation ok>
           {t(
-            '200 で Pod が返る (deletionTimestamp 付き)。replicaset-controller がすぐに代わりを作り (SuccessfulCreate)、scheduler が置き (Scheduled)、kubelet が起動する (Pulled "already present on machine" → Created → Started)。それぞれが Event になって下の表とシーケンス図に出る',
-            '200 with the Pod (deletionTimestamp set). replicaset-controller immediately creates a replacement (SuccessfulCreate), the scheduler places it (Scheduled) and the kubelet starts it (Pulled "already present on machine" → Created → Started). Each step becomes an Event in the table and the sequence diagram below',
+            '200 で Pod が返る (deletionTimestamp 付き)。replicaset-controller がすぐに代わりを作る (SuccessfulCreate)。scheduler が置く (Scheduled)。kubelet が起動する (Pulled "already present on machine" → Created → Started)。それぞれが Event になって下の表とシーケンス図に出る。',
+            '200 with the Pod (deletionTimestamp set). replicaset-controller immediately creates a replacement (SuccessfulCreate). The scheduler places it (Scheduled). The kubelet starts it (Pulled "already present on machine" → Created → Started). Each step becomes an Event in the table and the sequence diagram below.',
           )}
         </Expectation>
         {webPods.length > 0 && (
@@ -368,49 +374,42 @@ export function Events() {
             {rows.length === 0 && <div className="p-3 text-xs text-slate-400">{t('(該当する Event はありません)', '(no matching Events)')}</div>}
           </div>
         </Card>
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
-            '「誰が」は reportingController (kubelet は reportingInstance のノード名付き、node-controller は node-lifecycle-controller のレーン)。k3s では managedFields の manager がどれも "k3s" になるので、誰がやったかを知る確かな手がかりは Event のほう。× は series.count (同じ Event がまとめられた回数)。行をクリックすると中身が見えます。この表は playground サーバーが最新 400 件まで保持しています。',
-            '“Who” is reportingController (kubelet with the node name from reportingInstance; node-controller shown as the node-lifecycle-controller lane). In k3s every managedFields manager is "k3s", so Events are the reliable clue to who did what. × is series.count (how many times the same Event was folded together). Click a row to see it. The playground server keeps the latest 400 here.',
+            <ul>
+              <li>「誰が」は reportingController (kubelet は reportingInstance のノード名付き、node-controller は node-lifecycle-controller のレーン)。</li>
+              <li>k3s では managedFields の manager がどれも "k3s" になるので、誰がやったかを知る確かな手がかりは Event のほう。</li>
+              <li>× は series.count (同じ Event がまとめられた回数)。</li>
+              <li>行をクリックすると中身が見えます。この表は playground サーバーが最新 400 件まで保持しています。</li>
+            </ul>,
+            <ul>
+              <li>“Who” is reportingController (kubelet with the node name from reportingInstance; node-controller shown as the node-lifecycle-controller lane).</li>
+              <li>In k3s every managedFields manager is "k3s", so Events are the reliable clue to who did what.</li>
+              <li>× is series.count (how many times the same Event was folded together).</li>
+              <li>Click a row to see it. The playground server keeps the latest 400 here.</li>
+            </ul>,
           )}
-        </p>
+        </Note>
         {pickedRow && <JsonView value={pickedRow.obj} className="max-h-[360px] overflow-y-auto" />}
       </Section>
 
-      <Card>
-        <h3 className="mb-2 text-sm font-semibold">{t('誰がどんな Event を書くか (k3s v1.37.3 で実測)', 'Who writes which Events (measured on k3s v1.37.3)')}</h3>
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 text-left text-slate-500">
-              <th className="w-44 py-1 pr-2">{t('誰が (レーン)', 'Who (lane)')}</th>
-              <th className="w-40 py-1 pr-2">reason</th>
-              <th className="py-1 pr-2">{t('note (実測の例)', 'note (measured example)')}</th>
-              <th className="w-44 py-1">{t('いつ', 'When')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {MEASURED.map((m) => (
-              <tr key={m.who + m.reason} className="border-b border-slate-100 align-top">
-                <td className="py-1 pr-2">
-                  <Lane name={laneOf(m.who, m.who === 'kubelet' ? 'worker-2' : undefined)} />
-                </td>
-                <td className="py-1 pr-2 font-mono font-semibold">{m.reason}</td>
-                <td className="py-1 pr-2 font-mono break-all text-slate-700">{m.note}</td>
-                <td className="py-1 text-slate-600">{tr(m.when)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+      <Section title={t('誰がどんな Event を書くか (k3s v1.37.3 で実測)', 'Who writes which Events (measured on k3s v1.37.3)')}>
+        <FieldList
+          rows={MEASURED.map((m) => ({
+            term: m.reason,
+            desc: <span className="font-mono break-all">{m.note}</span>,
+            meta: (
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                <Lane name={laneOf(m.who, m.who === 'kubelet' ? 'worker-2' : undefined)} />
+                <span>{tr(m.when)}</span>
+              </span>
+            ),
+          }))}
+        />
+      </Section>
 
       <Step n={2} title={t('API で Event を絞り込む (fieldSelector)', 'Filter Events through the API (fieldSelector)')} done={!!fsItems}>
-        <div className="flex flex-wrap gap-2">
-          {FS_PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === fsId ? 'primary' : 'secondary'} onClick={() => setFsId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={FS_PRESETS} value={fsId} onChange={setFsId} />
         {(fs.id === 'regarding' || fs.id === 'involved') && (
           <Field label={t('どの Pod について', 'About which Pod')}>
             <Select value={pod} onChange={setPodPick} options={(podNames.length ? podNames : [pod]).map((n) => ({ value: n, label: n }))} />
@@ -426,20 +425,20 @@ export function Events() {
               {fsMatching !== null && (
                 <span className={`ml-2 font-semibold ${fsMatching === fsItems.length ? 'text-emerald-700' : 'text-amber-700'}`}>
                   {fsMatching === fsItems.length
-                    ? t(`✅ 全部が条件 ${fsResult?.preset.selector(fsResult.pod)} に合っている (サーバーが絞った)`, `✅ every item satisfies ${fsResult?.preset.selector(fsResult.pod)} (the server filtered)`)
-                    : t(`⚠️ 条件に合うのは ${fsMatching} 件だけ`, `⚠️ only ${fsMatching} items satisfy the condition`)}
+                    ? t(`全部が条件 ${fsResult?.preset.selector(fsResult.pod)} に合っている (サーバーが絞った)`, `every item satisfies ${fsResult?.preset.selector(fsResult.pod)} (the server filtered)`)
+                    : t(`注意: 条件に合うのは ${fsMatching} 件だけ`, `Note: only ${fsMatching} items satisfy the condition`)}
                 </span>
               )}
             </div>
             <EventTable items={fsItems.slice(0, 50)} />
           </Card>
         )}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'fieldSelector で使えるフィールドは種類ごとにサーバーが決めていて、ラベルのように何でも使えるわけではありません。どれが通るかは、ここで送って確かめるのが確実です。',
             'The fields usable in a fieldSelector are fixed by the server per type; unlike labels, you cannot use just anything. Sending it here is the reliable way to find out which ones work.',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={3} title={t('同じ記録を 2 つの API で見る', 'One record, two APIs')} done={!!pair}>
@@ -499,22 +498,25 @@ export function Events() {
               })}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-slate-500">
+          <Note>
             {t(
               '記録は 1 つで、見せ方が 2 通りあるだけ。このページのライブ表とトレースは events.k8s.io/v1 の名前 (regarding / note / reportingController) で読んでいます。',
               'There is one record and two ways of presenting it. This page’s live table and the trace read it with the events.k8s.io/v1 names (regarding / note / reportingController).',
             )}
-          </p>
+          </Note>
         </Card>
       </Step>
 
       <Section title={t('Node の Event は default 名前空間にある', 'Node Events live in the default namespace')}>
         <p className="text-sm text-slate-600">
           {t(
-            'Node は名前空間を持たないので、Node についての Event は default 名前空間に書かれます (実測: worker-2 を止めたときの node-controller NodeNotReady "Node worker-2 status is now: NodeNotReady")。demo の Event をいくら探しても出てきません。',
-            'Nodes have no namespace, so Events about Nodes are written to the default namespace (measured: node-controller NodeNotReady "Node worker-2 status is now: NodeNotReady" when worker-2 was paused). Searching demo’s Events never finds them.',
+            'Node は名前空間を持たないので、Node についての Event は default 名前空間に書かれます。demo の Event をいくら探しても出てきません。',
+            'Nodes have no namespace, so Events about Nodes are written to the default namespace. Searching demo’s Events never finds them.',
           )}
         </p>
+        <Note>
+          {t('実測: worker-2 を止めたときの node-controller NodeNotReady "Node worker-2 status is now: NodeNotReady"', 'Measured: node-controller NodeNotReady "Node worker-2 status is now: NodeNotReady" when worker-2 was paused')}
+        </Note>
         {nodeEvents.length > 0 && (
           <Card className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -539,9 +541,9 @@ export function Events() {
           spec={kubeSpec({ label: t('default 名前空間の Event を一覧', 'List Events in the default namespace'), path: kpath(RES.events, undefined, undefined, 'default'), params: [{ key: 'limit', value: '20' }] })}
           sendLabel="GET"
         />
-        <p className="text-xs text-slate-500">
+        <Note>
           {t('ノードを止める実験は', 'For the experiment that stops a node, see')} <Link to="/nodes/failure">{t('ノード障害', 'Node failure')}</Link>.
-        </p>
+        </Note>
       </Section>
 
       <Section title={t('エラーの意味', 'What the errors mean')}>
@@ -607,22 +609,14 @@ export function Events() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link> — {t('Event で追う、コントローラの連鎖', 'the chain of controllers, followed through Events')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('FailedScheduling の読み方', 'how to read FailedScheduling')}
-          </li>
-          <li>
-            <Link to="/workloads/probes">{t('プローブ', 'Probes')}</Link> — {t('kubelet の Unhealthy と Killing', 'the kubelet’s Unhealthy and Killing')}
-          </li>
-          <li>
-            <Link to="/nodes/failure">{t('ノード障害', 'Node failure')}</Link> — {t('NodeNotReady と TaintManagerEviction', 'NodeNotReady and TaintManagerEviction')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('Event で追う、コントローラの連鎖', 'the chain of controllers, followed through Events') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('FailedScheduling の読み方', 'how to read FailedScheduling') },
+          { to: '/workloads/probes', label: t('プローブ', 'Probes'), why: t('kubelet の Unhealthy と Killing', 'the kubelet’s Unhealthy and Killing') },
+          { to: '/nodes/failure', label: t('ノード障害', 'Node failure'), why: t('NodeNotReady と TaintManagerEviction', 'NodeNotReady and TaintManagerEviction') },
+        ]}
+      />
     </Page>
   );
 }

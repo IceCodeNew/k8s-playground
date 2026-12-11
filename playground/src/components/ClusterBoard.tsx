@@ -58,7 +58,7 @@ function NodeHeader({ node, now }: { node: K8sObject; now: number }) {
   const renew = lease?.spec?.renewTime;
   return (
     <div className="space-y-1 rounded-t-md border-b border-slate-200 bg-slate-50 px-2 py-1.5">
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <span className={`h-2.5 w-2.5 rounded-full ${ready === 'True' ? 'bg-emerald-500' : ready === 'False' ? 'bg-rose-500' : 'bg-amber-400'}`} />
         <span className="font-mono text-xs font-bold text-slate-800">{node.metadata.name}</span>
         <span className="text-[10px] text-slate-500">Ready={ready}</span>
@@ -70,7 +70,7 @@ function NodeHeader({ node, now }: { node: K8sObject; now: number }) {
       </div>
       <div className="flex flex-wrap gap-1">
         {NODE_LABELS.filter((k) => node.metadata.labels?.[k] !== undefined).map((k) => (
-          <span key={k} className="rounded bg-white px-1 font-mono text-[10px] text-slate-600 ring-1 ring-slate-200">
+          <span key={k} className="rounded bg-white px-1 font-mono text-[10px] break-all text-slate-600 ring-1 ring-slate-200">
             {k.replace('topology.kubernetes.io/', '')}={node.metadata.labels?.[k]}
           </span>
         ))}
@@ -78,7 +78,7 @@ function NodeHeader({ node, now }: { node: K8sObject; now: number }) {
         {(node.spec?.taints ?? [])
           .filter((x) => x.key !== 'node.kubernetes.io/unschedulable')
           .map((x) => (
-            <span key={taintText(x)} className="rounded bg-rose-50 px-1 font-mono text-[10px] text-rose-700 ring-1 ring-rose-200">
+            <span key={taintText(x)} className="rounded bg-rose-50 px-1 font-mono text-[10px] break-all text-rose-700 ring-1 ring-rose-200">
               {taintText(x).replace('node-role.kubernetes.io/', '')}
             </span>
           ))}
@@ -111,7 +111,7 @@ export function ClusterBoard({
   const pending = pods.filter((p) => !p.spec?.nodeName);
   const columns = nodes.filter((n) => showEmptyNodes || pods.some((p) => p.spec?.nodeName === n.metadata.name));
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
       <div className="flex items-center gap-2 text-xs">
         <span className="font-semibold text-slate-700">{title ?? t('ノードと Pod (ライブ)', 'Nodes and Pods (live)')}</span>
         <span className={`h-2 w-2 rounded-full ${cluster.connected ? 'bg-emerald-500' : 'bg-rose-500'}`} />

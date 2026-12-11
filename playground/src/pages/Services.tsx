@@ -5,7 +5,7 @@ import { HttpExchange } from '../components/HttpExchange';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, Note, Page, Points, PresetPicker, Related, Section, Select, Step, inputBase } from '../components/ui';
 import { getObject, listOf, useCluster, type K8sObject } from '../lib/cluster';
 import { config } from '../lib/config';
 import { responseJson, send, type RequestSpec } from '../lib/http';
@@ -45,6 +45,7 @@ const M2M: Array<{ id: string; title: Text; explain: Text; manifest: () => Manif
     path: kpath(RES.services),
   },
 ];
+const M2M_PICKER = M2M.map((p) => ({ id: p.id, ok: true, title: p.title }));
 
 /** Step 5: 失敗の実験 (メッセージは実測) */
 const FAILS: Array<{ id: string; ok: boolean; title: Text; explain: Text; spec: () => RequestSpec }> = [
@@ -62,21 +63,21 @@ const FAILS: Array<{ id: string; ok: boolean; title: Text; explain: Text; spec: 
     id: 'proxy-typo',
     ok: false,
     title: { ja: 'typo にプロキシで送る', en: 'Proxy to typo' },
-    explain: { ja: '503 ServiceUnavailable "no endpoints available for service \"typo\""', en: '503 ServiceUnavailable "no endpoints available for service \"typo\""' },
+    explain: { ja: '503 ServiceUnavailable "no endpoints available for service \\"typo\\""', en: '503 ServiceUnavailable "no endpoints available for service \\"typo\\""' },
     spec: () => ({ ...kubeSpec({ label: 'GET services/typo:http/proxy/api', path: '/' }), url: serviceProxyUrl('typo', 'http', 'api') }),
   },
   {
     id: 'nosuch',
     ok: false,
     title: { ja: '存在しない Service nosuch', en: 'Non-existent Service nosuch' },
-    explain: { ja: '503 "no endpoints available for service \"nosuch\""。404 ではなく、typo と同じ 503 になる', en: '503 "no endpoints available for service \"nosuch\"". Not 404: the same 503 as typo' },
+    explain: { ja: '503 "no endpoints available for service \\"nosuch\\""。404 ではなく、typo と同じ 503 になる', en: '503 "no endpoints available for service \\"nosuch\\"". Not 404: the same 503 as typo' },
     spec: () => ({ ...kubeSpec({ label: 'GET services/nosuch:http/proxy/api', path: '/' }), url: serviceProxyUrl('nosuch', 'http', 'api') }),
   },
   {
     id: 'badport',
     ok: false,
     title: { ja: 'ポート名を間違える (web:nope)', en: 'Wrong port name (web:nope)' },
-    explain: { ja: '503 "no endpoints available for service \"web\""。メッセージだけでは原因 (セレクタ / 名前 / ポート) を区別できない', en: '503 "no endpoints available for service \"web\"". The message alone cannot tell selector / name / port apart' },
+    explain: { ja: '503 "no endpoints available for service \\"web\\""。メッセージだけでは原因 (セレクタ / 名前 / ポート) を区別できない', en: '503 "no endpoints available for service \\"web\\"". The message alone cannot tell selector / name / port apart' },
     spec: () => ({ ...kubeSpec({ label: 'GET services/web:nope/proxy/api', path: '/' }), url: serviceProxyUrl('web', 'nope', 'api') }),
   },
 ];
@@ -186,13 +187,23 @@ export function Services() {
           <p>
             Service は「app=web のどれかに届けて」という<strong>問い合わせの宣言</strong>で、Pod のリストを持っていません。endpointslice-controller がセレクタを評価し続け、その答え (Pod の IP) を EndpointSlice に書きます。転送する側 (API サーバーのプロキシ、ノードの NodePort) はその EndpointSlice を読むだけです。
           </p>
-          <p>このページでは、Service を作って EndpointSlice を読み、実際に通信して、セレクタを変えたときに通信先がどう変わるか (多対多) を確かめます。</p>
+          <p>このページでは次を確かめます。</p>
+          <ul>
+            <li>Service を作って EndpointSlice を読む</li>
+            <li>実際に通信する</li>
+            <li>セレクタを変えたときに通信先がどう変わるか (多対多)</li>
+          </ul>
         </>,
         <>
           <p>
             A Service is a <strong>declared query</strong> — “deliver to any Pod labeled app=web” — and holds no list of Pods. endpointslice-controller keeps evaluating the selector and writes the answer (Pod IPs) into EndpointSlices. Whoever forwards traffic (the API server proxy, the node’s NodePort) only reads those EndpointSlices.
           </p>
-          <p>Here you create a Service, read its EndpointSlice, send real traffic, and see how the targets change when selectors overlap (many-to-many).</p>
+          <p>On this page you:</p>
+          <ul>
+            <li>create a Service and read its EndpointSlice</li>
+            <li>send real traffic</li>
+            <li>see how the targets change when selectors overlap (many-to-many)</li>
+          </ul>
         </>,
       )}
     >
@@ -278,20 +289,20 @@ export function Services() {
             )}
           </Card>
         ))}
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             'Pod が Ready でなくなると、その endpoint は ready:false / serving:false になり、転送先から外れます (Pod は消えずに残る)。',
             'When a Pod stops being Ready its endpoint becomes ready:false / serving:false and is no longer a target (the Pod itself stays).',
           )}{' '}
           <Link to="/workloads/probes">{t('プローブ', 'Probes')}</Link>
-        </p>
+        </Note>
       </Step>
 
       <Step n={3} title={t('通信する: どの Pod に届くか', 'Send traffic: which Pod answers')} done={hits.length > 0}>
         <Expectation ok>
           {t(
             'whoami の /api は自分の Pod 名を hostname で返す。API サーバーのプロキシはリクエストごとに ready な endpoint を選び直す (playground → API サーバーの接続を使い回していても散らばる)。NodePort は kube-proxy が「接続ごと」に振り分けるので、毎回新しい接続 (Connection: close) なら散らばり、同じ接続を使い回す (keep-alive) と 8 回とも同じ Pod になる (どちらも実測)。Pod から見た remoteAddr は 10.42.0.0:<port> (ノードでの SNAT)',
-            'whoami’s /api returns its Pod name as hostname. The API server proxy picks a ready endpoint per request (it spreads even though the playground reuses its connection to the API server). kube-proxy behind the NodePort balances per connection: with a new connection each time (Connection: close) the answers spread, and when one connection is reused (keep-alive) all 8 land on the same Pod (both measured). The Pod sees remoteAddr 10.42.0.0:<port> (SNAT on the node)',
+            'whoami’s /api returns its Pod name as hostname. The API server proxy picks a ready endpoint per request (it spreads even though the playground reuses its connection to the API server). Behind the NodePort, kube-proxy balances per connection: with a new connection each time (Connection: close) the answers spread, and when one connection is reused (keep-alive) all 8 land on the same Pod (both measured). The Pod sees remoteAddr 10.42.0.0:<port> (SNAT on the node)',
           )}
         </Expectation>
         <div className="flex flex-wrap items-end gap-2">
@@ -334,21 +345,17 @@ export function Services() {
         <p className="text-sm text-slate-600">{t('1 回分を中身を見ながら送る (ヘッダーを書き換えてもよい):', 'Send one request with its contents visible (edit headers if you like):')}</p>
         <HttpExchange spec={{ ...kubeSpec({ label: t('service proxy で /api', '/api via service proxy'), path: '/' }), url: serviceProxyUrl('web', 'http', 'api') }} runId={one.runId} disabled={!svcWeb} onResponse={one.finish} />
         {one.last && <ResultSummary entry={one.last.entry} expectOk />}
-        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>{t('プロキシ経由で Pod に届くヘッダー: X-Forwarded-For 172.19.0.1、X-Forwarded-Uri …/services/web:http/proxy/api、User-Agent はそのまま', 'Headers the Pod sees via the proxy: X-Forwarded-For 172.19.0.1, X-Forwarded-Uri …/services/web:http/proxy/api, User-Agent passed through')}</li>
-          <li>{t('Authorization ヘッダーは Pod に転送されない (API サーバーが自分の認証に使って止める)', 'The Authorization header is NOT forwarded to the Pod (the API server consumes it for its own auth)')}</li>
-          <li>{t('ポート番号でも指定できる: services/web:80/proxy/api', 'A port number works too: services/web:80/proxy/api')}</li>
-        </ul>
+        <Points
+          items={[
+            t('プロキシ経由で Pod に届くヘッダー: X-Forwarded-For 172.19.0.1、X-Forwarded-Uri …/services/web:http/proxy/api、User-Agent はそのまま', 'Headers the Pod sees via the proxy: X-Forwarded-For 172.19.0.1, X-Forwarded-Uri …/services/web:http/proxy/api, User-Agent passed through'),
+            t('Authorization ヘッダーは Pod に転送されない (API サーバーが自分の認証に使って止める)', 'The Authorization header is NOT forwarded to the Pod (the API server consumes it for its own auth)'),
+            t('ポート番号でも指定できる: services/web:80/proxy/api', 'A port number works too: services/web:80/proxy/api'),
+          ]}
+        />
       </Step>
 
       <Step n={4} title={t('多対多: セレクタが重なる', 'Many-to-many: overlapping selectors')} done={!!canary && !!canarySvc}>
-        <div className="flex flex-wrap gap-2">
-          {M2M.map((p) => (
-            <Button key={p.id} small variant={p.id === m2mId ? 'primary' : 'secondary'} onClick={() => setM2mId(p.id)}>
-              ✅ {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={M2M_PICKER} value={m2mId} onChange={setM2mId} />
         <Expectation ok>{tr(m2mPreset.explain)}</Expectation>
         <HttpExchange spec={kubeSpec({ label: tr(m2mPreset.title), method: 'POST', path: m2mPreset.path, params: FM, body: m2mPreset.manifest() })} runId={m2m.runId} sendLabel={t('作成 (POST)', 'Create (POST)')} onResponse={m2m.finish} />
         {m2m.last && <ResultSummary entry={m2m.last.entry} expectOk />}
@@ -378,13 +385,7 @@ export function Services() {
       </Step>
 
       <Step n={5} title={t('失敗: 選ばれない Service', 'Failures: a Service that selects nothing')} done={!!fail.last}>
-        <div className="flex flex-wrap gap-2">
-          {FAILS.map((p) => (
-            <Button key={p.id} small variant={p.id === failId ? 'primary' : 'secondary'} onClick={() => setFailId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={FAILS} value={failId} onChange={setFailId} />
         <Expectation ok={failPreset.ok}>{tr(failPreset.explain)}</Expectation>
         <HttpExchange
           spec={failPreset.spec()}
@@ -423,12 +424,12 @@ export function Services() {
         {client && <Badge color={client.status?.phase === 'Succeeded' ? 'green' : 'amber'}>client: {client.status?.phase ?? 'Pending'}</Badge>}
         <HttpExchange spec={kubeSpec({ label: t('Pod client のログ', 'Logs of Pod client'), path: kpath(RES.pods, 'client', 'log') })} runId={dns.runId} disabled={!client} sendLabel={t('ログ (GET)', 'Logs (GET)')} onResponse={dns.finish} />
         {dns.last && <ResultSummary entry={dns.last.entry} expectOk />}
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             '短い名前 web は search の demo.svc.cluster.local を足して引かれます。DNS の答えは Service の ClusterIP で、Pod の IP ではありません。どの Pod に届くかはノード側で EndpointSlice から決まります。',
             'The short name web is resolved by appending demo.svc.cluster.local from search. DNS answers with the Service’s ClusterIP, not a Pod IP; which Pod gets it is decided on the node from the EndpointSlice.',
           )}
-        </p>
+        </Note>
         {client && (
           <Button small variant="danger" onClick={() => void del(t('Pod client を削除', 'Delete Pod client'), kpath(RES.pods, 'client'))}>
             {t('Pod client を削除', 'Delete Pod client')}
@@ -484,22 +485,14 @@ export function Services() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/labels/selectors">{t('ラベルセレクタで絞り込む', 'Querying with label selectors')}</Link>
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('EndpointSlice の ownerReferences も同じしくみ', 'EndpointSlice ownerReferences work the same way')}
-          </li>
-          <li>
-            <Link to="/workloads/probes">{t('プローブ', 'Probes')}</Link> — {t('Ready でない Pod は転送先から外れる', 'Pods that are not Ready stop receiving traffic')}
-          </li>
-          <li>
-            <Link to="/labels/map">{t('関係マップ', 'Relation map')}</Link>
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/labels/selectors', label: t('ラベルセレクタで絞り込む', 'Querying with label selectors') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('EndpointSlice の ownerReferences も同じしくみ', 'EndpointSlice ownerReferences work the same way') },
+          { to: '/workloads/probes', label: t('プローブ', 'Probes'), why: t('Ready でない Pod は転送先から外れる', 'Pods that are not Ready stop receiving traffic') },
+          { to: '/labels/map', label: t('関係マップ', 'Relation map') },
+        ]}
+      />
     </Page>
   );
 }

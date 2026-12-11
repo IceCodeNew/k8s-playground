@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase, inputClass } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, Points, PresetPicker, Related, Section, Select, Step, inputBase, inputClass } from '../components/ui';
 import { listOf, useCluster } from '../lib/cluster';
 import { responseJson } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { ACCEPT_TABLE, kpath, kubeSpec, RES, type Identity } from '../lib/kube';
-import { Link } from '../lib/router';
 import type { TraceEntry } from '../lib/trace';
 import { useRun } from '../lib/trace';
 
@@ -97,13 +96,12 @@ const PRESETS: Preset[] = [
   },
 ];
 
-function ErrRow({ err, cause, fix }: { err: string; cause: string; fix: string }) {
+/** エラー表の「対処」欄 */
+function fixMeta(fix: string) {
   return (
-    <tr className="border-b border-slate-100 align-top">
-      <td className="py-1.5 pr-2 font-mono">{err}</td>
-      <td className="py-1.5 pr-2">{cause}</td>
-      <td className="py-1.5">{fix}</td>
-    </tr>
+    <>
+      {t('対処', 'Fix')}: {fix}
+    </>
   );
 }
 
@@ -358,12 +356,12 @@ export function Resources() {
             </p>
           </Card>
         </div>
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'すべての種類が spec / status を持つわけではありません。ConfigMap は data を持ち (設定値そのもので、閉じるべき差が無い)、Event は spec を持ちません (起きたことの記録)。それでも apiVersion / kind / metadata は必ずあります。',
             'Not every kind has spec / status. A ConfigMap has data (it is the settings themselves, with no gap to close) and an Event has no spec (it is a record of what happened). apiVersion / kind / metadata are always there.',
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={3} title={t('パスの規則', 'Path rules')}>
@@ -420,12 +418,15 @@ export function Resources() {
             {form.name && <span className="text-amber-700">/{form.name}</span>}
             {form.name && form.sub && <span className="text-rose-700">/{form.sub}</span>}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {t(
-              'core は /api/v1、それ以外は /apis/<group>/<version>。名前空間付きなら /namespaces/<ns>。名前を付けると 1 件、付けないと一覧。サブリソースは名前のあと。',
-              'core is /api/v1, everything else /apis/<group>/<version>. Namespaced kinds add /namespaces/<ns>. With a name you get one object, without it a list. Subresources come after the name.',
-            )}
-          </p>
+          <Points
+            className="mt-2"
+            items={[
+              t('core は /api/v1、それ以外は /apis/<group>/<version>', 'core is /api/v1, everything else /apis/<group>/<version>'),
+              t('名前空間付きなら /namespaces/<ns>', 'Namespaced kinds add /namespaces/<ns>'),
+              t('名前を付けると 1 件、付けないと一覧', 'With a name you get one object, without it a list'),
+              t('サブリソースは名前のあと', 'Subresources come after the name'),
+            ]}
+          />
         </Card>
         <HttpExchange spec={kubeSpec({ label: `GET ${builtPath}`, path: builtPath })} runId={pathRun.runId} onResponse={pathRun.finish} />
         {pathRun.last && <ResultSummary entry={pathRun.last.entry} expectOk />}
@@ -458,12 +459,14 @@ export function Resources() {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-slate-500">
+          <div className="mt-2">
+            <Note>
             {t(
               'kubectl scale は -v=8 で見ると、Deployment を GET したあと …/deployments/web/scale に PATCH {"spec":{"replicas":3}} を送っている (実測)。',
               'With -v=8, kubectl scale GETs the Deployment and then sends PATCH {"spec":{"replicas":3}} to …/deployments/web/scale (measured).',
             )}
-          </p>
+            </Note>
+          </div>
         </Card>
       </Step>
 
@@ -540,13 +543,7 @@ export function Resources() {
       </Step>
 
       <Step n={5} title={t('失敗から規則を知る', 'Learn the rules from failures')}>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         <HttpExchange
           spec={kubeSpec({ label: `GET ${preset.path}`, path: preset.path, identity: preset.identity })}
@@ -561,25 +558,18 @@ export function Resources() {
 
       <Section title={t('エラーの意味', 'What the errors mean')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-56 py-1 pr-2">{t('エラー', 'Error')}</th>
-                <th className="py-1 pr-2">{t('原因', 'Cause')}</th>
-                <th className="w-64 py-1">{t('対処', 'Fix')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <ErrRow err={'404 NotFound pods "nope" not found'} cause={t('パスは正しいが、その名前のオブジェクトが無い', 'The path is valid, but no object has that name')} fix={t('名前・名前空間を確かめる (一覧を GET)', 'Check the name and namespace (GET the list)')} />
-              <ErrRow
-                err="404 the server could not find the requested resource"
-                cause={t('グループ/バージョンは知っているが、リソース名かバージョンが無い', 'The group is known, but the resource name or version is not')}
-                fix={t('discovery で正しいリソース名 (複数形) とバージョンを調べる', 'Look up the right (plural) resource name and version via discovery')}
-              />
-              <ErrRow err="404 page not found (text/plain)" cause={t('グループそのものが登録されていない (CRD が無い等)', 'The group itself is not registered (e.g. no CRD)')} fix={t('/apis でグループを確かめる。CRD なら先に作る', 'Check /apis for the group; create the CRD first if it is one')} />
-              <ErrRow err="401 Unauthorized" cause={t('トークンが無い・間違っている (匿名アクセスは無効)', 'No token or a wrong token (anonymous access is off)')} fix={t('Authorization: Bearer <token> を付ける', 'Send Authorization: Bearer <token>')} />
-            </tbody>
-          </table>
+          <FieldList
+            rows={[
+              { term: '404 NotFound pods "nope" not found', desc: t('パスは正しいが、その名前のオブジェクトが無い', 'The path is valid, but no object has that name'), meta: fixMeta(t('名前・名前空間を確かめる (一覧を GET)', 'Check the name and namespace (GET the list)')) },
+              {
+                term: '404 the server could not find the requested resource',
+                desc: t('グループ/バージョンは知っているが、リソース名かバージョンが無い', 'The group is known, but the resource name or version is not'),
+                meta: fixMeta(t('discovery で正しいリソース名 (複数形) とバージョンを調べる', 'Look up the right (plural) resource name and version via discovery')),
+              },
+              { term: '404 page not found (text/plain)', desc: t('グループそのものが登録されていない (CRD が無い等)', 'The group itself is not registered (e.g. no CRD)'), meta: fixMeta(t('/apis でグループを確かめる。CRD なら先に作る', 'Check /apis for the group; create the CRD first if it is one')) },
+              { term: '401 Unauthorized', desc: t('トークンが無い・間違っている (匿名アクセスは無効)', 'No token or a wrong token (anonymous access is off)'), meta: fixMeta(t('Authorization: Bearer <token> を付ける', 'Send Authorization: Bearer <token>')) },
+            ]}
+          />
         </Card>
       </Section>
 
@@ -600,22 +590,14 @@ export function Resources() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link> — {t('spec を書くと、誰が status を埋めるか', 'who fills status after you write spec')}
-          </li>
-          <li>
-            <Link to="/basics/watch">{t('Watch と resourceVersion', 'Watch and resourceVersion')}</Link> — {t('?watch=1 で変化を受け取る', 'receive changes with ?watch=1')}
-          </li>
-          <li>
-            <Link to="/basics/writes">{t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply')}</Link> — {t('PUT / PATCH / apply の違い', 'PUT vs PATCH vs apply')}
-          </li>
-          <li>
-            <Link to="/inspect/explorer">{t('エクスプローラ', 'Explorer')}</Link> — {t('どの種類も同じ画面で見られる', 'every kind in one viewer')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('spec を書くと、誰が status を埋めるか', 'who fills status after you write spec') },
+          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion'), why: t('?watch=1 で変化を受け取る', 'receive changes with ?watch=1') },
+          { to: '/basics/writes', label: t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply'), why: t('PUT / PATCH / apply の違い', 'PUT vs PATCH vs apply') },
+          { to: '/inspect/explorer', label: t('エクスプローラ', 'Explorer'), why: t('どの種類も同じ画面で見られる', 'every kind in one viewer') },
+        ]}
+      />
     </Page>
   );
 }

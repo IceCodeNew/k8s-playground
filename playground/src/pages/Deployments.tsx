@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChangeFeed } from '../components/ChangeFeed';
 import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Page, Section, Step } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, FieldList, Note, Page, PresetPicker, Related, Section, Step } from '../components/ui';
 import { KIND_INFO } from '../lib/catalog';
 import { getObject, listOf, ownerOf, useCluster, type K8sObject } from '../lib/cluster';
 import { send, type Row } from '../lib/http';
@@ -62,8 +62,8 @@ const EDITS: Preset[] = [
     newRs: false,
     title: { ja: 'replicas を 5 に (scale)', en: 'replicas to 5 (scale)' },
     explain: {
-      ja: '200 で Scale {spec.replicas 5, status.replicas 3 (まだ古い)} が返る。ReplicaSet は増えず、今の ReplicaSet が 3→5 になる。注釈は desired-replicas 5 / max-replicas 7 (5 + maxSurge 25% の切り上げ 2)。増えた Pod が Ready になるまでの約 1 秒、Available が False MinimumReplicasUnavailable になった (実測)',
-      en: '200 with Scale {spec.replicas 5, status.replicas 3 (still old)}. No new ReplicaSet: the current one goes 3→5. Annotations become desired-replicas 5 / max-replicas 7 (5 + maxSurge 25% rounded up = 2). For about 1 s, until the new Pods were Ready, Available was False MinimumReplicasUnavailable (measured)',
+      ja: '200。Scale {spec.replicas 5, status.replicas 3 (まだ古い)} が返る。ReplicaSet は増えず、今の ReplicaSet が 3→5 になる。注釈は desired-replicas 5 / max-replicas 7 (5 + maxSurge 25% の切り上げ 2)。増えた Pod が Ready になるまでの約 1 秒、Available が False MinimumReplicasUnavailable になった (実測)',
+      en: '200. Returns Scale {spec.replicas 5, status.replicas 3 (still old)}. No new ReplicaSet: the current one goes 3→5. Annotations become desired-replicas 5 / max-replicas 7 (5 + maxSurge 25% rounded up = 2). For about 1 s, until the new Pods were Ready, Available was False MinimumReplicasUnavailable (measured)',
     },
     patch: () => ({ path: dep('scale'), ct: CT.merge, body: { spec: { replicas: 5 } } }),
   },
@@ -95,8 +95,8 @@ const EDITS: Preset[] = [
     newRs: true,
     title: { ja: 'テンプレートの args を変える', en: 'Change the template args' },
     explain: {
-      ja: '200 (返ってくる Deployment の revision 注釈はまだ古い)。pod-template-hash が変わり、新しい ReplicaSet (revision +1) ができて Pod が入れ替わる。古い ReplicaSet は replicas 0 で残る。Progressing の reason は NewReplicaSetCreated → ReplicaSetUpdated → NewReplicaSetAvailable と進む',
-      en: '200 (the returned Deployment still has the old revision annotation). The pod-template-hash changes, a new ReplicaSet (revision +1) appears and the Pods are swapped. The old ReplicaSet stays with replicas 0. Progressing’s reason goes NewReplicaSetCreated → ReplicaSetUpdated → NewReplicaSetAvailable',
+      ja: '200。返ってくる Deployment の revision 注釈はまだ古い。pod-template-hash が変わり、新しい ReplicaSet (revision +1) ができて Pod が入れ替わる。古い ReplicaSet は replicas 0 で残る。Progressing の reason は NewReplicaSetCreated → ReplicaSetUpdated → NewReplicaSetAvailable と進む',
+      en: '200. The returned Deployment still has the old revision annotation. The pod-template-hash changes, a new ReplicaSet (revision +1) appears and the Pods are swapped. The old ReplicaSet stays with replicas 0. Progressing’s reason goes NewReplicaSetCreated → ReplicaSetUpdated → NewReplicaSetAvailable',
     },
     patch: (ver) => ({ path: dep(), ct: CT.strategic, body: argsPatch(ver) }),
   },
@@ -279,6 +279,16 @@ function ReplicaSetList({ since }: { since?: number }) {
   );
 }
 
+/** FieldList の上に置く列見出し (FieldList と同じ 2 列) */
+function ListHead({ term, desc }: { term: ReactNode; desc: ReactNode }) {
+  return (
+    <div className="mb-2 grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)] gap-x-4 border-b border-slate-200 pb-1 text-xs text-slate-500">
+      <div>{term}</div>
+      <div>{desc}</div>
+    </div>
+  );
+}
+
 function Watch({ run, title }: { run: { last: Run | null; entries: TraceEntry[] }; title: string }) {
   if (!run.last) return null;
   return (
@@ -295,18 +305,6 @@ function Watch({ run, title }: { run: { last: Run | null; entries: TraceEntry[] 
       )}
       <ChangeFeed since={run.last.since} kinds={['Deployment', 'ReplicaSet', 'Pod', 'Event']} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />
     </>
-  );
-}
-
-function Presets({ list, value, onChange }: { list: Choice[]; value: string; onChange: (id: string) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {list.map((p) => (
-        <Button key={p.id} small variant={p.id === value ? 'primary' : 'secondary'} onClick={() => onChange(p.id)}>
-          {p.ok ? '✅' : '❌'} {tr(p.title)}
-        </Button>
-      ))}
-    </div>
   );
 }
 
@@ -362,9 +360,12 @@ export function Deployments() {
           <p>
             Deployment は「この Pod テンプレートの Pod を N 個」という宣言です。{tr(KIND_INFO.Deployment.what)}。Pod を直接は作らず、テンプレートの版ごとに <strong>ReplicaSet</strong> を 1 つ作り、ReplicaSet が Pod の数を保ちます。
           </p>
-          <p>
-            このページでは本物の Deployment <code>dep-demo</code> を使って、ReplicaSet の名前と注釈の意味、どの変更で ReplicaSet が増えるのか、restart・pause・履歴の上限・Recreate 戦略が実際に何をするのかを確かめます。
-          </p>
+          <p>本物の Deployment <code>dep-demo</code> を使って、次を確かめます。</p>
+          <ul>
+            <li>ReplicaSet の名前と注釈の意味</li>
+            <li>どの変更で ReplicaSet が増えるのか</li>
+            <li>restart・pause・履歴の上限・Recreate 戦略が実際に何をするのか</li>
+          </ul>
         </>,
         <>
           <p>
@@ -372,13 +373,17 @@ export function Deployments() {
             the Pod count.
           </p>
           <p>
-            With a real Deployment <code>dep-demo</code>, this page checks what the ReplicaSet names and annotations mean, which edits create a new ReplicaSet, and what restart, pause, the history limit and the Recreate
-            strategy actually do.
+            With a real Deployment <code>dep-demo</code>, this page checks:
           </p>
+          <ul>
+            <li>what the ReplicaSet names and annotations mean</li>
+            <li>which edits create a new ReplicaSet</li>
+            <li>what restart, pause, the history limit and the Recreate strategy actually do</li>
+          </ul>
         </>,
       )}
     >
-      <Callout kind="info">
+      <Note>
         {t(
           <>
             作成直後に Event がどう連鎖するかは <Link to="/basics/control-loop">宣言と制御ループ</Link>、maxSurge / maxUnavailable・壊れたイメージ・ロールバックは <Link to="/workloads/rollout">ローリングアップデート</Link> にあります。ここではそれ以外の Deployment
@@ -389,7 +394,7 @@ export function Deployments() {
             <Link to="/workloads/rollout">Rolling updates</Link>. This page covers the other Deployment basics.
           </>,
         )}
-      </Callout>
+      </Note>
 
       <Section title={t('Deployment dep-demo (ライブ)', 'Deployment dep-demo (live)')}>
         <Card>
@@ -398,7 +403,7 @@ export function Deployments() {
       </Section>
 
       <Step n={1} title={t('dep-demo を作る (POST)', 'Create dep-demo (POST)')} done={!!d}>
-        <Presets list={CREATE} value={createId} onChange={setCreateId} />
+        <PresetPicker presets={CREATE} value={createId} onChange={setCreateId} />
         <Expectation ok={createP.ok}>{tr(createP.explain)}</Expectation>
         <HttpExchange
           spec={kubeSpec({
@@ -424,38 +429,32 @@ export function Deployments() {
           )}
         </p>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-64 py-1 pr-2">{t('フィールド', 'Field')}</th>
-                <th className="py-1 pr-2">{t('意味 (実測値)', 'Meaning (measured)')}</th>
-                <th className="w-40 py-1">{t('書くのは', 'Written by')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ['Deployment spec.replicas / selector / template', { ja: '宣言そのもの。selector は作成後に変えられない', en: 'The declaration itself. The selector is immutable after creation' }, { ja: 'あなた', en: 'you' }],
-                  ['Deployment spec.strategy / revisionHistoryLimit / paused', { ja: '入れ替え方・残す古い ReplicaSet の数・一時停止 (Step 5〜7)', en: 'How to swap, how many old ReplicaSets to keep, pause (Steps 5–7)' }, { ja: 'あなた (既定値は API サーバー)', en: 'you (defaults: API server)' }],
-                  ['Deployment metadata.generation', { ja: 'spec が変わるたびに +1 (metadata だけの変更では増えない)', en: '+1 on every spec change (not on metadata-only changes)' }, 'kube-apiserver'],
-                  ['Deployment status.observedGeneration', { ja: 'コントローラが処理し終えた generation', en: 'The generation the controller has processed' }, 'deployment-controller'],
-                  [`Deployment annotations ${REV}`, { ja: '今のテンプレートの版の番号', en: 'Revision number of the current template' }, 'deployment-controller'],
-                  ['ReplicaSet metadata.name', { ja: 'dep-demo-<pod-template-hash> (例 dep-demo-557bc9759d)', en: 'dep-demo-<pod-template-hash> (e.g. dep-demo-557bc9759d)' }, 'deployment-controller'],
-                  ['ReplicaSet spec.selector / template labels', { ja: 'app=dep-demo に pod-template-hash=557bc9759d が足される', en: 'app=dep-demo plus pod-template-hash=557bc9759d' }, 'deployment-controller'],
-                  ['ReplicaSet annotations revision', { ja: 'この ReplicaSet のテンプレートの版 (1, 2, …)', en: 'The revision of this ReplicaSet’s template (1, 2, …)' }, 'deployment-controller'],
-                  ['ReplicaSet annotations desired-replicas / max-replicas', { ja: '書いた時点の Deployment の replicas と replicas + maxSurge (3 → 3 / 4、5 → 5 / 7)。古い ReplicaSet は古い値のまま', en: 'The Deployment’s replicas and replicas + maxSurge when written (3 → 3 / 4, 5 → 5 / 7). Old ReplicaSets keep old values' }, 'deployment-controller'],
-                  ['ReplicaSet / Pod ownerReferences', { ja: 'controller: true, blockOwnerDeletion: true で持ち主を指す', en: 'Point at the owner with controller: true, blockOwnerDeletion: true' }, { ja: 'deployment- / replicaset-controller', en: 'deployment- / replicaset-controller' }],
-                  ['Pod metadata.generateName', { ja: 'dep-demo-557bc9759d- (後ろにランダムな 5 文字)', en: 'dep-demo-557bc9759d- (plus 5 random characters)' }, 'replicaset-controller'],
-                ] as Array<[string, Text, Text | string]>
-              ).map(([field, meaning, who]) => (
-                <tr key={field} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono">{field}</td>
-                  <td className="py-1 pr-2">{tr(meaning)}</td>
-                  <td className="py-1">{typeof who === 'string' ? who : tr(who)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ListHead term={t('フィールド', 'Field')} desc={t('意味 (実測値)', 'Meaning (measured)')} />
+          <FieldList
+            rows={(
+              [
+                ['Deployment spec.replicas / selector / template', { ja: '宣言そのもの。selector は作成後に変えられない', en: 'The declaration itself. The selector is immutable after creation' }, { ja: 'あなた', en: 'you' }],
+                ['Deployment spec.strategy / revisionHistoryLimit / paused', { ja: '入れ替え方・残す古い ReplicaSet の数・一時停止 (Step 5〜7)', en: 'How to swap, how many old ReplicaSets to keep, pause (Steps 5–7)' }, { ja: 'あなた (既定値は API サーバー)', en: 'you (defaults: API server)' }],
+                ['Deployment metadata.generation', { ja: 'spec が変わるたびに +1 (metadata だけの変更では増えない)', en: '+1 on every spec change (not on metadata-only changes)' }, 'kube-apiserver'],
+                ['Deployment status.observedGeneration', { ja: 'コントローラが処理し終えた generation', en: 'The generation the controller has processed' }, 'deployment-controller'],
+                [`Deployment annotations ${REV}`, { ja: '今のテンプレートの版の番号', en: 'Revision number of the current template' }, 'deployment-controller'],
+                ['ReplicaSet metadata.name', { ja: 'dep-demo-<pod-template-hash> (例 dep-demo-557bc9759d)', en: 'dep-demo-<pod-template-hash> (e.g. dep-demo-557bc9759d)' }, 'deployment-controller'],
+                ['ReplicaSet spec.selector / template labels', { ja: 'app=dep-demo に pod-template-hash=557bc9759d が足される', en: 'app=dep-demo plus pod-template-hash=557bc9759d' }, 'deployment-controller'],
+                ['ReplicaSet annotations revision', { ja: 'この ReplicaSet のテンプレートの版 (1, 2, …)', en: 'The revision of this ReplicaSet’s template (1, 2, …)' }, 'deployment-controller'],
+                ['ReplicaSet annotations desired-replicas / max-replicas', { ja: '書いた時点の Deployment の replicas と replicas + maxSurge (3 → 3 / 4、5 → 5 / 7)。古い ReplicaSet は古い値のまま', en: 'The Deployment’s replicas and replicas + maxSurge when written (3 → 3 / 4, 5 → 5 / 7). Old ReplicaSets keep old values' }, 'deployment-controller'],
+                ['ReplicaSet / Pod ownerReferences', { ja: 'controller: true, blockOwnerDeletion: true で持ち主を指す', en: 'Point at the owner with controller: true, blockOwnerDeletion: true' }, { ja: 'deployment- / replicaset-controller', en: 'deployment- / replicaset-controller' }],
+                ['Pod metadata.generateName', { ja: 'dep-demo-557bc9759d- (後ろにランダムな 5 文字)', en: 'dep-demo-557bc9759d- (plus 5 random characters)' }, 'replicaset-controller'],
+              ] as Array<[string, Text, Text | string]>
+            ).map(([field, meaning, who]) => ({
+              term: field,
+              desc: tr(meaning),
+              meta: (
+                <>
+                  {t('書くのは', 'Written by')}: {typeof who === 'string' ? who : tr(who)}
+                </>
+              ),
+            }))}
+          />
         </Card>
         <Expectation ok>{t('200 ReplicaSetList。metadata.annotations・spec.selector・ownerReferences を上の表と見比べる', '200 ReplicaSetList. Compare metadata.annotations, spec.selector and ownerReferences with the table above')}</Expectation>
         <HttpExchange
@@ -471,10 +470,11 @@ export function Deployments() {
       </Step>
 
       <Step n={3} title={t('どの変更で ReplicaSet が増えるか', 'Which edits create a ReplicaSet')} done={!!edit.last}>
-        <Presets list={EDITS} value={editId} onChange={setEditId} />
-        <Expectation ok={editP.ok}>
-          <Badge color={editP.newRs ? 'green' : 'slate'}>{editP.newRs ? t('新しい ReplicaSet ができる', 'new ReplicaSet') : t('ReplicaSet は増えない', 'no new ReplicaSet')}</Badge> {tr(editP.explain)}
-        </Expectation>
+        <PresetPicker presets={EDITS} value={editId} onChange={setEditId} />
+        <div>
+          <Badge color={editP.newRs ? 'green' : 'slate'}>{editP.newRs ? t('新しい ReplicaSet ができる', 'new ReplicaSet') : t('ReplicaSet は増えない', 'no new ReplicaSet')}</Badge>
+        </div>
+        <Expectation ok={editP.ok}>{tr(editP.explain)}</Expectation>
         <HttpExchange spec={presetSpec(editP)} runId={edit.runId} disabled={!d} sendLabel={t('PATCH', 'PATCH')} onResponse={done('edit', editP.ok, edit, editP.id === 'args')} />
         {edit.last && <ResultSummary entry={edit.last.entry} expectOk={sentOk.edit ?? true} />}
         <Watch run={edit} title={t('この変更のシーケンス図', 'Sequence diagram of this edit')} />
@@ -525,14 +525,8 @@ export function Deployments() {
         </p>
         <Expectation ok>
           {t(
-            <>
-              ⓐ 200、すぐに Progressing が <code>Unknown DeploymentPaused "Deployment is paused"</code> (Available は True のまま、Event なし)。ⓑ 200、generation は増えるが ReplicaSet は増えず、status.updatedReplicas が消える (0)。ⓒ 200、Progressing が{' '}
-              <code>Unknown DeploymentResumed "Deployment is resumed"</code> になり、1 秒以内に新しい ReplicaSet が 1 つだけできる (止めている間の変更がまとめて出る)
-            </>,
-            <>
-              ⓐ 200, and Progressing becomes <code>Unknown DeploymentPaused "Deployment is paused"</code> at once (Available stays True, no Event). ⓑ 200, generation goes up but no new ReplicaSet, and status.updatedReplicas
-              disappears (0). ⓒ 200, Progressing becomes <code>Unknown DeploymentResumed "Deployment is resumed"</code> and within 1 s exactly one new ReplicaSet appears (all paused edits roll out together)
-            </>,
+            'ⓐ 200、すぐに Progressing が Unknown DeploymentPaused "Deployment is paused" (Available は True のまま、Event なし)。ⓑ 200、generation は増えるが ReplicaSet は増えず、status.updatedReplicas が消える (0)。ⓒ 200、Progressing が Unknown DeploymentResumed "Deployment is resumed" になり、1 秒以内に新しい ReplicaSet が 1 つだけできる (止めている間の変更がまとめて出る)',
+            'ⓐ 200, and Progressing becomes Unknown DeploymentPaused "Deployment is paused" at once (Available stays True, no Event). ⓑ 200, generation goes up but no new ReplicaSet, and status.updatedReplicas disappears (0). ⓒ 200, Progressing becomes Unknown DeploymentResumed "Deployment is resumed" and within 1 s exactly one new ReplicaSet appears (all paused edits roll out together)',
           )}
         </Expectation>
         <div className="space-y-3">
@@ -550,12 +544,12 @@ export function Deployments() {
           </div>
         </div>
         {pause.last && <ResultSummary entry={pause.last.entry} expectOk />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             'pause 中に kubectl rollout restart すると PATCH を送る前に kubectl 自身が断る: error: deployments.apps "dep-demo" can\'t restart paused deployment (run rollout resume first)',
             'kubectl rollout restart on a paused Deployment is refused by kubectl itself before any PATCH: error: deployments.apps "dep-demo" can\'t restart paused deployment (run rollout resume first)',
           )}
-        </p>
+        </Note>
         <Watch run={pause} title={t('pause / resume のシーケンス図', 'Sequence diagram of pause / resume')} />
       </Step>
 
@@ -566,7 +560,7 @@ export function Deployments() {
             'Old ReplicaSets (replicas 0) are kept as rollback targets. dep-demo is created with 10. Run the steps above a few times to pile up ReplicaSets, then lower it to watch them go.',
           )}
         </p>
-        <Presets list={HISTORY} value={histId} onChange={setHistId} />
+        <PresetPicker presets={HISTORY} value={histId} onChange={setHistId} />
         <Expectation ok={histP.ok}>{tr(histP.explain)}</Expectation>
         <HttpExchange spec={presetSpec(histP)} runId={hist.runId} disabled={!d} sendLabel={t('PATCH', 'PATCH')} onResponse={done('hist', histP.ok, hist)} />
         {hist.last && <ResultSummary entry={hist.last.entry} expectOk={sentOk.hist ?? true} />}
@@ -574,7 +568,7 @@ export function Deployments() {
       </Step>
 
       <Step n={7} title={t('strategy: RollingUpdate と Recreate', 'strategy: RollingUpdate vs Recreate')} done={!!strat.last}>
-        <Presets list={STRATEGY} value={stratId} onChange={setStratId} />
+        <PresetPicker presets={STRATEGY} value={stratId} onChange={setStratId} />
         <Expectation ok={stratP.ok}>{tr(stratP.explain)}</Expectation>
         <HttpExchange spec={presetSpec(stratP)} runId={strat.runId} disabled={!d} sendLabel={t('PATCH', 'PATCH')} onResponse={done('strat', stratP.ok, strat)} />
         {strat.last && <ResultSummary entry={strat.last.entry} expectOk={sentOk.strat ?? true} />}
@@ -619,40 +613,44 @@ export function Deployments() {
 
       <Section title={t('status の conditions と数', 'status conditions and counts')}>
         <Card>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-48 py-1 pr-2">condition</th>
-                <th className="w-56 py-1 pr-2">reason</th>
-                <th className="py-1">{t('いつ (実測した message)', 'When (measured message)')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ['Available True', 'MinimumReplicasAvailable', { ja: 'available な Pod が replicas − maxUnavailable 以上。"Deployment has minimum availability."', en: 'Available Pods ≥ replicas − maxUnavailable. "Deployment has minimum availability."' }],
-                  ['Available False', 'MinimumReplicasUnavailable', { ja: 'それを下回った (3→5 の scale 直後、Recreate 中)。"Deployment does not have minimum availability."', en: 'Below that (right after scaling 3→5, during Recreate). "Deployment does not have minimum availability."' }],
-                  ['Progressing True', 'NewReplicaSetCreated', { ja: 'テンプレート変更の直後。"Created new replica set \\"dep-demo-…\\""', en: 'Right after a template change. "Created new replica set \\"dep-demo-…\\""' }],
-                  ['Progressing True', 'ReplicaSetUpdated', { ja: '入れ替え中。"ReplicaSet \\"dep-demo-…\\" is progressing."', en: 'While swapping. "ReplicaSet \\"dep-demo-…\\" is progressing."' }],
-                  ['Progressing True', 'NewReplicaSetAvailable', { ja: '入れ替え完了。"ReplicaSet \\"dep-demo-…\\" has successfully progressed."', en: 'Swap finished. "ReplicaSet \\"dep-demo-…\\" has successfully progressed."' }],
-                  ['Progressing Unknown', 'DeploymentPaused / DeploymentResumed', { ja: '"Deployment is paused" / "Deployment is resumed"', en: '"Deployment is paused" / "Deployment is resumed"' }],
-                  ['Progressing False', 'ProgressDeadlineExceeded', { ja: 'progressDeadlineSeconds を過ぎても終わらない (ローリングアップデートのページで試せる)', en: 'Not finished within progressDeadlineSeconds (try it on the Rolling updates page)' }],
-                ] as Array<[string, string, Text]>
-              ).map(([c, reason, when]) => (
-                <tr key={c + reason} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono">{c}</td>
-                  <td className="py-1 pr-2 font-mono">{reason}</td>
-                  <td className="py-1">{tr(when)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-slate-600">
-            {t(
-              '数: replicas (全 Pod) · updatedReplicas (今のテンプレートの Pod) · readyReplicas · availableReplicas · unavailableReplicas · terminatingReplicas (終了中)。0 のフィールドは省かれることがある (Recreate 中は replicas などが消えた)。',
-              'Counts: replicas (all Pods) · updatedReplicas (Pods of the current template) · readyReplicas · availableReplicas · unavailableReplicas · terminatingReplicas (shutting down). Fields that are 0 may be omitted (during Recreate, replicas and others disappeared).',
-            )}
-          </p>
+          <ListHead
+            term={
+              <>
+                condition
+                <div>reason</div>
+              </>
+            }
+            desc={t('いつ (実測した message)', 'When (measured message)')}
+          />
+          <FieldList
+            rows={(
+              [
+                ['Available True', 'MinimumReplicasAvailable', { ja: 'available な Pod が replicas − maxUnavailable 以上。"Deployment has minimum availability."', en: 'Available Pods ≥ replicas − maxUnavailable. "Deployment has minimum availability."' }],
+                ['Available False', 'MinimumReplicasUnavailable', { ja: 'それを下回った (3→5 の scale 直後、Recreate 中)。"Deployment does not have minimum availability."', en: 'Below that (right after scaling 3→5, during Recreate). "Deployment does not have minimum availability."' }],
+                ['Progressing True', 'NewReplicaSetCreated', { ja: 'テンプレート変更の直後。"Created new replica set \\"dep-demo-…\\""', en: 'Right after a template change. "Created new replica set \\"dep-demo-…\\""' }],
+                ['Progressing True', 'ReplicaSetUpdated', { ja: '入れ替え中。"ReplicaSet \\"dep-demo-…\\" is progressing."', en: 'While swapping. "ReplicaSet \\"dep-demo-…\\" is progressing."' }],
+                ['Progressing True', 'NewReplicaSetAvailable', { ja: '入れ替え完了。"ReplicaSet \\"dep-demo-…\\" has successfully progressed."', en: 'Swap finished. "ReplicaSet \\"dep-demo-…\\" has successfully progressed."' }],
+                ['Progressing Unknown', 'DeploymentPaused / DeploymentResumed', { ja: '"Deployment is paused" / "Deployment is resumed"', en: '"Deployment is paused" / "Deployment is resumed"' }],
+                ['Progressing False', 'ProgressDeadlineExceeded', { ja: 'progressDeadlineSeconds を過ぎても終わらない (ローリングアップデートのページで試せる)', en: 'Not finished within progressDeadlineSeconds (try it on the Rolling updates page)' }],
+              ] as Array<[string, string, Text]>
+            ).map(([c, reason, when]) => ({
+              term: (
+                <>
+                  {c}
+                  <div className="text-slate-500">{reason}</div>
+                </>
+              ),
+              desc: tr(when),
+            }))}
+          />
+          <div className="mt-3">
+            <Note>
+              {t(
+                '数: replicas (全 Pod) · updatedReplicas (今のテンプレートの Pod) · readyReplicas · availableReplicas · unavailableReplicas · terminatingReplicas (終了中)。0 のフィールドは省かれることがある (Recreate 中は replicas などが消えた)。',
+                'Counts: replicas (all Pods) · updatedReplicas (Pods of the current template) · readyReplicas · availableReplicas · unavailableReplicas · terminatingReplicas (shutting down). Fields that are 0 may be omitted (during Recreate, replicas and others disappeared).',
+              )}
+            </Note>
+          </div>
         </Card>
       </Section>
 
@@ -715,22 +713,14 @@ export function Deployments() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link> — {t('作成から Pod が動くまでの Event の連鎖', 'the Event chain from creation to running Pods')}
-          </li>
-          <li>
-            <Link to="/workloads/rollout">{t('ローリングアップデート', 'Rolling updates')}</Link> — {t('maxSurge / maxUnavailable、壊れたイメージ、ロールバック', 'maxSurge / maxUnavailable, a broken image, rollback')}
-          </li>
-          <li>
-            <Link to="/workloads/replicasets">ReplicaSet</Link> — {t('Deployment の下で Pod の数を保つもの', 'what keeps the Pod count under a Deployment')}
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ownerReferences とラベルで Pod を数えるしくみ', 'how ownerReferences and labels decide which Pods count')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('作成から Pod が動くまでの Event の連鎖', 'the Event chain from creation to running Pods') },
+          { to: '/workloads/rollout', label: t('ローリングアップデート', 'Rolling updates'), why: t('maxSurge / maxUnavailable、壊れたイメージ、ロールバック', 'maxSurge / maxUnavailable, a broken image, rollback') },
+          { to: '/workloads/replicasets', label: 'ReplicaSet', why: t('Deployment の下で Pod の数を保つもの', 'what keeps the Pod count under a Deployment') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ownerReferences とラベルで Pod を数えるしくみ', 'how ownerReferences and labels decide which Pods count') },
+        ]}
+      />
 
       <Section title={t('後片付け', 'Clean up')}>
         <Card>

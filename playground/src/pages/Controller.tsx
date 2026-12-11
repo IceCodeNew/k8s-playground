@@ -4,7 +4,7 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, ExternalLink, Field, Page, Section, Step, inputBase, useNow } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, ExternalLink, Field, Note, Page, Points, Related, Section, Step, inputBase, useNow } from '../components/ui';
 import { adminApi } from '../lib/admin';
 import { getObject, listOf, useCluster } from '../lib/cluster';
 import { send } from '../lib/http';
@@ -310,13 +310,37 @@ export function Controller() {
         <p className="text-sm text-slate-600">
           {t(
             <>
-              コードはリポジトリの <code>playground/server/controller.ts</code> にあります。要点は 3 つ: (1) Website と、自分が作った Deployment (ラベル <code>app.kubernetes.io/managed-by=website-controller</code>) を watch し、名前をキューに積む (同じ名前は 1 回にまとまる)。(2) reconcile は「いまの Website を読み、あるべき子を Server-Side Apply で宣言し、status を書く」だけで、何が変わったかは気にしない。(3) status だけの変化 (generation が同じ) は無視する。自分の status 更新で無限に回らないためです。
+              コードはリポジトリの <code>playground/server/controller.ts</code> にあります。要点は 3 つ:
             </>,
             <>
-              The code is <code>playground/server/controller.ts</code> in the repository. Three points: (1) it watches Websites and the Deployments it made (label <code>app.kubernetes.io/managed-by=website-controller</code>) and queues names (the same name collapses into one). (2) reconcile only “reads the current Website, declares the desired children with Server-Side Apply, writes status”; it does not care what changed. (3) status-only changes (same generation) are ignored, so its own status writes do not loop forever.
+              The code is <code>playground/server/controller.ts</code> in the repository. Three points:
             </>,
           )}
         </p>
+        <ul className="space-y-1 pl-1 text-sm leading-relaxed text-slate-700">
+          <li>
+            {t(
+              <>
+                (1) Website と、自分が作った Deployment (ラベル <code>app.kubernetes.io/managed-by=website-controller</code>) を watch し、名前をキューに積む (同じ名前は 1 回にまとまる)。
+              </>,
+              <>
+                (1) It watches Websites and the Deployments it made (label <code>app.kubernetes.io/managed-by=website-controller</code>) and queues names (the same name collapses into one).
+              </>,
+            )}
+          </li>
+          <li>
+            {t(
+              '(2) reconcile は「いまの Website を読み、あるべき子を Server-Side Apply で宣言し、status を書く」だけで、何が変わったかは気にしない。',
+              '(2) reconcile only “reads the current Website, declares the desired children with Server-Side Apply, writes status”; it does not care what changed.',
+            )}
+          </li>
+          <li>
+            {t(
+              '(3) status だけの変化 (generation が同じ) は無視する。自分の status 更新で無限に回らないためです。',
+              '(3) status-only changes (same generation) are ignored, so its own status writes do not loop forever.',
+            )}
+          </li>
+        </ul>
         <pre className="overflow-x-auto rounded-md bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100">{reconcileCode()}</pre>
       </Section>
 
@@ -343,10 +367,17 @@ export function Controller() {
       <Step n={1} title={t('コントローラの ID と権限', 'The controller’s identity and permissions')} done={!!sa && !!role && !!binding}>
         <p className="text-sm text-slate-600">
           {t(
-            'コントローラも API の利用者の 1 人です。ServiceAccount を作り、必要な動詞だけを Role に書き、RoleBinding で結びます。Website 本体は読むだけ、status は書ける、子の Deployment と Service は全部、という最小限の権限です。',
-            'A controller is just another API client. Create a ServiceAccount, write only the needed verbs into a Role and bind them with a RoleBinding: read-only on Websites, write on their status, full control over the child Deployments and Services.',
+            'コントローラも API の利用者の 1 人です。ServiceAccount を作り、必要な動詞だけを Role に書き、RoleBinding で結びます。最小限の権限:',
+            'A controller is just another API client. Create a ServiceAccount, write only the needed verbs into a Role and bind them with a RoleBinding — the minimum:',
           )}
         </p>
+        <Points
+          items={[
+            t('Website 本体は読むだけ', 'read-only on Websites'),
+            t('status は書ける', 'write on their status'),
+            t('子の Deployment と Service は全部', 'full control over the child Deployments and Services'),
+          ]}
+        />
         <Expectation ok>{t('それぞれ 201。もうあれば 409 AlreadyExists で、それでかまわない', '201 each. 409 AlreadyExists if they already exist, which is fine')}</Expectation>
         <div className="flex flex-wrap gap-2 text-xs">
           <Badge color={sa ? 'green' : 'slate'}>ServiceAccount {SA}</Badge>
@@ -394,7 +425,7 @@ export function Controller() {
           )}
         </Expectation>
         {controllerCard}
-        <p className="text-xs text-slate-500">{t('この状態は 2 秒ごとに /api/admin/controller から読んでいます。', 'This status is read from /api/admin/controller every 2 seconds.')}</p>
+        <Note>{t('この状態は 2 秒ごとに /api/admin/controller から読んでいます。', 'This status is read from /api/admin/controller every 2 seconds.')}</Note>
       </Step>
 
       {ctrlEntries.length > 0 && (
@@ -523,15 +554,15 @@ export function Controller() {
         />
         {stopped.last && <ResultSummary entry={stopped.last.entry} expectOk />}
         {websiteView}
-        <p className="text-xs text-slate-600">
+        <Note>
           {t(
             'LIST から始めるのは、止まっている間の watch イベントは受け取れないからです。コントローラは「何が起きたか」ではなく「いまどうなっているか」から動くので、取りこぼしても追いつけます。',
             'It starts with a LIST because watch events during the downtime are never delivered. A controller acts on “what is the state now”, not “what happened”, so it can catch up after missing events.',
           )}
-        </p>
+        </Note>
       </Step>
 
-      <Step n={6} title={t('❌ 権限のミス: status を書けない', '❌ An RBAC mistake: cannot write status')} done={!!role && !ruleMissing && !!rbac.last}>
+      <Step n={6} title={t('権限のミス: status を書けない', 'An RBAC mistake: cannot write status')} done={!!role && !ruleMissing && !!rbac.last}>
         <Expectation ok>
           {t(
             'Role から websites/status のルールを消す (JSON Patch: test → remove) と 200。その後 Website の spec を変えると、Deployment は合わせられるが status の PATCH が 403 "websites.example.com \"hello\" is forbidden: User \"system:serviceaccount:demo:website-controller\" cannot patch resource \"websites/status\" in API group \"example.com\" in the namespace \"demo\""。トレースと lastError に出る',
@@ -673,22 +704,14 @@ export function Controller() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/extend/crd">{t('CRD: 自分のリソース型', 'CRDs: your own resource type')}</Link> — {t('Website 型とスキーマ', 'The Website type and its schema')}
-          </li>
-          <li>
-            <Link to="/basics/control-loop">{t('宣言と制御ループ', 'Desired state and control loops')}</Link> — {t('組み込みのコントローラの連鎖', 'The chain of built-in controllers')}
-          </li>
-          <li>
-            <Link to="/access/rbac">{t('認証と認可 (RBAC)', 'Authentication and RBAC')}</Link> — {t('ServiceAccount と Role', 'ServiceAccounts and Roles')}
-          </li>
-          <li>
-            <Link to="/labels/ownership">{t('所有と養子縁組', 'Ownership and adoption')}</Link> — {t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/extend/crd', label: t('CRD: 自分のリソース型', 'CRDs: your own resource type'), why: t('Website 型とスキーマ', 'The Website type and its schema') },
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('組み込みのコントローラの連鎖', 'The chain of built-in controllers') },
+          { to: '/access/rbac', label: t('認証と認可 (RBAC)', 'Authentication and RBAC'), why: t('ServiceAccount と Role', 'ServiceAccounts and Roles') },
+          { to: '/labels/ownership', label: t('所有と養子縁組', 'Ownership and adoption'), why: t('ownerReferences とガベージコレクタ', 'ownerReferences and the garbage collector') },
+        ]}
+      />
     </Page>
   );
 }

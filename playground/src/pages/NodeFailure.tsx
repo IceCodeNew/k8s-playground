@@ -5,12 +5,11 @@ import { HttpExchange } from '../components/HttpExchange';
 import { NodeSeedDiff } from '../components/NodeSeedDiff';
 import { RequireWeb } from '../components/RequireWeb';
 import { ResultSummary } from '../components/ResultSummary';
-import { Badge, Button, Callout, Card, CopyButton, Expectation, Page, Section, Step, useNow } from '../components/ui';
+import { Badge, Button, Callout, Card, CopyButton, Expectation, Note, Page, Related, Section, Step, useNow } from '../components/ui';
 import { getObject, listOf, nodeReady, podStatusText, taintText, useCluster, type K8sObject } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { kpath, kubeSpec, RES, webDeployment } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 const FAST_TOLERATIONS = [
@@ -66,7 +65,7 @@ function HeartbeatPanel() {
         const onNode = pods.filter((p) => p.spec?.nodeName === n.metadata.name);
         return (
           <Card key={n.metadata.name} className={stale ? 'border-rose-300 bg-rose-50' : ''}>
-            <div className="mb-1 flex items-center gap-2">
+            <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-mono text-sm font-semibold">{n.metadata.name}</span>
               <Badge color={ready?.status === 'True' ? 'green' : ready?.status === 'Unknown' ? 'amber' : 'red'}>
                 Ready {ready?.status ?? '?'}
@@ -167,12 +166,12 @@ export function NodeFailure() {
 
       <Section title={t('心拍のライブ表示 (1 秒ごと)', 'Live heartbeats (every second)')}>
         <HeartbeatPanel />
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             `各ノードの kubelet は kube-node-lease の Lease を約 10 秒ごとに更新する (leaseDurationSeconds 40)。${STALE_SECONDS} 秒より古いと赤くする。`,
             `Each kubelet renews its Lease in kube-node-lease about every 10 s (leaseDurationSeconds 40). Red when older than ${STALE_SECONDS} s.`,
           )}
-        </p>
+        </Note>
       </Section>
 
       <Step n={1} title={t('比較用に Deployment fast を作る', 'Create Deployment fast for comparison')} done={!!fast}>
@@ -359,19 +358,13 @@ export function NodeFailure() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/nodes/maintenance">{t('ノードの保守', 'Node maintenance')}</Link> — {t('計画的にノードを空ける (cordon / drain / NoExecute)', 'emptying a node on purpose (cordon / drain / NoExecute)')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('taint と toleration', 'taints and tolerations')}
-          </li>
-          <li>
-            <Link to="/inspect/events">{t('Event を読む', 'Reading Events')}</Link>
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/nodes/maintenance', label: t('ノードの保守', 'Node maintenance'), why: t('計画的にノードを空ける (cordon / drain / NoExecute)', 'emptying a node on purpose (cordon / drain / NoExecute)') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('taint と toleration', 'taints and tolerations') },
+          { to: '/inspect/events', label: t('Event を読む', 'Reading Events') },
+        ]}
+      />
     </Page>
   );
 }

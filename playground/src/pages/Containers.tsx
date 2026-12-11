@@ -4,12 +4,11 @@ import { ClusterBoard } from '../components/ClusterBoard';
 import { HttpExchange } from '../components/HttpExchange';
 import { ResultSummary } from '../components/ResultSummary';
 import { SequenceDiagram } from '../components/SequenceDiagram';
-import { Badge, Button, Callout, Card, Expectation, Field, Page, Section, Select, Step, inputBase, type BadgeColor } from '../components/ui';
+import { Badge, Button, Callout, Card, Expectation, Field, FieldList, Note, Page, PresetPicker, Related, Section, Select, Step, inputBase, type BadgeColor } from '../components/ui';
 import { getObject, listOf, podRestarts, podStatusText, useCluster, type ContainerStatus, type K8sObject } from '../lib/cluster';
 import { send } from '../lib/http';
 import { t, tr, type Text } from '../lib/i18n';
 import { ACCEPT_TABLE, CT, kpath, kubeSpec, RES, type Manifest } from '../lib/kube';
-import { Link } from '../lib/router';
 import { useRun } from '../lib/trace';
 
 // 実測: local://facts-containers.md (namespace probe-containers で同じマニフェストを流した結果)
@@ -285,38 +284,28 @@ function ContainerPanel({ p }: { p: K8sObject }) {
         <Badge>RESTARTS {podRestarts(p)}</Badge>
         <span className="text-slate-500">{p.spec?.nodeName ?? 'Pending'}</span>
       </div>
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="border-b border-slate-200 text-left text-slate-500">
-            <th className="w-28 py-1 pr-2">{t('種類', 'Kind')}</th>
-            <th className="w-28 py-1 pr-2">name</th>
-            <th className="py-1 pr-2">state</th>
-            <th className="w-16 py-1 pr-2">ready</th>
-            <th className="w-16 py-1 pr-2">started</th>
-            <th className="w-20 py-1">restartCount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const s = stateOf(r.status);
-            const last = r.status?.lastState?.terminated;
-            return (
-              <tr key={r.kind + r.name} className="border-b border-slate-100 align-top">
-                <td className="py-1 pr-2">{tr(KIND_LABEL[r.kind])}</td>
-                <td className="py-1 pr-2 font-mono">{r.name}</td>
-                <td className="py-1 pr-2">
-                  <Badge color={s.color}>{s.label}</Badge>
-                  {s.message && <div className="mt-0.5 font-mono break-all text-slate-600">{s.message}</div>}
-                  {last && <div className="mt-0.5 text-slate-500">lastState: {last.reason} (exit {last.exitCode ?? '?'})</div>}
-                </td>
-                <td className="py-1 pr-2 font-mono">{String(r.status?.ready ?? '—')}</td>
-                <td className="py-1 pr-2 font-mono">{String(r.status?.started ?? '—')}</td>
-                <td className="py-1 font-mono">{r.status?.restartCount ?? '—'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <FieldList
+        rows={rows.map((r) => {
+          const s = stateOf(r.status);
+          const last = r.status?.lastState?.terminated;
+          return {
+            term: r.name,
+            desc: (
+              <>
+                <Badge color={s.color}>{s.label}</Badge>
+                {s.message && <div className="mt-0.5 font-mono text-xs break-all text-slate-600">{s.message}</div>}
+                {last && <div className="mt-0.5 text-xs text-slate-500">lastState: {last.reason} (exit {last.exitCode ?? '?'})</div>}
+              </>
+            ),
+            meta: (
+              <>
+                {tr(KIND_LABEL[r.kind])} · ready <span className="font-mono">{String(r.status?.ready ?? '—')}</span> · started <span className="font-mono">{String(r.status?.started ?? '—')}</span> · restartCount{' '}
+                <span className="font-mono">{r.status?.restartCount ?? '—'}</span>
+              </>
+            ),
+          };
+        })}
+      />
     </Card>
   );
 }
@@ -459,18 +448,26 @@ export function Containers() {
       lead={t(
         <>
           <p>
-            コンテナは 1 つのイメージから起動したプロセスで、Kubernetes では必ず <strong>Pod</strong> の中で動きます。同じ Pod のコンテナは同じノードに置かれ、<strong>ネットワーク (IP と localhost)</strong>
-            と、宣言した<strong>ボリューム</strong>を共有します。コンテナを起動し、状態を status に書くのはそのノードの kubelet です。
+            コンテナは 1 つのイメージから起動したプロセスで、Kubernetes では必ず <strong>Pod</strong> の中で動きます。同じ Pod のコンテナは:
           </p>
+          <ul>
+            <li>同じノードに置かれる</li>
+            <li><strong>ネットワーク (IP と localhost)</strong> と、宣言した<strong>ボリューム</strong>を共有する</li>
+            <li>そのノードの kubelet が起動し、状態を status に書く</li>
+          </ul>
           <p>
             このページでは名前空間 demo に <code>ctr-</code> で始まる小さな Pod を作り、共有、init コンテナとサイドカー、状態と理由 (CrashLoopBackOff や OOMKilled)、command / args、QoS、デバッグ用コンテナ、実行中のリサイズを本物のクラスタで確かめます。
           </p>
         </>,
         <>
           <p>
-            A container is a process started from one image, and in Kubernetes it always runs inside a <strong>Pod</strong>. Containers in one Pod land on the same node and share the <strong>network (IP and localhost)</strong> and the{' '}
-            <strong>volumes</strong> you declare. The kubelet on that node starts them and writes their state into status.
+            A container is a process started from one image, and in Kubernetes it always runs inside a <strong>Pod</strong>. Containers in one Pod:
           </p>
+          <ul>
+            <li>land on the same node</li>
+            <li>share the <strong>network (IP and localhost)</strong> and the <strong>volumes</strong> you declare</li>
+            <li>are started by the kubelet on that node, which writes their state into status</li>
+          </ul>
           <p>
             This page creates small Pods named <code>ctr-…</code> in namespace demo and checks, on the real cluster: sharing, init containers and sidecars, states and reasons (CrashLoopBackOff, OOMKilled), command / args, QoS, debug containers and resizing a running container.
           </p>
@@ -521,24 +518,7 @@ export function Containers() {
             </svg>
           </Card>
           <Card>
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-slate-500">
-                  <th className="py-1 pr-2">{t('フィールド', 'Field')}</th>
-                  <th className="py-1 pr-2">{t('意味', 'Meaning')}</th>
-                  <th className="w-24 py-1">{t('書く人', 'Written by')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ANATOMY.map((a) => (
-                  <tr key={a.field} className="border-b border-slate-100 align-top">
-                    <td className="py-1 pr-2 font-mono">{a.field}</td>
-                    <td className="py-1 pr-2">{tr(a.meaning)}</td>
-                    <td className="py-1">{tr(a.who)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <FieldList rows={ANATOMY.map((a) => ({ term: a.field, desc: tr(a.meaning), meta: <>{t('書く人', 'Written by')}: {tr(a.who)}</> }))} />
           </Card>
         </div>
       </Section>
@@ -559,13 +539,7 @@ export function Containers() {
             </Button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.filter((p) => p.group === group).map((p) => (
-            <Button key={p.id} small variant={p.id === presetId ? 'primary' : 'secondary'} onClick={() => setPresetId(p.id)}>
-              {p.ok ? '✅' : '❌'} {tr(p.title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker presets={PRESETS.filter((p) => p.group === group)} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         {pagePods.some((p) => p.metadata.name === m.metadata.name) && (
           <Callout kind="info">
@@ -652,54 +626,45 @@ export function Containers() {
         {create.last && <ChangeFeed since={create.last.since} kinds={['Pod', 'Event']} filter={(c) => c.name.startsWith('ctr-')} title={t('送ってから watch で見えた変化', 'Changes seen via watch since you sent')} />}
         <Card>
           <h3 className="mb-2 text-sm font-semibold">{t('状態と理由 (k3s v1.37.3 で実測)', 'States and reasons (measured on k3s v1.37.3)')}</h3>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="w-40 py-1 pr-2">STATUS / reason</th>
-                <th className="w-32 py-1 pr-2">state</th>
-                <th className="py-1">{t('いつ・実測した値', 'When / what we measured')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ['ContainerCreating', 'waiting', { ja: 'ノードに割り当てられ、kubelet がコンテナを用意している間 (イメージ pull を含む)', en: 'Bound to a node while the kubelet prepares the container (including the image pull)' }],
-                  ['Init:0/1 → Init:1/2', 'waiting (app)', { ja: 'init コンテナが順番に動いている。app の state.waiting.reason は PodInitializing', en: 'Init containers running one by one. app’s state.waiting.reason is PodInitializing' }],
-                  ['PodInitializing', 'waiting', { ja: 'init が全部終わり、app のイメージを pull している間 (実測 約 3 秒)', en: 'All inits done, app image being pulled (about 3 s measured)' }],
-                  ['ErrImagePull / ImagePullBackOff', 'waiting', { ja: 'pull に失敗 / 次の pull まで待っている。交互に出る。restartCount 0', en: 'Pull failed / waiting for the next pull. They alternate. restartCount 0' }],
-                  ['Error', 'terminated', { ja: 'exit コードが 0 以外 (exit 3 → exitCode 3)', en: 'Non-zero exit (exit 3 → exitCode 3)' }],
-                  ['CrashLoopBackOff', 'waiting', { ja: '再起動の back-off 待ち。STATUS に出るのは待ち時間の一部だけ、残りは Error', en: 'Waiting out the restart back-off. Shown only for part of the wait; Error the rest' }],
-                  ['Completed', 'terminated', { ja: 'exit 0。restartPolicy Never なら phase Succeeded', en: 'exit 0. With restartPolicy Never, phase Succeeded' }],
-                  ['OOMKilled', 'terminated', { ja: 'memory limit を超えてカーネルに殺された。exitCode 137', en: 'Killed by the kernel for exceeding the memory limit. exitCode 137' }],
-                  ['StartError', 'terminated', { ja: 'command が見つからない (ech0) → exitCode 128、"exec: \\"ech0\\": executable file not found in $PATH"', en: 'command not found (ech0) → exitCode 128, "exec: \\"ech0\\": executable file not found in $PATH"' }],
-                  ['NotReady', '—', { ja: 'Pod の一部のコンテナだけが終わった (ctr-args の 1/4)', en: 'Only some containers of the Pod have finished (ctr-args, 1/4)' }],
-                ] as Array<[string, string, Text]>
-              ).map(([status, state, when]) => (
-                <tr key={status} className="border-b border-slate-100 align-top">
-                  <td className="py-1 pr-2 font-mono font-semibold">{status}</td>
-                  <td className="py-1 pr-2 font-mono">{state}</td>
-                  <td className="py-1">{tr(when)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <FieldList
+            rows={(
+              [
+                ['ContainerCreating', 'waiting', { ja: 'ノードに割り当てられ、kubelet がコンテナを用意している間 (イメージ pull を含む)', en: 'Bound to a node while the kubelet prepares the container (including the image pull)' }],
+                ['Init:0/1 → Init:1/2', 'waiting (app)', { ja: 'init コンテナが順番に動いている。app の state.waiting.reason は PodInitializing', en: 'Init containers running one by one. app’s state.waiting.reason is PodInitializing' }],
+                ['PodInitializing', 'waiting', { ja: 'init が全部終わり、app のイメージを pull している間 (実測 約 3 秒)', en: 'All inits done, app image being pulled (about 3 s measured)' }],
+                ['ErrImagePull / ImagePullBackOff', 'waiting', { ja: 'pull に失敗 / 次の pull まで待っている。交互に出る。restartCount 0', en: 'Pull failed / waiting for the next pull. They alternate. restartCount 0' }],
+                ['Error', 'terminated', { ja: 'exit コードが 0 以外 (exit 3 → exitCode 3)', en: 'Non-zero exit (exit 3 → exitCode 3)' }],
+                ['CrashLoopBackOff', 'waiting', { ja: '再起動の back-off 待ち。STATUS に出るのは待ち時間の一部だけ、残りは Error', en: 'Waiting out the restart back-off. Shown only for part of the wait; Error the rest' }],
+                ['Completed', 'terminated', { ja: 'exit 0。restartPolicy Never なら phase Succeeded', en: 'exit 0. With restartPolicy Never, phase Succeeded' }],
+                ['OOMKilled', 'terminated', { ja: 'memory limit を超えてカーネルに殺された。exitCode 137', en: 'Killed by the kernel for exceeding the memory limit. exitCode 137' }],
+                ['StartError', 'terminated', { ja: 'command が見つからない (ech0) → exitCode 128、"exec: \\"ech0\\": executable file not found in $PATH"', en: 'command not found (ech0) → exitCode 128, "exec: \\"ech0\\": executable file not found in $PATH"' }],
+                ['NotReady', '—', { ja: 'Pod の一部のコンテナだけが終わった (ctr-args の 1/4)', en: 'Only some containers of the Pod have finished (ctr-args, 1/4)' }],
+              ] as Array<[string, string, Text]>
+            ).map(([status, state, when]) => ({
+              term: status,
+              desc: tr(when),
+              meta: (
+                <>
+                  state: <span className="font-mono">{state}</span>
+                </>
+              ),
+            }))}
+          />
         </Card>
       </Step>
 
       <Step n={3} title={t('コンテナごとのログ (GET pods/<p>/log)', 'Logs per container (GET pods/<p>/log)')}>
-        <div className="flex flex-wrap gap-2">
-          {(
+        <PresetPicker
+          presets={(
             [
               ['none', false, { ja: 'container を付けない', en: 'Without container' }],
               ['ok', true, { ja: 'container を指定', en: 'With container' }],
               ['nope', false, { ja: 'ないコンテナ名', en: 'Unknown container' }],
             ] as Array<[LogPreset, boolean, Text]>
-          ).map(([id, ok, title]) => (
-            <Button key={id} small variant={id === logPreset ? 'primary' : 'secondary'} onClick={() => setLogPreset(id)}>
-              {ok ? '✅' : '❌'} {tr(title)}
-            </Button>
-          ))}
-        </div>
+          ).map(([id, ok, title]) => ({ id, ok, title }))}
+          value={logPreset}
+          onChange={(id) => setLogPreset(id as LogPreset)}
+        />
         <Expectation ok={logPreset === 'ok'}>
           {logPreset === 'none' &&
             t(
@@ -747,19 +712,17 @@ export function Containers() {
             </>,
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
-          {(
+        <PresetPicker
+          presets={(
             [
               ['ps', true, { ja: 'web のプロセスを見る (ps)', en: 'See web’s processes (ps)' }],
               ['wget', true, { ja: 'localhost:8080 を叩く', en: 'Call localhost:8080' }],
               ['change', false, { ja: '足したものを変える', en: 'Change an existing one' }],
             ] as Array<[DebugPreset, boolean, Text]>
-          ).map(([id, ok, title]) => (
-            <Button key={id} small variant={id === debugPreset ? 'primary' : 'secondary'} onClick={() => setDebugPreset(id)}>
-              {ok ? '✅' : '❌'} {tr(title)}
-            </Button>
-          ))}
-        </div>
+          ).map(([id, ok, title]) => ({ id, ok, title }))}
+          value={debugPreset}
+          onChange={(id) => setDebugPreset(id as DebugPreset)}
+        />
         <Expectation ok={debugPreset !== 'change'}>
           {debugPreset === 'ps' &&
             t(
@@ -799,7 +762,7 @@ export function Containers() {
           }}
         />
         {debug.last && <ResultSummary entry={debug.last.entry} expectOk={debugPreset !== 'change'} />}
-        <p className="text-xs text-slate-500">
+        <Note>
           {t(
             <>
               <code>kubectl debug ctr-duo --image=busybox:1.37 --target=web -c debugger -v=8 -- sh -c 'ps'</code> の本文は同じ形に <code>"securityContext":{'{"capabilities":{"add":["SYS_PTRACE"]}}'}</code> と{' '}
@@ -810,7 +773,7 @@ export function Containers() {
               <code>"terminationMessagePolicy":"File"</code>. Writing spec.ephemeralContainers with a plain <code>PATCH …/pods/ctr-duo</code> gives 422 (pod updates may not change fields …).
             </>,
           )}
-        </p>
+        </Note>
       </Step>
 
       <Step n={5} title={t('動いたままリソースを変える (resize)', 'Resize a running container (resize)')} done={!!guarSpec && guarSpec.requests?.cpu !== '50m'}>
@@ -820,13 +783,11 @@ export function Containers() {
             'A Pod’s spec is nearly immutable, but a container’s requests / limits can change through the resize subresource. The kubelet applies it in place without restarting the container. Changes that would alter the QoS class are refused.',
           )}
         </p>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(RESIZE) as ResizePreset[]).map((id) => (
-            <Button key={id} small variant={id === resizePreset ? 'primary' : 'secondary'} onClick={() => setResizePreset(id)}>
-              {RESIZE[id].ok ? '✅' : '❌'} {tr(RESIZE[id].title)}
-            </Button>
-          ))}
-        </div>
+        <PresetPicker
+          presets={(Object.keys(RESIZE) as ResizePreset[]).map((id) => ({ id, ok: RESIZE[id].ok, title: RESIZE[id].title }))}
+          value={resizePreset}
+          onChange={(id) => setResizePreset(id as ResizePreset)}
+        />
         <Expectation ok={rz.ok}>{tr(rz.explain)}</Expectation>
         {!guar && <Callout kind="info">{t('Step 1 の「resources と QoS」で ctr-qos-guar を作ってから。', 'Create ctr-qos-guar under “resources & QoS” in Step 1 first.')}</Callout>}
         <HttpExchange
@@ -945,22 +906,14 @@ export function Containers() {
         </ul>
       </Callout>
 
-      <Callout kind="info" title={t('関連ページ', 'Related pages')}>
-        <ul>
-          <li>
-            <Link to="/workloads/pods">{t('Pod', 'Pods')}</Link> — {t('コンテナを包む単位、phase と conditions', 'The unit around containers, phase and conditions')}
-          </li>
-          <li>
-            <Link to="/workloads/probes">{t('Probe', 'Probes')}</Link> — {t('kubelet が ready を決め、liveness で再起動するしくみ', 'How the kubelet decides ready and restarts on liveness failure')}
-          </li>
-          <li>
-            <Link to="/workloads/config">{t('ConfigMap と設定', 'ConfigMaps and config')}</Link> — {t('env と ボリュームで設定を渡す', 'Passing settings via env and volumes')}
-          </li>
-          <li>
-            <Link to="/nodes/scheduling">{t('スケジューリング', 'Scheduling')}</Link> — {t('requests はノード選びに使われる (requests cpu 64 は Insufficient cpu で Pending)', 'requests drive node choice (requests cpu 64 stays Pending with Insufficient cpu)')}
-          </li>
-        </ul>
-      </Callout>
+      <Related
+        links={[
+          { to: '/workloads/pods', label: t('Pod', 'Pods'), why: t('コンテナを包む単位、phase と conditions', 'The unit around containers, phase and conditions') },
+          { to: '/workloads/probes', label: t('Probe', 'Probes'), why: t('kubelet が ready を決め、liveness で再起動するしくみ', 'How the kubelet decides ready and restarts on liveness failure') },
+          { to: '/workloads/config', label: t('ConfigMap と設定', 'ConfigMaps and config'), why: t('env と ボリュームで設定を渡す', 'Passing settings via env and volumes') },
+          { to: '/nodes/scheduling', label: t('スケジューリング', 'Scheduling'), why: t('requests はノード選びに使われる (requests cpu 64 は Insufficient cpu で Pending)', 'requests drive node choice (requests cpu 64 stays Pending with Insufficient cpu)') },
+        ]}
+      />
     </Page>
   );
 }

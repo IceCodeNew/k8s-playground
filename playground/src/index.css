@@ -17,23 +17,57 @@ body {
 
 /* 説明文中のインラインコード */
 .prose-kc code {
-  @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-slate-700;
+  @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] break-words text-slate-700;
 }
 
 .prose-kc p + p {
-  @apply mt-2;
+  @apply mt-3;
+}
+
+/* 段落と箇条書きのあいだ */
+.prose-kc > :is(p, ul, ol) + :is(ul, ol),
+.prose-kc > :is(ul, ol) + p {
+  @apply mt-1.5;
+}
+
+.prose-kc strong {
+  @apply font-semibold text-slate-800;
 }
 
 .prose-kc a {
   @apply text-indigo-600 underline underline-offset-2 hover:text-indigo-800;
 }
 
-.prose-kc ul {
-  @apply list-disc space-y-1 pl-5;
+/* Points と RichText の箇条書きは自前の点を描くので除く */
+.prose-kc ul:not(.kc-points) {
+  @apply list-disc space-y-1 pl-5 marker:text-slate-400;
 }
 
 .prose-kc ol {
-  @apply list-decimal space-y-1 pl-5;
+  @apply list-decimal space-y-1 pl-5 marker:text-slate-400;
+}
+
+/* 予想文の "…" (API が返す実際の文言) */
+.kc-rich code {
+  @apply rounded bg-white px-1 py-px font-mono text-[0.92em] break-words text-slate-800 ring-1 ring-slate-200;
+}
+
+/* たたんだ項目の見た目をそろえる (▶ の代わりに回る ›) */
+details > summary {
+  @apply cursor-pointer list-none select-none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details > summary::before {
+  content: '›';
+  @apply mr-1 inline-block transition-transform;
+}
+
+details[open] > summary::before {
+  @apply rotate-90;
 }
 
 @keyframes flash {
