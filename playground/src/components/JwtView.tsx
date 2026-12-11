@@ -7,7 +7,7 @@ import { Badge, Callout, CopyButton, useNow } from './ui';
 export function JwtView({ raw }: { raw: string }) {
   const now = useNow(1000);
   const jwt = decodeJwt(raw);
-  if (!jwt) return <Callout kind="warn">{t('JWT として読めません', 'This cannot be decoded as a JWT')}</Callout>;
+  if (!jwt) return <Callout kind="warn">{t('JWT として読めません', 'This cannot be decoded as a JWT', '无法解码为 JWT')}</Callout>;
   const exp = typeof jwt.payload.exp === 'number' ? jwt.payload.exp : undefined;
   const left = exp !== undefined ? Math.round(exp - now / 1000) : undefined;
   return (
@@ -15,7 +15,7 @@ export function JwtView({ raw }: { raw: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge color="violet">alg: {String(jwt.header.alg)}</Badge>
         {typeof jwt.header.kid === 'string' && <Badge>kid: {jwt.header.kid.slice(0, 16)}…</Badge>}
-        {left !== undefined && <Badge color={left > 0 ? 'green' : 'red'}>{left > 0 ? t(`残り ${Math.floor(left / 60)} 分`, `${Math.floor(left / 60)} min left`) : t('期限切れ', 'expired')}</Badge>}
+        {left !== undefined && <Badge color={left > 0 ? 'green' : 'red'}>{left > 0 ? t(`残り ${Math.floor(left / 60)} 分`, `${Math.floor(left / 60)} min left`, `剩余 ${Math.floor(left / 60)} 分钟`) : t('期限切れ', 'expired', '已过期')}</Badge>}
         <CopyButton text={raw} />
       </div>
       <div className="rounded-md bg-slate-100 p-2 font-mono text-[11px] break-all">
@@ -23,11 +23,11 @@ export function JwtView({ raw }: { raw: string }) {
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <div>
-          <div className="mb-1 font-semibold text-slate-600">{t('ヘッダー', 'Header')}</div>
+          <div className="mb-1 font-semibold text-slate-600">{t('ヘッダー', 'Header', '头部')}</div>
           <JsonView value={jwt.header} />
         </div>
         <div>
-          <div className="mb-1 font-semibold text-slate-600">{t('ペイロード (クレーム)', 'Payload (claims)')}</div>
+          <div className="mb-1 font-semibold text-slate-600">{t('ペイロード (クレーム)', 'Payload (claims)', '载荷（声明）')}</div>
           <JsonView value={jwt.payload} />
         </div>
       </div>

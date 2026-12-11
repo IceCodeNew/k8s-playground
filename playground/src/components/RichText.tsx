@@ -8,7 +8,7 @@ import { Fragment } from 'react';
  *   API の文言は中に " を含むことが多い ("deployments.apps "web" already exists") ので、入れ子を数えて外側の対だけを使う
  */
 
-const STATUS_RE = /^(\d{3})(?:\s+([A-Z][A-Za-z]+(?:\s[A-Z][A-Za-z]+)?))?(?:\s*[。、.,:]\s*|\s+(?=["“])|$)/;
+const STATUS_RE = /^(\d{3})(?:\s+([A-Z][A-Za-z]+(?:\s[A-Z][A-Za-z]+)?))?(?:\s*[。、，.,:：]\s*|\s+(?=["“])|$)/;
 
 const ABBREVIATIONS = new Set(['e.g', 'i.e', 'etc', 'vs', 'approx', 'cf', 'no', 'fig']);
 

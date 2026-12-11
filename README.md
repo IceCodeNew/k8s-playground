@@ -1,11 +1,11 @@
 # Kubernetes Playground
 
-English | [日本語](README.ja.md)
+English | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
 A docker compose environment for learning Kubernetes 1.37 by sending real HTTP to a real three-node cluster (k3s) — and for checking, hands-on, that Kubernetes’ complexity is mostly the complexity of the distributed system it runs, broken down into API objects of one shape, independent control loops, and a handful of link types.
 
 - **Kubernetes** (k3s v1.37.3, https://127.0.0.1:6443) — one control-plane node and two workers, each a container. Use `kubectl` with the generated kubeconfig, or the demo tokens
-- **Playground UI** (http://localhost:3100) — runs each experiment one step at a time. Every request can be edited before it is sent, and the HTTP between the playground and the kube-apiserver, plus the Events the controllers, the scheduler and the kubelets write in response, flow into the “HTTP trace” on the right. English and Japanese (switch with “日本語 / English” in the top-right corner)
+- **Playground UI** (http://localhost:3100) — runs each experiment one step at a time. Every request can be edited before it is sent, and the HTTP between the playground and the kube-apiserver, plus the Events the controllers, the scheduler and the kubelets write in response, flow into the “HTTP trace” on the right. English, Japanese and Simplified Chinese (switch in the top-right corner)
 
 ![Desired state and control loops: one POST, and the controllers chain](docs/screenshots/control-loop.en.webp)
 
@@ -237,6 +237,13 @@ npm run check    # tsc (frontend + server)
 ```
 
 In dev mode the server talks to `https://127.0.0.1:6443` and `http://127.0.0.1:30080` from the host and reads the CA from `../kubeconfig/kubeconfig.yaml`. Stop the `playground` container first (`docker compose stop playground`) so port 3100 is free.
+
+With the playground running, run the localization browser tests from `playground/`:
+
+```sh
+npx playwright install chromium
+npm run test:localization
+```
 
 | Path | What |
 | --- | --- |

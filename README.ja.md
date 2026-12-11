@@ -1,11 +1,11 @@
 # Kubernetes Playground
 
-[English](README.md) | 日本語
+[English](README.md) | 日本語 | [简体中文](README.zh-CN.md)
 
 本物の 3 ノードクラスタ (k3s) に HTTP を送りながら Kubernetes 1.37 を学ぶための docker compose 環境です。「Kubernetes の複雑さの多くは、Kubernetes が動かしている分散システムの複雑さで、それが同じ形の API オブジェクト・互いに独立した制御ループ・数種類のつながりに分解されている」ことを、手を動かして確かめられます。
 
 - **Kubernetes** (k3s v1.37.3、https://127.0.0.1:6443) — コントロールプレーン 1 台とワーカー 2 台。どれもコンテナ 1 つ。書き出された kubeconfig で `kubectl` を使うか、デモ用トークンで直接叩けます
-- **Playground UI** (http://localhost:3100) — 実験を 1 ステップずつ実行する画面。リクエストは送る前に編集でき、playground と kube-apiserver の間の HTTP と、それを受けてコントローラ・スケジューラ・kubelet が書いた Event が右の「HTTP トレース」に流れます。日本語と英語に対応しています (右上の「日本語 / English」で切り替え)
+- **Playground UI** (http://localhost:3100) — 実験を 1 ステップずつ実行する画面。リクエストは送る前に編集でき、playground と kube-apiserver の間の HTTP と、それを受けてコントローラ・スケジューラ・kubelet が書いた Event が右の「HTTP トレース」に流れます。日本語・英語・簡体字中国語に対応しています (右上で切り替え)
 
 ![宣言と制御ループ: POST 1 回でコントローラが連鎖する](docs/screenshots/control-loop.ja.webp)
 
@@ -237,6 +237,13 @@ npm run check    # tsc (フロントエンド + サーバー)
 ```
 
 dev モードのサーバーはホストから `https://127.0.0.1:6443` と `http://127.0.0.1:30080` に接続し、CA を `../kubeconfig/kubeconfig.yaml` から読みます。先に `playground` コンテナを止めて (`docker compose stop playground`) 3100 番を空けてください。
+
+Playground を起動した状態で、`playground/` から言語切り替えのブラウザテストを実行します。
+
+```sh
+npx playwright install chromium
+npm run test:localization
+```
 
 | パス | 中身 |
 | --- | --- |

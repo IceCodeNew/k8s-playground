@@ -1,16 +1,18 @@
 import { useSyncExternalStore } from 'react';
 
-export type Lang = 'ja' | 'en';
+export type Lang = 'ja' | 'en' | 'zh-CN';
 
 /** 言語ごとの文言 (辞書・定数テーブル用)。描画時に tr() で取り出す */
-export type Text = { ja: string; en: string };
+export type Text = Record<Lang, string>;
 
 const STORAGE_KEY = 'k8s-playground.lang';
 
 function initialLang(): Lang {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === 'ja' || saved === 'en') return saved;
-  return navigator.language.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+  if (saved === 'ja' || saved === 'en' || saved === 'zh-CN') return saved;
+  const preferred = navigator.language.toLowerCase();
+  if (/^zh(?:$|-(?:hans|cn|sg)(?:-|$))/.test(preferred)) return 'zh-CN';
+  return preferred.startsWith('ja') ? 'ja' : 'en';
 }
 
 let lang: Lang = initialLang();
@@ -43,8 +45,8 @@ export function useLang(): Lang {
  * 現在の言語の方を返す (文字列でも JSX でもよい)。
  * 描画中に呼ぶこと。モジュールのトップレベルで呼ぶと読み込み時の言語に固定される
  */
-export function t<T>(ja: T, en: T): T {
-  return lang === 'ja' ? ja : en;
+export function t<T>(ja: T, en: T, zhCN: T): T {
+  return lang === 'ja' ? ja : lang === 'zh-CN' ? zhCN : en;
 }
 
 export function tr(text: Text): string {

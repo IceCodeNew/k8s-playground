@@ -11,7 +11,7 @@ loadConfig()
   .catch((err: unknown) => {
     root.render(
       <div className="p-8 text-red-700">
-        {t('playground サーバーから設定を取得できませんでした', 'Could not load the configuration from the playground server')}: {err instanceof Error ? err.message : String(err)}
+        {t('playground サーバーから設定を取得できませんでした', 'Could not load the configuration from the playground server', '无法从实验平台服务器加载配置')}: {err instanceof Error ? err.message : String(err)}
       </div>,
     );
   });

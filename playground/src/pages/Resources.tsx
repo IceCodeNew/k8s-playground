@@ -42,54 +42,58 @@ const PRESETS: Preset[] = [
   {
     id: 'ok',
     ok: true,
-    title: { ja: '存在する Node を GET', en: 'GET an existing Node' },
-    explain: { ja: '200。Node worker-1 がそのまま JSON で返る', en: '200. Node worker-1 comes back as JSON' },
+    title: { ja: '存在する Node を GET', en: 'GET an existing Node', 'zh-CN': '用 GET 读取已有的 Node' },
+    explain: { ja: '200。Node worker-1 がそのまま JSON で返る', en: '200. Node worker-1 comes back as JSON', 'zh-CN': '200。以 JSON 返回 Node worker-1。' },
     path: kpath(RES.nodes, 'worker-1'),
   },
   {
     id: 'missing',
     ok: false,
-    title: { ja: '無い Pod', en: 'A missing Pod' },
+    title: { ja: '無い Pod', en: 'A missing Pod', 'zh-CN': '不存在的 Pod' },
     explain: {
       ja: '404 NotFound "pods \\"nope\\" not found"。details に {name: "nope", kind: "pods"} が入る。パスは正しいが、その名前のオブジェクトが無い',
       en: '404 NotFound "pods \\"nope\\" not found". details holds {name: "nope", kind: "pods"}. The path is valid, but no object has that name',
+      'zh-CN': '404 NotFound "pods \\"nope\\" not found"。details 中包含 {name: "nope", kind: "pods"}。路径有效，但没有该名称的对象。',
     },
     path: kpath(RES.pods, 'nope'),
   },
   {
     id: 'podz',
     ok: false,
-    title: { ja: '無いリソース (podz)', en: 'Unknown resource (podz)' },
+    title: { ja: '無いリソース (podz)', en: 'Unknown resource (podz)', 'zh-CN': '未知资源（podz）' },
     explain: {
       ja: '404 Status "the server could not find the requested resource"。グループ・バージョンは知っているが、その中に podz というリソースが無い',
       en: '404 Status "the server could not find the requested resource". The group/version is known, but it has no resource called podz',
+      'zh-CN': '404 Status "the server could not find the requested resource"。API 组及版本有效，但其中没有名为 podz 的资源。',
     },
     path: '/api/v1/namespaces/demo/podz',
   },
   {
     id: 'v9',
     ok: false,
-    title: { ja: '無いバージョン (apps/v9)', en: 'Unknown version (apps/v9)' },
-    explain: { ja: '404 Status "the server could not find the requested resource"。apps グループに v9 は無い', en: '404 Status "the server could not find the requested resource". The apps group has no v9' },
+    title: { ja: '無いバージョン (apps/v9)', en: 'Unknown version (apps/v9)', 'zh-CN': '未知版本（apps/v9）' },
+    explain: { ja: '404 Status "the server could not find the requested resource"。apps グループに v9 は無い', en: '404 Status "the server could not find the requested resource". The apps group has no v9', 'zh-CN': '404 Status "the server could not find the requested resource"。apps 组没有 v9 版本。' },
     path: '/apis/apps/v9/namespaces/demo/deployments',
   },
   {
     id: 'group',
     ok: false,
-    title: { ja: '無いグループ (example.org)', en: 'Unknown group (example.org)' },
+    title: { ja: '無いグループ (example.org)', en: 'Unknown group (example.org)', 'zh-CN': '未知 API 组（example.org）' },
     explain: {
       ja: '404 で、ボディは Status ではなくプレーンテキストの "404 page not found"。グループごと知らないので、API のルーティングにすら乗らない',
       en: '404 with a plain-text body "404 page not found", not a Status. The whole group is unknown, so the request never reaches the API routing',
+      'zh-CN': '返回 404，响应正文为纯文本 "404 page not found"，格式不是 Status。API 组未注册，请求未进入 API 路由。',
     },
     path: '/apis/example.org/v1/namespaces/demo/things',
   },
   {
     id: 'notoken',
     ok: false,
-    title: { ja: 'トークンなし (/version)', en: 'No token (/version)' },
+    title: { ja: 'トークンなし (/version)', en: 'No token (/version)', 'zh-CN': '缺少令牌（/version）' },
     explain: {
       ja: '401 "Unauthorized"。k3s は匿名アクセスを切っているので /version でさえ 401。間違ったトークンでも同じ 401',
       en: '401 "Unauthorized". k3s turns anonymous access off, so even /version returns 401. A wrong token gives the same 401',
+      'zh-CN': '401 "Unauthorized"。k3s 禁用了匿名访问，因此 /version 也会返回 401。令牌错误时同样返回 401。',
     },
     path: '/version',
     identity: 'none',
@@ -100,7 +104,7 @@ const PRESETS: Preset[] = [
 function fixMeta(fix: string) {
   return (
     <>
-      {t('対処', 'Fix')}: {fix}
+      {t('対処', 'Fix', '处理方法')}{t(': ', ': ', '：')}{fix}
     </>
   );
 }
@@ -120,14 +124,14 @@ export function Resources() {
   const pods = listOf(cluster, 'Pod');
   const events = listOf(cluster, 'Event');
   const samples: Sample[] = [
-    { id: 'node', title: { ja: 'Node worker-1', en: 'Node worker-1' }, path: () => kpath(RES.nodes, 'worker-1') },
-    { id: 'pod', title: { ja: `Pod ${pods[0]?.metadata.name ?? '(なし)'}`, en: `Pod ${pods[0]?.metadata.name ?? '(none)'}` }, path: () => (pods[0] ? kpath(RES.pods, pods[0].metadata.name) : null) },
-    { id: 'svc', title: { ja: 'Service web', en: 'Service web' }, path: () => kpath(RES.services, 'web') },
-    { id: 'cm', title: { ja: 'ConfigMap kube-root-ca.crt', en: 'ConfigMap kube-root-ca.crt' }, path: () => kpath(RES.configmaps, 'kube-root-ca.crt') },
-    { id: 'lease', title: { ja: 'Lease worker-1 (kube-node-lease)', en: 'Lease worker-1 (kube-node-lease)' }, path: () => kpath(RES.leases, 'worker-1', undefined, 'kube-node-lease') },
+    { id: 'node', title: { ja: 'Node worker-1', en: 'Node worker-1', 'zh-CN': 'Node worker-1' }, path: () => kpath(RES.nodes, 'worker-1') },
+    { id: 'pod', title: { ja: `Pod ${pods[0]?.metadata.name ?? '(なし)'}`, en: `Pod ${pods[0]?.metadata.name ?? '(none)'}`, 'zh-CN': `Pod ${pods[0]?.metadata.name ?? '（无）'}` }, path: () => (pods[0] ? kpath(RES.pods, pods[0].metadata.name) : null) },
+    { id: 'svc', title: { ja: 'Service web', en: 'Service web', 'zh-CN': 'Service web' }, path: () => kpath(RES.services, 'web') },
+    { id: 'cm', title: { ja: 'ConfigMap kube-root-ca.crt', en: 'ConfigMap kube-root-ca.crt', 'zh-CN': 'ConfigMap kube-root-ca.crt' }, path: () => kpath(RES.configmaps, 'kube-root-ca.crt') },
+    { id: 'lease', title: { ja: 'Lease worker-1 (kube-node-lease)', en: 'Lease worker-1 (kube-node-lease)', 'zh-CN': 'Lease worker-1（kube-node-lease）' }, path: () => kpath(RES.leases, 'worker-1', undefined, 'kube-node-lease') },
     {
       id: 'event',
-      title: { ja: `Event ${events[0]?.metadata.name ?? '(なし)'}`, en: `Event ${events[0]?.metadata.name ?? '(none)'}` },
+      title: { ja: `Event ${events[0]?.metadata.name ?? '(なし)'}`, en: `Event ${events[0]?.metadata.name ?? '(none)'}`, 'zh-CN': `Event ${events[0]?.metadata.name ?? '（无）'}` },
       path: () => (events[0] ? kpath(RES.events, events[0].metadata.name, undefined, events[0].metadata.namespace ?? 'default') : null),
     },
   ];
@@ -165,7 +169,7 @@ export function Resources() {
 
   return (
     <Page
-      title={t('すべては API オブジェクト', 'Everything is an API object')}
+      title={t('すべては API オブジェクト', 'Everything is an API object', '一切都是 API 对象')}
       lead={t(
         <>
           <p>
@@ -179,16 +183,23 @@ export function Resources() {
           </p>
           <p>On this page you ask the API server what it knows, put objects of different kinds side by side, and confirm that kubectl is just an HTTP client.</p>
         </>,
+        <>
+          <p>
+            Kubernetes 有多种资源，它们遵循<strong>统一的结构</strong>（apiVersion / kind / metadata / spec / status），并使用<strong>统一的 REST 规则</strong>读写。
+          </p>
+          <p>向 API 服务器查询它提供的资源，并排比较不同种类的对象，再查看 HTTP 客户端 kubectl 实际发送了哪些请求。</p>
+        </>,
       )}
     >
-      <Step n={1} title={t('API サーバーに何があるか聞く (discovery)', 'Ask the API server what it has (discovery)')} done={!!apisKinds && !!coreKinds}>
+      <Step n={1} title={t('API サーバーに何があるか聞く (discovery)', 'Ask the API server what it has (discovery)', '向 API 服务器查询可用资源（发现）')} done={!!apisKinds && !!coreKinds}>
         <p className="text-sm text-slate-600">
           {t(
             'core グループ (Pod・Service・ConfigMap など) は /api の下、それ以外のグループは /apis/<group> の下にあります。まずはグループの一覧を見ます。',
             'The core group (Pods, Services, ConfigMaps, …) lives under /api; every other group lives under /apis/<group>. First, list the groups.',
+            '核心组包含 Pod、Service、ConfigMap 等资源，位于 /api 下。其他组位于 /apis/<group> 下。先查看 API 组列表。',
           )}
         </p>
-        <Expectation ok>{t('/api は {versions: ["v1"]}。/apis は 24 グループ (apps・batch・rbac.authorization.k8s.io … k3s 独自の helm.cattle.io・k3s.cattle.io も)', '/api returns {versions: ["v1"]}. /apis lists 24 groups (apps, batch, rbac.authorization.k8s.io … plus k3s’s own helm.cattle.io and k3s.cattle.io)')}</Expectation>
+        <Expectation ok>{t('/api は {versions: ["v1"]}。/apis は 24 グループ (apps・batch・rbac.authorization.k8s.io … k3s 独自の helm.cattle.io・k3s.cattle.io も)', '/api returns {versions: ["v1"]}. /apis lists 24 groups (apps, batch, rbac.authorization.k8s.io … plus k3s’s own helm.cattle.io and k3s.cattle.io)', '/api 返回 {versions: ["v1"]}。/apis 列出 24 个组，包括 apps、batch、rbac.authorization.k8s.io，以及 k3s 特有的 helm.cattle.io 和 k3s.cattle.io。')}</Expectation>
         <div className="space-y-3">
           <HttpExchange spec={kubeSpec({ label: 'GET /api', path: '/api' })} runId={disc.runId} onResponse={disc.finish} />
           <HttpExchange
@@ -204,7 +215,7 @@ export function Resources() {
         {groups.length > 0 && (
           <Card>
             <div className="mb-1 text-xs font-semibold">
-              {t('グループ', 'Groups')}: {groups.length}
+              {t('グループ', 'Groups', 'API 组')}{t(': ', ': ', '：')}{groups.length}
             </div>
             <div className="flex flex-wrap gap-1">
               {groups.map((g) => (
@@ -216,7 +227,7 @@ export function Resources() {
           </Card>
         )}
 
-        <h3 className="mt-2 text-sm font-semibold">{t('どの種類 (kind) があるか: aggregated discovery', 'Which kinds exist: aggregated discovery')}</h3>
+        <h3 className="mt-2 text-sm font-semibold">{t('どの種類 (kind) があるか: aggregated discovery', 'Which kinds exist: aggregated discovery', '通过聚合发现查看可用种类')}</h3>
         <p className="text-sm text-slate-600">
           {t(
             <>
@@ -225,12 +236,15 @@ export function Resources() {
             <>
               The same URL with a different <code>Accept</code> returns every resource of every group (with verbs and scope) in one go. kubectl caches this to resolve what “deploy” means in <code>kubectl get deploy</code>.
             </>,
+            <>
+              请求同一个 URL 时，更改 <code>Accept</code> 即可一次获取所有组的资源及其操作动词和作用域。kubectl 缓存这份结果，用来解析 <code>kubectl get deploy</code> 中的“deploy”。
+            </>,
           )}
         </p>
-        <Expectation ok>{t('/apis で 68 種類、/api で 17 種類、合わせて 85 種類 (CRD を足す前の数)', '68 resource types from /apis and 17 from /api: 85 in total (before adding CRDs)')}</Expectation>
+        <Expectation ok>{t('/apis で 68 種類、/api で 17 種類、合わせて 85 種類 (CRD を足す前の数)', '68 resource types from /apis and 17 from /api: 85 in total (before adding CRDs)', '添加 CRD 前，/apis 返回 68 种资源，/api 返回 17 种，共 85 种。')}</Expectation>
         <div className="space-y-3">
           <HttpExchange
-            spec={kubeSpec({ label: t('aggregated discovery (/api)', 'Aggregated discovery (/api)'), path: '/api', accept: ACCEPT_DISCOVERY, headers: [] })}
+            spec={kubeSpec({ label: t('aggregated discovery (/api)', 'Aggregated discovery (/api)', '聚合发现（/api）'), path: '/api', accept: ACCEPT_DISCOVERY, headers: [] })}
             runId={disc.runId}
             onResponse={(e) => {
               disc.finish(e);
@@ -238,7 +252,7 @@ export function Resources() {
             }}
           />
           <HttpExchange
-            spec={kubeSpec({ label: t('aggregated discovery (/apis)', 'Aggregated discovery (/apis)'), path: '/apis', accept: ACCEPT_DISCOVERY })}
+            spec={kubeSpec({ label: t('aggregated discovery (/apis)', 'Aggregated discovery (/apis)', '聚合发现（/apis）'), path: '/apis', accept: ACCEPT_DISCOVERY })}
             runId={disc.runId}
             onResponse={(e) => {
               disc.finish(e);
@@ -252,21 +266,21 @@ export function Resources() {
               <Badge color="indigo">/api: {coreKinds?.length ?? '—'}</Badge>
               <Badge color="indigo">/apis: {apisKinds?.length ?? '—'}</Badge>
               <Badge color="green">
-                {t('合計', 'Total')}: {allKinds.length}
+                {t('合計', 'Total', '总计')}{t(': ', ': ', '：')}{allKinds.length}
               </Badge>
-              <span className="text-slate-500">{t('(各グループの先頭バージョンのリソースを数えた。サブリソースは含まない)', '(resources of each group’s first version; subresources not counted)')}</span>
+              <span className="text-slate-500">{t('(各グループの先頭バージョンのリソースを数えた。サブリソースは含まない)', '(resources of each group’s first version; subresources not counted)', '（按各组的首个版本统计，不计子资源）')}</span>
             </div>
-            <Field label={t('絞り込み', 'Filter')}>
+            <Field label={t('絞り込み', 'Filter', '筛选')}>
               <input className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="apps / Lease / watch …" />
             </Field>
             <div className="mt-2 max-h-80 overflow-auto">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-white">
                   <tr className="border-b border-slate-200 text-left text-slate-500">
-                    <th className="py-1 pr-2">{t('グループ', 'Group')}</th>
-                    <th className="py-1 pr-2">{t('リソース', 'Resource')}</th>
+                    <th className="py-1 pr-2">{t('グループ', 'Group', 'API 组')}</th>
+                    <th className="py-1 pr-2">{t('リソース', 'Resource', '资源')}</th>
                     <th className="py-1 pr-2">kind</th>
-                    <th className="py-1 pr-2">{t('スコープ', 'Scope')}</th>
+                    <th className="py-1 pr-2">{t('スコープ', 'Scope', '作用域')}</th>
                     <th className="py-1">verbs</th>
                   </tr>
                 </thead>
@@ -287,11 +301,12 @@ export function Resources() {
         )}
       </Step>
 
-      <Step n={2} title={t('どの種類も同じ形', 'Every kind has the same shape')} done={Object.keys(shapes).length >= 3}>
+      <Step n={2} title={t('どの種類も同じ形', 'Every kind has the same shape', '各种资源遵循统一的结构')} done={Object.keys(shapes).length >= 3}>
         <p className="text-sm text-slate-600">
           {t(
             'いくつかの種類を GET して、トップレベルのキーを並べます。3 つ以上取ると見比べやすくなります。',
             'GET a few kinds and line up their top-level keys. With three or more it becomes easy to compare.',
+            '用 GET 读取几种资源，并排列出顶层键。至少读取 3 种，便于比较。',
           )}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -303,12 +318,12 @@ export function Resources() {
           ))}
         </div>
         {sample.id === 'svc' && !cluster.objects['Service/demo/web'] && (
-          <Callout kind="info">{t('Service web はまだありません。送ると 404 NotFound になります。', 'Service web does not exist yet; sending returns 404 NotFound.')}</Callout>
+          <Callout kind="info">{t('Service web はまだありません。送ると 404 NotFound になります。', 'Service web does not exist yet; sending returns 404 NotFound.', 'Service web 尚未创建。发送请求会返回 404 NotFound。')}</Callout>
         )}
         {samplePath ? (
           <HttpExchange spec={kubeSpec({ label: `GET ${tr(sample.title)}`, path: samplePath })} runId={shape.runId} onResponse={recordShape} />
         ) : (
-          <Callout kind="info">{t('ライブのストアに該当するオブジェクトがありません。', 'The live store has no such object.')}</Callout>
+          <Callout kind="info">{t('ライブのストアに該当するオブジェクトがありません。', 'The live store has no such object.', '实时存储中没有此对象。')}</Callout>
         )}
         {Object.keys(shapes).length > 0 && (
           <Card>
@@ -321,7 +336,7 @@ export function Resources() {
                       {k}
                     </th>
                   ))}
-                  <th className="py-1">{t('その他', 'Other')}</th>
+                  <th className="py-1">{t('その他', 'Other', '其他')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -344,15 +359,15 @@ export function Resources() {
         )}
         <div className="grid gap-3 md:grid-cols-2">
           <Card>
-            <h3 className="mb-1 text-sm font-semibold">spec = {t('あるべき姿', 'desired')}</h3>
+            <h3 className="mb-1 text-sm font-semibold">spec = {t('あるべき姿', 'desired', '期望状态')}</h3>
             <p className="text-xs text-slate-600">
-              {t('あなた (や上位のコントローラ) が書く。「replicas は 3」「このイメージで」など。', 'You (or a higher-level controller) write it: “replicas is 3”, “use this image”.')}
+              {t('あなた (や上位のコントローラ) が書く。「replicas は 3」「このイメージで」など。', 'You (or a higher-level controller) write it: “replicas is 3”, “use this image”.', '由用户或上层控制器写入，例如“将 replicas 设为 3”或“使用此镜像”。')}
             </p>
           </Card>
           <Card>
-            <h3 className="mb-1 text-sm font-semibold">status = {t('実際の姿', 'actual')}</h3>
+            <h3 className="mb-1 text-sm font-semibold">status = {t('実際の姿', 'actual', '实际状态')}</h3>
             <p className="text-xs text-slate-600">
-              {t('コントローラや kubelet が観測して書く。Pod の phase・Node の conditions・Deployment の readyReplicas など。', 'Controllers and kubelets observe and write it: a Pod’s phase, a Node’s conditions, a Deployment’s readyReplicas.')}
+              {t('コントローラや kubelet が観測して書く。Pod の phase・Node の conditions・Deployment の readyReplicas など。', 'Controllers and kubelets observe and write it: a Pod’s phase, a Node’s conditions, a Deployment’s readyReplicas.', '控制器和 kubelet 根据观测结果写入，例如 Pod 的 phase、Node 的 conditions 和 Deployment 的 readyReplicas。')}
             </p>
           </Card>
         </div>
@@ -360,36 +375,37 @@ export function Resources() {
           {t(
             'すべての種類が spec / status を持つわけではありません。ConfigMap は data を持ち (設定値そのもので、閉じるべき差が無い)、Event は spec を持ちません (起きたことの記録)。それでも apiVersion / kind / metadata は必ずあります。',
             'Not every kind has spec / status. A ConfigMap has data (it is the settings themselves, with no gap to close) and an Event has no spec (it is a record of what happened). apiVersion / kind / metadata are always there.',
+            '并非所有种类都有 spec 和 status。ConfigMap 的 data 直接存储配置值，无需协调。Event 记录已发生的事件，因此没有 spec。所有种类都有 apiVersion、kind 和 metadata。',
           )}
         </Note>
       </Step>
 
-      <Step n={3} title={t('パスの規則', 'Path rules')}>
+      <Step n={3} title={t('パスの規則', 'Path rules', '路径规则')}>
         <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          <Field label={t('グループ (空 = core)', 'Group (empty = core)')}>
+          <Field label={t('グループ (空 = core)', 'Group (empty = core)', 'API 组（留空表示核心组）')}>
             <input className={inputClass} value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value.trim() })} />
           </Field>
-          <Field label={t('バージョン', 'Version')}>
+          <Field label={t('バージョン', 'Version', '版本')}>
             <input className={inputClass} value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value.trim() })} />
           </Field>
-          <Field label={t('リソース (複数形)', 'Resource (plural)')}>
+          <Field label={t('リソース (複数形)', 'Resource (plural)', '资源（复数形式）')}>
             <input className={inputClass} value={form.resource} onChange={(e) => setForm({ ...form, resource: e.target.value.trim() })} />
           </Field>
-          <Field label={t('名前空間付き?', 'Namespaced?')}>
+          <Field label={t('名前空間付き?', 'Namespaced?', '属于名字空间？')}>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.namespaced} onChange={(e) => setForm({ ...form, namespaced: e.target.checked })} />
               <input className={`${inputBase} w-28`} disabled={!form.namespaced} value={form.namespace} onChange={(e) => setForm({ ...form, namespace: e.target.value.trim() })} />
             </label>
           </Field>
-          <Field label={t('名前 (空 = 一覧)', 'Name (empty = list)')}>
+          <Field label={t('名前 (空 = 一覧)', 'Name (empty = list)', '名称（留空则列出对象）')}>
             <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.trim() })} />
           </Field>
-          <Field label={t('サブリソース', 'Subresource')}>
+          <Field label={t('サブリソース', 'Subresource', '子资源')}>
             <Select
               value={form.sub}
               onChange={(v) => setForm({ ...form, sub: v })}
               options={[
-                { value: '', label: t('(なし)', '(none)') },
+                { value: '', label: t('(なし)', '(none)', '（无）') },
                 { value: 'status', label: 'status' },
                 { value: 'scale', label: 'scale' },
                 { value: 'log', label: 'log' },
@@ -401,7 +417,7 @@ export function Resources() {
           {[
             { label: 'Deployment web', f: { group: 'apps', version: 'v1', namespaced: true, namespace: 'demo', resource: 'deployments', name: 'web', sub: '' } },
             { label: 'web/scale', f: { group: 'apps', version: 'v1', namespaced: true, namespace: 'demo', resource: 'deployments', name: 'web', sub: 'scale' } },
-            { label: t('Pod 一覧', 'Pod list'), f: { group: '', version: 'v1', namespaced: true, namespace: 'demo', resource: 'pods', name: '', sub: '' } },
+            { label: t('Pod 一覧', 'Pod list', 'Pod 列表'), f: { group: '', version: 'v1', namespaced: true, namespace: 'demo', resource: 'pods', name: '', sub: '' } },
             { label: 'Node worker-2', f: { group: '', version: 'v1', namespaced: false, namespace: 'demo', resource: 'nodes', name: 'worker-2', sub: '' } },
             { label: 'ClusterRole view', f: { group: 'rbac.authorization.k8s.io', version: 'v1', namespaced: false, namespace: 'demo', resource: 'clusterroles', name: 'view', sub: '' } },
           ].map((p) => (
@@ -421,10 +437,10 @@ export function Resources() {
           <Points
             className="mt-2"
             items={[
-              t('core は /api/v1、それ以外は /apis/<group>/<version>', 'core is /api/v1, everything else /apis/<group>/<version>'),
-              t('名前空間付きなら /namespaces/<ns>', 'Namespaced kinds add /namespaces/<ns>'),
-              t('名前を付けると 1 件、付けないと一覧', 'With a name you get one object, without it a list'),
-              t('サブリソースは名前のあと', 'Subresources come after the name'),
+              t('core は /api/v1、それ以外は /apis/<group>/<version>', 'core is /api/v1, everything else /apis/<group>/<version>', '核心组使用 /api/v1，其他组使用 /apis/<group>/<version>'),
+              t('名前空間付きなら /namespaces/<ns>', 'Namespaced kinds add /namespaces/<ns>', '名字空间级资源的路径包含 /namespaces/<ns>'),
+              t('名前を付けると 1 件、付けないと一覧', 'With a name you get one object, without it a list', '指定名称则获取单个对象，留空则获取列表'),
+              t('サブリソースは名前のあと', 'Subresources come after the name', '子资源写在名称后面'),
             ]}
           />
         </Card>
@@ -464,13 +480,14 @@ export function Resources() {
             {t(
               'kubectl scale は -v=8 で見ると、Deployment を GET したあと …/deployments/web/scale に PATCH {"spec":{"replicas":3}} を送っている (実測)。',
               'With -v=8, kubectl scale GETs the Deployment and then sends PATCH {"spec":{"replicas":3}} to …/deployments/web/scale (measured).',
+              '用 -v=8 可看到实际请求。kubectl scale 先用 GET 读取 Deployment，再向 …/deployments/web/scale 发送 PATCH {"spec":{"replicas":3}}。',
             )}
             </Note>
           </div>
         </Card>
       </Step>
 
-      <Step n={4} title={t('kubectl get の表はサーバーが作る', 'kubectl get’s table is built by the server')} done={tableJson?.kind === 'Table'}>
+      <Step n={4} title={t('kubectl get の表はサーバーが作る', 'kubectl get’s table is built by the server', 'kubectl get 的表格由服务器生成')} done={tableJson?.kind === 'Table'}>
         <p className="text-sm text-slate-600">
           {t(
             <>
@@ -478,6 +495,9 @@ export function Resources() {
             </>,
             <>
               With <code>Accept: {ACCEPT_TABLE}</code>, the API server returns a <strong>Table</strong> of columnDefinitions and rows instead of the objects. The columns kubectl get prints are exactly this table.
+            </>,
+            <>
+              加上 <code>Accept: {ACCEPT_TABLE}</code> 后，API 服务器返回由 columnDefinitions 和 rows 组成的 <strong>Table</strong>，代替原始对象。kubectl get 直接使用这张表的列。
             </>,
           )}
         </p>
@@ -489,7 +509,7 @@ export function Resources() {
           ))}
         </div>
         <Expectation ok>
-          {t('200 kind Table。Nodes の列は Name, Status, Roles, Age, Version, Internal-IP, External-IP, OS-Image, Kernel-Version, Container-Runtime', '200 kind Table. The Node columns are Name, Status, Roles, Age, Version, Internal-IP, External-IP, OS-Image, Kernel-Version, Container-Runtime')}
+          {t('200 kind Table。Nodes の列は Name, Status, Roles, Age, Version, Internal-IP, External-IP, OS-Image, Kernel-Version, Container-Runtime', '200 kind Table. The Node columns are Name, Status, Roles, Age, Version, Internal-IP, External-IP, OS-Image, Kernel-Version, Container-Runtime', '返回 200，kind 为 Table。Node 的列为 Name、Status、Roles、Age、Version、Internal-IP、External-IP、OS-Image、Kernel-Version、Container-Runtime。')}
         </Expectation>
         <HttpExchange spec={kubeSpec({ label: `GET ${tableRes} (Table)`, path: tableRes === 'nodes' ? kpath(RES.nodes) : kpath(RES.pods), accept: ACCEPT_TABLE })} runId={table.runId} onResponse={table.finish} />
         {tableJson?.columnDefinitions && (
@@ -499,7 +519,7 @@ export function Resources() {
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-slate-500">
                     {tableJson.columnDefinitions.map((c) => (
-                      <th key={c.name} className={`py-1 pr-3 uppercase ${c.priority ? 'text-slate-400' : ''}`} title={c.priority ? t('priority > 0: kubectl では -o wide で出る列', 'priority > 0: shown by kubectl only with -o wide') : undefined}>
+                      <th key={c.name} className={`py-1 pr-3 uppercase ${c.priority ? 'text-slate-400' : ''}`} title={c.priority ? t('priority > 0: kubectl では -o wide で出る列', 'priority > 0: shown by kubectl only with -o wide', 'priority > 0 的列只在 kubectl 使用 -o wide 时显示') : undefined}>
                         {c.name}
                       </th>
                     ))}
@@ -520,7 +540,7 @@ export function Resources() {
             </div>
           </Card>
         )}
-        <Callout kind="tip" title={t('kubectl が実際に送るもの (実測)', 'What kubectl actually sends (measured)')}>
+        <Callout kind="tip" title={t('kubectl が実際に送るもの (実測)', 'What kubectl actually sends (measured)', 'kubectl 实际发送的请求头')}>
           <ul>
             <li>
               Accept: <code className="break-all">{KUBECTL_ACCEPT}</code>
@@ -536,13 +556,16 @@ export function Resources() {
                 <>
                   When a write omits <code>?fieldManager=</code>, the managedFields manager defaults to the User-Agent product (curl → "curl"). This site sends <code>fieldManager=playground</code>.
                 </>,
+                <>
+                  写入时省略 <code>?fieldManager=</code>，managedFields 中的 manager 默认取 User-Agent 中的产品名，例如 curl 对应 "curl"。本实验发送 <code>fieldManager=playground</code>。
+                </>,
               )}
             </li>
           </ul>
         </Callout>
       </Step>
 
-      <Step n={5} title={t('失敗から規則を知る', 'Learn the rules from failures')}>
+      <Step n={5} title={t('失敗から規則を知る', 'Learn the rules from failures', '通过失败的请求了解规则')}>
         <PresetPicker presets={PRESETS} value={presetId} onChange={setPresetId} />
         <Expectation ok={preset.ok}>{tr(preset.explain)}</Expectation>
         <HttpExchange
@@ -556,46 +579,46 @@ export function Resources() {
         {fail.last && <ResultSummary entry={fail.last.entry} expectOk={sentOk} />}
       </Step>
 
-      <Section title={t('エラーの意味', 'What the errors mean')}>
+      <Section title={t('エラーの意味', 'What the errors mean', '错误说明')}>
         <Card>
           <FieldList
             rows={[
-              { term: '404 NotFound pods "nope" not found', desc: t('パスは正しいが、その名前のオブジェクトが無い', 'The path is valid, but no object has that name'), meta: fixMeta(t('名前・名前空間を確かめる (一覧を GET)', 'Check the name and namespace (GET the list)')) },
+              { term: '404 NotFound pods "nope" not found', desc: t('パスは正しいが、その名前のオブジェクトが無い', 'The path is valid, but no object has that name', '路径有效，但没有该名称的对象'), meta: fixMeta(t('名前・名前空間を確かめる (一覧を GET)', 'Check the name and namespace (GET the list)', '核对名称和名字空间（用 GET 读取列表）')) },
               {
                 term: '404 the server could not find the requested resource',
-                desc: t('グループ/バージョンは知っているが、リソース名かバージョンが無い', 'The group is known, but the resource name or version is not'),
-                meta: fixMeta(t('discovery で正しいリソース名 (複数形) とバージョンを調べる', 'Look up the right (plural) resource name and version via discovery')),
+                desc: t('グループ/バージョンは知っているが、リソース名かバージョンが無い', 'The group is known, but the resource name or version is not', 'API 组已注册，但资源名或版本不存在'),
+                meta: fixMeta(t('discovery で正しいリソース名 (複数形) とバージョンを調べる', 'Look up the right (plural) resource name and version via discovery', '通过发现查询正确的资源名（复数形式）和版本')),
               },
-              { term: '404 page not found (text/plain)', desc: t('グループそのものが登録されていない (CRD が無い等)', 'The group itself is not registered (e.g. no CRD)'), meta: fixMeta(t('/apis でグループを確かめる。CRD なら先に作る', 'Check /apis for the group; create the CRD first if it is one')) },
-              { term: '401 Unauthorized', desc: t('トークンが無い・間違っている (匿名アクセスは無効)', 'No token or a wrong token (anonymous access is off)'), meta: fixMeta(t('Authorization: Bearer <token> を付ける', 'Send Authorization: Bearer <token>')) },
+              { term: '404 page not found (text/plain)', desc: t('グループそのものが登録されていない (CRD が無い等)', 'The group itself is not registered (e.g. no CRD)', 'API 组本身尚未注册，例如尚未创建 CRD'), meta: fixMeta(t('/apis でグループを確かめる。CRD なら先に作る', 'Check /apis for the group; create the CRD first if it is one', '在 /apis 中核对 API 组。如果该组来自 CRD，先创建 CRD')) },
+              { term: '401 Unauthorized', desc: t('トークンが無い・間違っている (匿名アクセスは無効)', 'No token or a wrong token (anonymous access is off)', '令牌缺失或错误（匿名访问已禁用）'), meta: fixMeta(t('Authorization: Bearer <token> を付ける', 'Send Authorization: Bearer <token>', '发送 Authorization: Bearer <token>')) },
             ]}
           />
         </Card>
       </Section>
 
-      <Callout kind="k8s" title={t('kubectl で同じものを見る', 'See the same with kubectl')}>
+      <Callout kind="k8s" title={t('kubectl で同じものを見る', 'See the same with kubectl', '用 kubectl 验证')}>
         <ul>
           <li>
-            <code>kubectl api-resources</code> / <code>kubectl api-versions</code> — {t('Step 1 の discovery', 'the discovery of Step 1')}
+            <code>kubectl api-resources</code> / <code>kubectl api-versions</code> — {t('Step 1 の discovery', 'the discovery of Step 1', '查看第 1 步的发现结果')}
           </li>
           <li>
-            <code>kubectl get --raw /apis/apps/v1/namespaces/demo/deployments/web</code> — {t('パスを直接たたく', 'hit a path directly')}
+            <code>kubectl get --raw /apis/apps/v1/namespaces/demo/deployments/web</code> — {t('パスを直接たたく', 'hit a path directly', '直接请求指定路径')}
           </li>
           <li>
-            <code>kubectl get nodes -v=8</code> — {t('送った URL・Accept・レスポンスが見える', 'shows the URL, Accept and response')}
+            <code>kubectl get nodes -v=8</code> — {t('送った URL・Accept・レスポンスが見える', 'shows the URL, Accept and response', '显示请求的 URL、Accept 及响应')}
           </li>
           <li>
-            <code>kubectl explain deployment.spec</code> — {t('spec に何が書けるか', 'what spec can contain')}
+            <code>kubectl explain deployment.spec</code> — {t('spec に何が書けるか', 'what spec can contain', '查看 spec 支持的字段')}
           </li>
         </ul>
       </Callout>
 
       <Related
         links={[
-          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops'), why: t('spec を書くと、誰が status を埋めるか', 'who fills status after you write spec') },
-          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion'), why: t('?watch=1 で変化を受け取る', 'receive changes with ?watch=1') },
-          { to: '/basics/writes', label: t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply'), why: t('PUT / PATCH / apply の違い', 'PUT vs PATCH vs apply') },
-          { to: '/inspect/explorer', label: t('エクスプローラ', 'Explorer'), why: t('どの種類も同じ画面で見られる', 'every kind in one viewer') },
+          { to: '/basics/control-loop', label: t('宣言と制御ループ', 'Desired state and control loops', '期望状态与控制回路'), why: t('spec を書くと、誰が status を埋めるか', 'who fills status after you write spec', '写入 spec 后，由谁填写 status') },
+          { to: '/basics/watch', label: t('Watch と resourceVersion', 'Watch and resourceVersion', '监视与 resourceVersion'), why: t('?watch=1 で変化を受け取る', 'receive changes with ?watch=1', '通过 ?watch=1 接收变更') },
+          { to: '/basics/writes', label: t('更新の衝突と Server-Side Apply', 'Conflicts and Server-Side Apply', '更新冲突与服务器端应用'), why: t('PUT / PATCH / apply の違い', 'PUT vs PATCH vs apply', 'PUT、PATCH 和 apply 的区别') },
+          { to: '/inspect/explorer', label: t('エクスプローラ', 'Explorer', '资源浏览器'), why: t('どの種類も同じ画面で見られる', 'every kind in one viewer', '在同一界面查看各种资源') },
         ]}
       />
     </Page>

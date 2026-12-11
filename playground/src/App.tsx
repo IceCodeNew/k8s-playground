@@ -39,69 +39,69 @@ import { Writes } from './pages/Writes';
 type NavItem = { to: string; label: Text; page: ComponentType };
 
 const NAV: Array<{ title: Text; items: NavItem[] }> = [
-  { title: { ja: 'はじめに', en: 'Start here' }, items: [{ to: '/', label: { ja: 'この playground について', en: 'About this playground' }, page: Home }] },
+  { title: { ja: 'はじめに', en: 'Start here', 'zh-CN': '入门' }, items: [{ to: '/', label: { ja: 'この playground について', en: 'About this playground', 'zh-CN': '关于此实验平台' }, page: Home }] },
   {
-    title: { ja: 'ワークロードの基本', en: 'Workload basics' },
+    title: { ja: 'ワークロードの基本', en: 'Workload basics', 'zh-CN': '工作负载基础' },
     items: [
-      { to: '/workloads/pods', label: { ja: 'Pod', en: 'Pods' }, page: Pods },
-      { to: '/workloads/containers', label: { ja: 'コンテナ', en: 'Containers' }, page: Containers },
-      { to: '/workloads/replicasets', label: { ja: 'ReplicaSet', en: 'ReplicaSets' }, page: ReplicaSets },
-      { to: '/workloads/deployments', label: { ja: 'Deployment', en: 'Deployments' }, page: Deployments },
-      { to: '/workloads/statefulsets', label: { ja: 'StatefulSet', en: 'StatefulSets' }, page: StatefulSets },
-      { to: '/workloads/daemonsets', label: { ja: 'DaemonSet', en: 'DaemonSets' }, page: DaemonSets },
-      { to: '/workloads/jobs', label: { ja: 'Job と CronJob', en: 'Jobs and CronJobs' }, page: Jobs },
+      { to: '/workloads/pods', label: { ja: 'Pod', en: 'Pods', 'zh-CN': 'Pod' }, page: Pods },
+      { to: '/workloads/containers', label: { ja: 'コンテナ', en: 'Containers', 'zh-CN': '容器' }, page: Containers },
+      { to: '/workloads/replicasets', label: { ja: 'ReplicaSet', en: 'ReplicaSets', 'zh-CN': 'ReplicaSet' }, page: ReplicaSets },
+      { to: '/workloads/deployments', label: { ja: 'Deployment', en: 'Deployments', 'zh-CN': 'Deployment' }, page: Deployments },
+      { to: '/workloads/statefulsets', label: { ja: 'StatefulSet', en: 'StatefulSets', 'zh-CN': 'StatefulSet' }, page: StatefulSets },
+      { to: '/workloads/daemonsets', label: { ja: 'DaemonSet', en: 'DaemonSets', 'zh-CN': 'DaemonSet' }, page: DaemonSets },
+      { to: '/workloads/jobs', label: { ja: 'Job と CronJob', en: 'Jobs and CronJobs', 'zh-CN': 'Job 和 CronJob' }, page: Jobs },
     ],
   },
   {
-    title: { ja: 'API と制御ループ', en: 'The API and control loops' },
+    title: { ja: 'API と制御ループ', en: 'The API and control loops', 'zh-CN': 'API 与控制回路' },
     items: [
-      { to: '/basics/resources', label: { ja: 'すべては API オブジェクト', en: 'Everything is an API object' }, page: Resources },
-      { to: '/basics/control-loop', label: { ja: '宣言と制御ループ', en: 'Desired state and control loops' }, page: ControlLoop },
-      { to: '/basics/watch', label: { ja: 'Watch と resourceVersion', en: 'Watch and resourceVersion' }, page: Watch },
-      { to: '/basics/writes', label: { ja: '更新の衝突と Server-Side Apply', en: 'Conflicts and Server-Side Apply' }, page: Writes },
+      { to: '/basics/resources', label: { ja: 'すべては API オブジェクト', en: 'Everything is an API object', 'zh-CN': '一切都是 API 对象' }, page: Resources },
+      { to: '/basics/control-loop', label: { ja: '宣言と制御ループ', en: 'Desired state and control loops', 'zh-CN': '期望状态与控制回路' }, page: ControlLoop },
+      { to: '/basics/watch', label: { ja: 'Watch と resourceVersion', en: 'Watch and resourceVersion', 'zh-CN': '监视与 resourceVersion' }, page: Watch },
+      { to: '/basics/writes', label: { ja: '更新の衝突と Server-Side Apply', en: 'Conflicts and Server-Side Apply', 'zh-CN': '更新冲突与服务器端应用' }, page: Writes },
     ],
   },
   {
-    title: { ja: 'ラベルとつながり', en: 'Labels and links' },
+    title: { ja: 'ラベルとつながり', en: 'Labels and links', 'zh-CN': '标签与资源关系' },
     items: [
-      { to: '/labels/selectors', label: { ja: 'ラベルセレクタで絞り込む', en: 'Querying with label selectors' }, page: Selectors },
-      { to: '/labels/services', label: { ja: 'Service と EndpointSlice', en: 'Services and EndpointSlices' }, page: Services },
-      { to: '/labels/ownership', label: { ja: '所有と養子縁組', en: 'Ownership and adoption' }, page: Ownership },
-      { to: '/labels/map', label: { ja: '関係マップ', en: 'Relationship map' }, page: RelationMap },
+      { to: '/labels/selectors', label: { ja: 'ラベルセレクタで絞り込む', en: 'Querying with label selectors', 'zh-CN': '用标签选择算符查询' }, page: Selectors },
+      { to: '/labels/services', label: { ja: 'Service と EndpointSlice', en: 'Services and EndpointSlices', 'zh-CN': 'Service 和 EndpointSlice' }, page: Services },
+      { to: '/labels/ownership', label: { ja: '所有と養子縁組', en: 'Ownership and adoption', 'zh-CN': '所有权与收养' }, page: Ownership },
+      { to: '/labels/map', label: { ja: '関係マップ', en: 'Relationship map', 'zh-CN': '关系图' }, page: RelationMap },
     ],
   },
   {
-    title: { ja: 'ノードとスケジューリング', en: 'Nodes and scheduling' },
+    title: { ja: 'ノードとスケジューリング', en: 'Nodes and scheduling', 'zh-CN': '节点与调度' },
     items: [
-      { to: '/nodes/node', label: { ja: 'Node', en: 'Nodes' }, page: NodeBasics },
-      { to: '/nodes/taints', label: { ja: 'Taint と Toleration', en: 'Taints and tolerations' }, page: Taints },
-      { to: '/nodes/scheduling', label: { ja: 'どのノードに置くか', en: 'Where Pods go' }, page: Scheduling },
-      { to: '/nodes/pdb', label: { ja: 'PodDisruptionBudget', en: 'PodDisruptionBudgets' }, page: Pdb },
-      { to: '/nodes/maintenance', label: { ja: 'ノードの保守 (cordon / drain)', en: 'Node maintenance (cordon / drain)' }, page: Maintenance },
-      { to: '/nodes/failure', label: { ja: 'ノード障害とハートビート', en: 'Node failure and heartbeats' }, page: NodeFailure },
+      { to: '/nodes/node', label: { ja: 'Node', en: 'Nodes', 'zh-CN': '节点' }, page: NodeBasics },
+      { to: '/nodes/taints', label: { ja: 'Taint と Toleration', en: 'Taints and tolerations', 'zh-CN': '污点和容忍度' }, page: Taints },
+      { to: '/nodes/scheduling', label: { ja: 'どのノードに置くか', en: 'Where Pods go', 'zh-CN': 'Pod 调度' }, page: Scheduling },
+      { to: '/nodes/pdb', label: { ja: 'PodDisruptionBudget', en: 'PodDisruptionBudgets', 'zh-CN': 'PodDisruptionBudget' }, page: Pdb },
+      { to: '/nodes/maintenance', label: { ja: 'ノードの保守 (cordon / drain)', en: 'Node maintenance (cordon / drain)', 'zh-CN': '节点维护（封锁与腾空）' }, page: Maintenance },
+      { to: '/nodes/failure', label: { ja: 'ノード障害とハートビート', en: 'Node failure and heartbeats', 'zh-CN': '节点故障与心跳' }, page: NodeFailure },
     ],
   },
   {
-    title: { ja: 'ワークロードの運用', en: 'Running workloads' },
+    title: { ja: 'ワークロードの運用', en: 'Running workloads', 'zh-CN': '工作负载运维' },
     items: [
-      { to: '/workloads/rollout', label: { ja: 'ローリングアップデート', en: 'Rolling updates' }, page: Rollout },
-      { to: '/workloads/probes', label: { ja: 'readiness と liveness', en: 'Readiness and liveness' }, page: Probes },
-      { to: '/workloads/config', label: { ja: 'ConfigMap と名前の参照', en: 'ConfigMaps and name references' }, page: Config },
+      { to: '/workloads/rollout', label: { ja: 'ローリングアップデート', en: 'Rolling updates', 'zh-CN': '滚动更新' }, page: Rollout },
+      { to: '/workloads/probes', label: { ja: 'readiness と liveness', en: 'Readiness and liveness', 'zh-CN': '就绪探针和存活探针' }, page: Probes },
+      { to: '/workloads/config', label: { ja: 'ConfigMap と名前の参照', en: 'ConfigMaps and name references', 'zh-CN': 'ConfigMap 与名称引用' }, page: Config },
     ],
   },
   {
-    title: { ja: 'アクセス制御と拡張', en: 'Access control and extension' },
+    title: { ja: 'アクセス制御と拡張', en: 'Access control and extension', 'zh-CN': '访问控制与扩展' },
     items: [
-      { to: '/access/rbac', label: { ja: '認証と認可 (RBAC)', en: 'Authentication and RBAC' }, page: Rbac },
-      { to: '/extend/crd', label: { ja: 'CRD: 自分のリソース型', en: 'CRDs: your own resource type' }, page: Crd },
-      { to: '/extend/controller', label: { ja: '自作コントローラ', en: 'A home-made controller' }, page: Controller },
+      { to: '/access/rbac', label: { ja: '認証と認可 (RBAC)', en: 'Authentication and RBAC', 'zh-CN': '身份验证与鉴权（RBAC）' }, page: Rbac },
+      { to: '/extend/crd', label: { ja: 'CRD: 自分のリソース型', en: 'CRDs: your own resource type', 'zh-CN': '自定义资源定义（CRD）' }, page: Crd },
+      { to: '/extend/controller', label: { ja: '自作コントローラ', en: 'A home-made controller', 'zh-CN': '编写控制器' }, page: Controller },
     ],
   },
   {
-    title: { ja: 'インスペクター', en: 'Inspectors' },
+    title: { ja: 'インスペクター', en: 'Inspectors', 'zh-CN': '资源查看工具' },
     items: [
-      { to: '/inspect/explorer', label: { ja: 'リソースエクスプローラー', en: 'Resource explorer' }, page: Explorer },
-      { to: '/inspect/events', label: { ja: 'イベント', en: 'Events' }, page: Events },
+      { to: '/inspect/explorer', label: { ja: 'リソースエクスプローラー', en: 'Resource explorer', 'zh-CN': '资源浏览器' }, page: Explorer },
+      { to: '/inspect/events', label: { ja: 'イベント', en: 'Events', 'zh-CN': '事件' }, page: Events },
     ],
   },
 ];
@@ -134,14 +134,14 @@ function ClusterStatus() {
   return (
     <span
       className="flex items-center gap-1.5 text-xs whitespace-nowrap text-slate-300"
-      title={t('kube-apiserver の /readyz と、各ノードの Ready 条件 (10 秒ごと)', 'kube-apiserver /readyz and each node’s Ready condition (every 10 s)')}
+      title={t('kube-apiserver の /readyz と、各ノードの Ready 条件 (10 秒ごと)', 'kube-apiserver /readyz and each node’s Ready condition (every 10 s)', '每 10 秒检查 kube-apiserver 的 /readyz 和各节点的 Ready 状况')}
     >
       <span className={`h-2 w-2 rounded-full ${status === null ? 'bg-slate-500' : ok ? 'bg-emerald-400' : status.apiserver ? 'bg-amber-400' : 'bg-rose-500'}`} />
       {status === null
-        ? t('確認中', 'checking')
+        ? t('確認中', 'checking', '正在检查')
         : status.apiserver
-          ? `kube-apiserver ${status.version ?? ''} · ${t('ノード', 'nodes')} ${ready}/${total} Ready`
-          : t('kube-apiserver に接続できません', 'kube-apiserver unreachable')}
+          ? `kube-apiserver ${status.version ?? ''} · ${t('ノード', 'nodes', '节点')} ${ready}/${total} Ready`
+          : t('kube-apiserver に接続できません', 'kube-apiserver unreachable', '无法连接到 kube-apiserver')}
     </span>
   );
 }
@@ -149,14 +149,16 @@ function ClusterStatus() {
 const LANGS: Array<{ lang: Lang; label: string }> = [
   { lang: 'ja', label: '日本語' },
   { lang: 'en', label: 'English' },
+  { lang: 'zh-CN', label: '简体中文' },
 ];
 
 function LangSwitch({ lang }: { lang: Lang }) {
   return (
-    <span className="flex overflow-hidden rounded border border-slate-600 text-[11px]" role="group" aria-label="Language">
+    <span className="flex overflow-hidden shrink-0 rounded border border-slate-600 text-[11px] whitespace-nowrap" role="group" aria-label={t('言語', 'Language', '语言')}>
       {LANGS.map((l) => (
         <button
           key={l.lang}
+          lang={l.lang}
           type="button"
           onClick={() => setLang(l.lang)}
           aria-pressed={lang === l.lang}
@@ -194,19 +196,19 @@ export function App() {
         <ClusterStatus />
         <nav className="ml-auto flex items-center gap-4 text-xs">
           <Link to="/labels/map" className="whitespace-nowrap hover:text-indigo-300">
-            {t('関係マップ', 'Relationship map')}
+            {t('関係マップ', 'Relationship map', '关系图')}
           </Link>
           <Link to="/inspect/events" className="whitespace-nowrap hover:text-indigo-300">
-            {t('イベント', 'Events')}
+            {t('イベント', 'Events', '事件')}
           </Link>
           <button
             type="button"
             aria-pressed={traceOpen}
-            title={traceOpen ? t('HTTP トレースを閉じる', 'Close the HTTP trace') : t('HTTP トレースを開く', 'Open the HTTP trace')}
+            title={traceOpen ? t('HTTP トレースを閉じる', 'Close the HTTP trace', '关闭 HTTP 跟踪') : t('HTTP トレースを開く', 'Open the HTTP trace', '打开 HTTP 跟踪')}
             className={`flex items-center gap-1.5 rounded px-2 py-1 whitespace-nowrap ${traceOpen ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
             onClick={() => toggleTrace(!traceOpen)}
           >
-            {t('HTTP トレース', 'HTTP trace')} <Badge color="indigo">{trace.length}</Badge>
+            {t('HTTP トレース', 'HTTP trace', 'HTTP 跟踪')} <Badge color="indigo">{trace.length}</Badge>
             <span aria-hidden>{traceOpen ? '⟩' : '⟨'}</span>
           </button>
           <LangSwitch lang={lang} />
@@ -239,11 +241,11 @@ export function App() {
           <button
             type="button"
             onClick={() => toggleTrace(true)}
-            title={t('HTTP トレースを開く', 'Open the HTTP trace')}
+            title={t('HTTP トレースを開く', 'Open the HTTP trace', '打开 HTTP 跟踪')}
             className="flex w-9 shrink-0 flex-col items-center gap-2 border-l border-slate-200 bg-white py-3 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
           >
             <span aria-hidden className="text-sm">⟨</span>
-            <span className="text-xs font-semibold whitespace-nowrap [writing-mode:vertical-rl]">{t('HTTP トレース', 'HTTP trace')}</span>
+            <span className="text-xs font-semibold whitespace-nowrap [writing-mode:vertical-rl]">{t('HTTP トレース', 'HTTP trace', 'HTTP 跟踪')}</span>
             <Badge color="indigo">{trace.length}</Badge>
           </button>
         )}

@@ -19,9 +19,9 @@ export function ResultSummary({ entry, expectOk, children }: { entry: TraceEntry
   return (
     <div className={`rounded-r-md border-l-[3px] bg-white px-3.5 py-2.5 ring-1 ring-slate-200 ${asExpected ? 'border-emerald-500' : 'border-amber-500'}`}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-xs font-semibold text-slate-500">{t('結果', 'Result')}</span>
+        <span className="text-xs font-semibold text-slate-500">{t('結果', 'Result', '结果')}</span>
         {entry.error ? (
-          <Badge color="red">{t('通信エラー', 'Network error')}</Badge>
+          <Badge color="red">{t('通信エラー', 'Network error', '网络错误')}</Badge>
         ) : (
           <Badge color={ok ? 'green' : 'amber'}>
             {status} {entry.response?.statusText}
@@ -29,7 +29,7 @@ export function ResultSummary({ entry, expectOk, children }: { entry: TraceEntry
         )}
         {st?.reason && <code className="font-mono text-xs text-slate-600">{st.reason}</code>}
         <span className={`ml-auto text-xs font-semibold ${asExpected ? 'text-emerald-700' : 'text-amber-700'}`}>
-          {asExpected ? t('✓ 予想どおり', '✓ as expected') : t('! 予想と違う', '! not what was expected')}
+          {asExpected ? t('✓ 予想どおり', '✓ as expected', '✓ 符合预期') : t('! 予想と違う', '! not what was expected', '! 与预期不符')}
         </span>
       </div>
       {!shown && (st?.message ?? entry.error) && <div className="mt-1 font-mono text-xs break-all text-slate-700">{st?.message ?? entry.error}</div>}

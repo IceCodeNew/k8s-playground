@@ -71,11 +71,11 @@ export type Identity = IdentityId | 'none' | { token: string; label: string };
 export function authRows(identity: Identity = 'admin'): Row[] {
   if (identity === 'none') return [];
   if (typeof identity === 'object')
-    return [{ key: 'Authorization', value: `Bearer ${identity.token}`, hint: t(`${identity.label} のトークン`, `${identity.label}'s token`) }];
+    return [{ key: 'Authorization', value: `Bearer ${identity.token}`, hint: t(`${identity.label} のトークン`, `${identity.label}'s token`, `${identity.label} 的令牌`) }];
   const hint: Record<IdentityId, string> = {
-    admin: t('admin (system:masters) のデモ用トークン。k3s/tokens.csv', 'Demo token for admin (system:masters). k3s/tokens.csv'),
-    alice: t('alice (developers グループ: demo で edit) のデモ用トークン', 'Demo token for alice (developers group: edit in demo)'),
-    bob: t('bob (viewers グループ: demo で view) のデモ用トークン', 'Demo token for bob (viewers group: view in demo)'),
+    admin: t('admin (system:masters) のデモ用トークン。k3s/tokens.csv', 'Demo token for admin (system:masters). k3s/tokens.csv', 'admin（system:masters）的演示令牌。k3s/tokens.csv'),
+    alice: t('alice (developers グループ: demo で edit) のデモ用トークン', 'Demo token for alice (developers group: edit in demo)', 'alice 的演示令牌（developers 组，在 demo 名字空间中有 edit 权限）'),
+    bob: t('bob (viewers グループ: demo で view) のデモ用トークン', 'Demo token for bob (viewers group: view in demo)', 'bob 的演示令牌（viewers 组，在 demo 名字空间中有 view 权限）'),
   };
   return [{ key: 'Authorization', value: `Bearer ${config.tokens[identity]}`, hint: hint[identity] }];
 }
@@ -92,12 +92,12 @@ export const CT = {
 
 export function contentTypeRow(ct: string): Row {
   const hint: Record<string, string> = {
-    [CT.json]: t('ボディは JSON (作成 POST・置き換え PUT)', 'The body is JSON (create with POST, replace with PUT)'),
-    [CT.yaml]: t('ボディは YAML。API サーバーは YAML も受け付ける', 'The body is YAML. The API server accepts YAML too'),
-    [CT.merge]: t('JSON Merge Patch (RFC 7386): 書いたフィールドだけ上書き。null で削除。配列は丸ごと置き換え', 'JSON Merge Patch (RFC 7386): overwrite only the fields you write, null deletes, arrays are replaced whole'),
-    [CT.strategic]: t('Strategic Merge Patch: Kubernetes 独自。containers などの配列は name をキーにマージする', 'Strategic Merge Patch: Kubernetes-specific. Lists such as containers are merged by their name key'),
-    [CT.jsonPatch]: t('JSON Patch (RFC 6902): op / path / value の操作列', 'JSON Patch (RFC 6902): a list of op / path / value operations'),
-    [CT.apply]: t('Server-Side Apply: 「自分が管理したいフィールドの全体」を宣言する。fieldManager が必須', 'Server-Side Apply: declare the whole set of fields you want to own. fieldManager is required'),
+    [CT.json]: t('ボディは JSON (作成 POST・置き換え PUT)', 'The body is JSON (create with POST, replace with PUT)', '请求体为 JSON（用 POST 创建，用 PUT 替换）'),
+    [CT.yaml]: t('ボディは YAML。API サーバーは YAML も受け付ける', 'The body is YAML. The API server accepts YAML too', '请求体为 YAML。API 服务器也接受 YAML'),
+    [CT.merge]: t('JSON Merge Patch (RFC 7386): 書いたフィールドだけ上書き。null で削除。配列は丸ごと置き換え', 'JSON Merge Patch (RFC 7386): overwrite only the fields you write, null deletes, arrays are replaced whole', 'JSON Merge Patch（RFC 7386）：只覆盖写入的字段。null 表示删除。数组整体替换'),
+    [CT.strategic]: t('Strategic Merge Patch: Kubernetes 独自。containers などの配列は name をキーにマージする', 'Strategic Merge Patch: Kubernetes-specific. Lists such as containers are merged by their name key', 'Strategic Merge Patch：Kubernetes 特有。containers 等数组以 name 为键合并'),
+    [CT.jsonPatch]: t('JSON Patch (RFC 6902): op / path / value の操作列', 'JSON Patch (RFC 6902): a list of op / path / value operations', 'JSON Patch（RFC 6902）：操作列表，以 op、path 和 value 描述各项操作'),
+    [CT.apply]: t('Server-Side Apply: 「自分が管理したいフィールドの全体」を宣言する。fieldManager が必須', 'Server-Side Apply: declare the whole set of fields you want to own. fieldManager is required', 'Server-Side Apply：声明要管理的全部字段。必须指定 fieldManager'),
   };
   return { key: 'Content-Type', value: ct, hint: hint[ct] };
 }
@@ -126,7 +126,7 @@ export function kubeSpec(input: KubeSpecInput): RequestSpec {
   const hasBody = input.body !== undefined && method !== 'GET';
   const headers: Row[] = [...authRows(input.identity ?? 'admin')];
   if (hasBody) headers.push(contentTypeRow(input.contentType ?? CT.json));
-  if (input.accept) headers.push({ key: 'Accept', value: input.accept, hint: input.accept === ACCEPT_TABLE ? t('kubectl get と同じく、表 (Table) で返してもらう', 'Ask for a Table, as kubectl get does') : undefined });
+  if (input.accept) headers.push({ key: 'Accept', value: input.accept, hint: input.accept === ACCEPT_TABLE ? t('kubectl get と同じく、表 (Table) で返してもらう', 'Ask for a Table, as kubectl get does', '像 kubectl get 一样请求 API 服务器返回 Table') : undefined });
   if (input.headers) headers.push(...input.headers);
   return {
     from: input.from ?? 'browser',

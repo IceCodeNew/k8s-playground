@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { toInternalUrl, toPublicUrl } from './config.ts';
-import type { Bilingual } from './i18n.ts';
+import type { Text } from './i18n.ts';
 import { rawRequest, streamLines, withDefaults } from './kube.ts';
 
 export type TraceRequest = {
@@ -32,7 +32,7 @@ export type TraceEntry = {
   kind: 'http' | 'redirect' | 'incoming' | 'note' | 'watch';
   label: string;
   /** サーバーが作ったラベルの両言語 (画面側はこちらを優先して今の言語で表示する) */
-  labelI18n?: Bilingual;
+  labelI18n?: Text;
   request?: TraceRequest;
   response?: TraceResponse;
   durationMs?: number;
@@ -114,7 +114,7 @@ export type TracedFetchInput = {
   from: string;
   to: string;
   label: string;
-  labelI18n?: Bilingual;
+  labelI18n?: Text;
   runId?: string;
   method: string;
   /** 表示用 URL (https://127.0.0.1:6443/...) か内部 URL。どちらでもよい */

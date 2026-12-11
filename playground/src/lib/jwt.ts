@@ -1,4 +1,4 @@
-import { getLang, type Text } from './i18n';
+import { t, type Text } from './i18n';
 
 export type DecodedJwt = {
   header: Record<string, unknown>;
@@ -30,17 +30,17 @@ export function decodeJwt(raw: string | undefined | null): DecodedJwt | null {
 export const TIME_CLAIMS: Record<string, true> = { exp: true, iat: true, nbf: true };
 
 export function fmtEpoch(sec: number): string {
-  return new Date(sec * 1000).toLocaleString(getLang() === 'ja' ? 'ja-JP' : 'en-US', { hour12: false });
+  return new Date(sec * 1000).toLocaleString(t('ja-JP', 'en-US', 'zh-CN'), { hour12: false });
 }
 
 /** ServiceAccount トークン (TokenRequest API が発行する JWT) のクレームの意味 */
 export const CLAIM_INFO: Record<string, Text> = {
-  iss: { ja: '発行者 (kube-apiserver の --service-account-issuer)', en: 'Issuer (the kube-apiserver --service-account-issuer)' },
-  sub: { ja: '主体。system:serviceaccount:<名前空間>:<名前> がそのままユーザー名になる', en: 'Subject. system:serviceaccount:<namespace>:<name> becomes the user name as is' },
-  aud: { ja: '受け取ってよい相手。既定は kube-apiserver 自身', en: 'Who may accept it. By default, the kube-apiserver itself' },
-  exp: { ja: '有効期限 (TokenRequest の expirationSeconds、最短 10 分)', en: 'Expiry (TokenRequest expirationSeconds, at least 10 minutes)' },
-  iat: { ja: '発行時刻', en: 'Issued at' },
-  nbf: { ja: 'この時刻より前は無効', en: 'Not valid before' },
-  jti: { ja: 'トークンの ID。SelfSubjectReview の credential-id に出る', en: 'Token ID. Shows up as credential-id in SelfSubjectReview' },
-  'kubernetes.io': { ja: 'Kubernetes 独自: 名前空間・ServiceAccount (と、Pod に結び付けたなら Pod / ノード)', en: 'Kubernetes-specific: namespace, ServiceAccount (and the Pod / node when bound to a Pod)' },
+  iss: { ja: '発行者 (kube-apiserver の --service-account-issuer)', en: 'Issuer (the kube-apiserver --service-account-issuer)', 'zh-CN': '签发者（kube-apiserver 的 --service-account-issuer）' },
+  sub: { ja: '主体。system:serviceaccount:<名前空間>:<名前> がそのままユーザー名になる', en: 'Subject. system:serviceaccount:<namespace>:<name> becomes the user name as is', 'zh-CN': '主体。用户名采用 system:serviceaccount:<namespace>:<name> 格式，其中 namespace 是名字空间，name 是 ServiceAccount 名称' },
+  aud: { ja: '受け取ってよい相手。既定は kube-apiserver 自身', en: 'Who may accept it. By default, the kube-apiserver itself', 'zh-CN': '允许接受该令牌的对象。默认是 kube-apiserver 自身' },
+  exp: { ja: '有効期限 (TokenRequest の expirationSeconds、最短 10 分)', en: 'Expiry (TokenRequest expirationSeconds, at least 10 minutes)', 'zh-CN': '有效期（TokenRequest 的 expirationSeconds，最短 10 分钟）' },
+  iat: { ja: '発行時刻', en: 'Issued at', 'zh-CN': '签发时间' },
+  nbf: { ja: 'この時刻より前は無効', en: 'Not valid before', 'zh-CN': '在此时间之前无效' },
+  jti: { ja: 'トークンの ID。SelfSubjectReview の credential-id に出る', en: 'Token ID. Shows up as credential-id in SelfSubjectReview', 'zh-CN': '令牌 ID，出现在 SelfSubjectReview 的 credential-id 中' },
+  'kubernetes.io': { ja: 'Kubernetes 独自: 名前空間・ServiceAccount (と、Pod に結び付けたなら Pod / ノード)', en: 'Kubernetes-specific: namespace, ServiceAccount (and the Pod / node when bound to a Pod)', 'zh-CN': 'Kubernetes 特有的声明，包含名字空间和 ServiceAccount。令牌绑定到 Pod 时，还包括 Pod 和节点' },
 };

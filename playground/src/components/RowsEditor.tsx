@@ -19,7 +19,7 @@ export function RowsEditor({ rows, onChange, addLabel }: { rows: Row[]; onChange
                 className="mt-2"
                 checked={r.enabled !== false}
                 onChange={(e) => update(i, { enabled: e.target.checked })}
-                title={t('チェックを外すと送らない', 'Uncheck to leave this out')}
+                title={t('チェックを外すと送らない', 'Uncheck to leave this out', '取消勾选后将不发送此项')}
               />
               <input className={`${inputBase} w-52 shrink-0 font-semibold`} value={r.key} onChange={(e) => update(i, { key: e.target.value })} />
               {long ? (
@@ -35,7 +35,7 @@ export function RowsEditor({ rows, onChange, addLabel }: { rows: Row[]; onChange
               <button
                 type="button"
                 className="mt-1 rounded px-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600"
-                title={t('行を削除', 'Remove row')}
+                title={t('行を削除', 'Remove row', '删除此行')}
                 onClick={() => onChange(rows.filter((_, j) => j !== i))}
               >
                 ×
@@ -46,7 +46,7 @@ export function RowsEditor({ rows, onChange, addLabel }: { rows: Row[]; onChange
         );
       })}
       <button type="button" className="ml-6 text-xs text-indigo-600 hover:text-indigo-800" onClick={() => onChange([...rows, { key: '', value: '' }])}>
-        {addLabel ?? t('+ 追加', '+ Add')}
+        {addLabel ?? t('+ 追加', '+ Add', '+ 添加')}
       </button>
     </div>
   );

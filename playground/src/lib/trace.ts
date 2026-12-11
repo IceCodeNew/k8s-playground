@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { langHeader, tr } from './i18n';
+import { langHeader, tr, type Text } from './i18n';
 
 // server/trace.ts と同じ形
 export type TraceRequest = {
@@ -26,8 +26,8 @@ export type TraceEntry = {
   /** watch: クラスタ内のコンポーネントが API に書いたこと (Event オブジェクトや watch で見えた変化) */
   kind: 'http' | 'redirect' | 'incoming' | 'note' | 'watch';
   label: string;
-  /** サーバーが作ったラベルの両言語 (watch・コントローラ・片付けの行)。あればこちらを今の言語で表示する */
-  labelI18n?: { ja: string; en: string };
+  /** サーバーが作ったラベルの各言語 (watch・コントローラ・片付けの行)。あればこちらを今の言語で表示する */
+  labelI18n?: Text;
   request?: TraceRequest;
   response?: TraceResponse;
   durationMs?: number;
@@ -38,7 +38,7 @@ export type TraceEntry = {
   streaming?: boolean;
 };
 
-/** 表示用のラベル (サーバーが両言語を持たせた行は今の言語で) */
+/** 表示用のラベル (サーバーが各言語を持たせた行は今の言語で) */
 export const entryLabel = (e: TraceEntry) => (e.labelI18n ? tr(e.labelI18n) : e.label);
 
 /** watch の行が何についての行か: Event なら regarding、watch で見えた変化ならそのオブジェクトの名前 */

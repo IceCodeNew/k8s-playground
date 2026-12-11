@@ -50,7 +50,7 @@ async function serveStatic(res: ServerResponse, pathname: string) {
     });
     res.end(data);
   } catch {
-    sendJson(res, 404, { error: t(`フロントエンドがビルドされていません (${root})。npm run build を実行してください`, `The frontend has not been built (${root}). Run npm run build`) });
+    sendJson(res, 404, { error: t(`フロントエンドがビルドされていません (${root})。npm run build を実行してください`, `The frontend has not been built (${root}). Run npm run build`, `前端尚未构建（${root}）。请运行 npm run build`) });
   }
 }
 
@@ -69,6 +69,7 @@ const notAllowed = (url: string) =>
   t(
     `送信先は kube-apiserver (${config.kubePublicUrl}) と NodePort (${config.nodePortPublicUrl}) に限られます: ${url}`,
     `Requests may only go to the kube-apiserver (${config.kubePublicUrl}) or the NodePort (${config.nodePortPublicUrl}): ${url}`,
+    `请求只能发送到 kube-apiserver（${config.kubePublicUrl}）或 NodePort（${config.nodePortPublicUrl}）：${url}`,
   );
 
 let versionCache: string | null = null;

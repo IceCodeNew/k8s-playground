@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { chromium } from 'playwright';
+
+const baseURL = process.env.PLAYGROUND_TEST_URL ?? 'http://127.0.0.1:3100';
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser?.close(); });
+
+async function withPage(locale, check) {
+  const page = await browser.newPage({ locale, baseURL });
+  page.setDefaultTimeout(5000);
+  try {
+    await page.goto('/');
+    await check(page);
+  } finally {
+    await page.close();
+  }
+}
+
+async function expectLanguage(page, locale) {
+  await page.locator(`html[lang="${locale}"]`).waitFor({ state: 'attached' });
+}
+
+test('a new visitor with a Simplified Chinese browser preference sees Chinese', async () => {
+  await withPage('zh-CN', async (page) => {
+    await expectLanguage(page, 'zh-CN');
+    await page.getByRole('link', { name: '关于此实验平台', exact: true }).waitFor();
+  });
+});
+
+test('the selected language persists across pages and reloads', async () => {
+  await withPage('ja-JP', async (page) => {
+    await expectLanguage(page, 'ja');
+    await page.getByRole('button', { name: '简体中文', exact: true }).click();
+    await expectLanguage(page, 'zh-CN');
+    await page.getByRole('link', { name: '污点和容忍度', exact: true }).click();
+    await page.getByRole('main').getByText(/污点/, { exact: false }).first().waitFor();
+    await page.reload();
+    await expectLanguage(page, 'zh-CN');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await page.getByRole('link', { name: 'Taints and tolerations', exact: true }).waitFor();
+    await expectLanguage(page, 'en');
+  });
+});
+
+test('Playground API messages follow the requested language', async () => {
+  for (const [language, message] of [
+    ['en', /Requests may only go to the kube-apiserver/],
+    ['zh-CN', /请求只能发送到 kube-apiserver/],
+  ]) {
+    const response = await fetch(`${baseURL}/api/send`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-playground-lang': language },
+      body: '{}',
+    });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, message);
+  }
+});

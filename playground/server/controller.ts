@@ -1,5 +1,5 @@
 import { config, TOKENS } from './config.ts';
-import { t, traceLabel, type Bilingual } from './i18n.ts';
+import { t, traceLabel, type Text } from './i18n.ts';
 import { currentRun, tracedFetch, tracedStream, type TracedStream } from './trace.ts';
 
 // 自作コントローラ (Website → Deployment + Service)。
@@ -58,7 +58,7 @@ async function issueToken(): Promise<boolean> {
   const r = await tracedFetch({
     from: 'playground',
     to: 'kube-apiserver',
-    ...traceLabel(`${SA} の ServiceAccount トークンを発行 (TokenRequest)`, `Issue a ServiceAccount token for ${SA} (TokenRequest)`),
+    ...traceLabel(`${SA} の ServiceAccount トークンを発行 (TokenRequest)`, `Issue a ServiceAccount token for ${SA} (TokenRequest)`, `为 ${SA} 签发 ServiceAccount 令牌（TokenRequest）`),
     method: 'POST',
     url: api(`/api/v1/namespaces/${ns}/serviceaccounts/${SA}/token`),
     headers: { Authorization: `Bearer ${TOKENS.admin}`, 'Content-Type': 'application/json' },
@@ -66,7 +66,7 @@ async function issueToken(): Promise<boolean> {
   });
   const tok = (r.json as { status?: { token?: string } } | undefined)?.status?.token;
   if (r.status !== 201 || !tok) {
-    fail(t(`トークンを発行できません (${r.status})。ServiceAccount ${SA} を先に作ってください`, `Could not issue a token (${r.status}). Create the ServiceAccount ${SA} first`));
+    fail(t(`トークンを発行できません (${r.status})。ServiceAccount ${SA} を先に作ってください`, `Could not issue a token (${r.status}). Create the ServiceAccount ${SA} first`, `无法签发令牌（${r.status}）。请先创建 ServiceAccount ${SA}`));
     return false;
   }
   token = tok;
@@ -157,18 +157,22 @@ async function reconcile(name: string) {
   const get = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: Website を読む`, `reconcile ${name}: read the Website`),
+    ...traceLabel(`reconcile ${name}: Website を読む`, `reconcile ${name}: read the Website`, `协调 ${name}：读取 Website`),
     runId,
     method: 'GET',
     url: api(`${websitesPath}/${name}`),
     headers: headers(),
   });
   if (get.status === 404) {
-    state.lastReconcile = { name, at: Date.now(), result: t('Website がない (子は ownerReferences でガベージコレクタが消す)', 'Website is gone (the garbage collector removes the children via ownerReferences)') };
+    state.lastReconcile = { name, at: Date.now(), result: t('Website がない (子は ownerReferences でガベージコレクタが消す)', 'Website is gone (the garbage collector removes the children via ownerReferences)', 'Website 不存在（子对象由垃圾回收器根据 ownerReferences 删除）') };
     return;
   }
   if (get.status !== 200) {
-    fail(`GET website ${name}: ${get.status}`);
+    fail(t(
+      `GET website ${name}: ${get.status}`,
+      `GET website ${name}: ${get.status}`,
+      `GET website ${name} 失败：${get.status}`,
+    ));
     state.lastReconcile = { name, at: Date.now(), result: `GET ${get.status}` };
     return;
   }
@@ -180,7 +184,7 @@ async function reconcile(name: string) {
   const applied = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: Deployment ${dep.metadata.name} を apply`, `reconcile ${name}: apply Deployment ${dep.metadata.name}`),
+    ...traceLabel(`reconcile ${name}: Deployment ${dep.metadata.name} を apply`, `reconcile ${name}: apply Deployment ${dep.metadata.name}`, `协调 ${name}：对 Deployment ${dep.metadata.name} 执行 apply`),
     runId,
     method: 'PATCH',
     url: api(`${deploymentsPath}/${dep.metadata.name}?fieldManager=${FIELD_MANAGER}&force=true`),
@@ -191,7 +195,7 @@ async function reconcile(name: string) {
   const svcRes = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: Service ${svc.metadata.name} を apply`, `reconcile ${name}: apply Service ${svc.metadata.name}`),
+    ...traceLabel(`reconcile ${name}: Service ${svc.metadata.name} を apply`, `reconcile ${name}: apply Service ${svc.metadata.name}`, `协调 ${name}：对 Service ${svc.metadata.name} 执行 apply`),
     runId,
     method: 'PATCH',
     url: api(`${servicesPath}/${svc.metadata.name}?fieldManager=${FIELD_MANAGER}&force=true`),
@@ -212,14 +216,18 @@ async function reconcile(name: string) {
   const st = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel(`reconcile ${name}: status を更新 (${status.phase})`, `reconcile ${name}: update status (${status.phase})`),
+    ...traceLabel(`reconcile ${name}: status を更新 (${status.phase})`, `reconcile ${name}: update status (${status.phase})`, `协调 ${name}：更新 status（${status.phase}）`),
     runId,
     method: 'PATCH',
     url: api(`${websitesPath}/${name}/status?fieldManager=${FIELD_MANAGER}`),
     headers: headers('application/merge-patch+json'),
     body: JSON.stringify({ status }),
   });
-  if (!ok || st.status >= 300) fail(`deployment ${applied.status}, service ${svcRes.status}, status ${st.status}`);
+  if (!ok || st.status >= 300) fail(t(
+    `deployment ${applied.status}, service ${svcRes.status}, status ${st.status}`,
+    `deployment ${applied.status}, service ${svcRes.status}, status ${st.status}`,
+    `协调失败（deployment ${applied.status}，service ${svcRes.status}，status ${st.status}）`,
+  ));
   else state.lastError = undefined;
   state.lastReconcile = { name, at: Date.now(), result: `${status.phase} (${ready}/${want})${st.status >= 300 ? `, status ${st.status}` : ''}` };
 }
@@ -229,7 +237,7 @@ type WatchEvent = { type: string; object: { metadata?: { name?: string; generati
 const lastGeneration = new Map<string, number | undefined>();
 const lastReady = new Map<string, number | undefined>();
 
-async function watch(path: string, name: { label: string; labelI18n: Bilingual }, onEvent: (ev: WatchEvent) => void) {
+async function watch(path: string, name: { label: string; labelI18n: Text }, onEvent: (ev: WatchEvent) => void) {
   const s = await tracedStream(
     { from: LANE, to: 'kube-apiserver', ...name, method: 'GET', url: api(`${path}${path.includes('?') ? '&' : '?'}watch=1&timeoutSeconds=1800`), headers: headers() },
     (line) => {
@@ -241,7 +249,7 @@ async function watch(path: string, name: { label: string; labelI18n: Bilingual }
     },
   );
   if (s.status !== 200) {
-    fail(t(`${name.labelI18n.ja}: ${s.status} (権限か CRD を確認)`, `${name.labelI18n.en}: ${s.status} (check RBAC or the CRD)`));
+    fail(t(`${name.labelI18n.ja}: ${s.status} (権限か CRD を確認)`, `${name.labelI18n.en}: ${s.status} (check RBAC or the CRD)`, `${name.labelI18n['zh-CN']}：${s.status}（请检查 RBAC 或 CRD）`));
     return;
   }
   streams.push(s);
@@ -265,13 +273,13 @@ export async function startController(): Promise<ControllerStatus> {
   const list = await tracedFetch({
     from: LANE,
     to: 'kube-apiserver',
-    ...traceLabel('起動: Website を LIST', 'Start: LIST Websites'),
+    ...traceLabel('起動: Website を LIST', 'Start: LIST Websites', '启动：列出 Website（LIST）'),
     method: 'GET',
     url: api(websitesPath),
     headers: headers(),
   });
   if (list.status !== 200) {
-    fail(t(`Website を LIST できません (${list.status})。CRD と Role を確認してください`, `Cannot LIST Websites (${list.status}). Check the CRD and the Role`));
+    fail(t(`Website を LIST できません (${list.status})。CRD と Role を確認してください`, `Cannot LIST Websites (${list.status}). Check the CRD and the Role`, `无法列出 Website（LIST，${list.status}）。请检查 CRD 和 Role`));
     state.running = false;
     return controllerStatus();
   }
@@ -280,7 +288,7 @@ export async function startController(): Promise<ControllerStatus> {
     enqueue(w.metadata.name, 0);
   }
   // 2. Website の変化を watch。status だけの変化 (generation が同じ) は無視する (自分の status 更新で無限に回らないように)
-  await watch(websitesPath, traceLabel('Website を watch', 'WATCH Websites'), (ev) => {
+  await watch(websitesPath, traceLabel('Website を watch', 'WATCH Websites', '监视 Website（watch）'), (ev) => {
     const name = ev.object.metadata?.name;
     if (!name || ev.type === 'BOOKMARK' || ev.type === 'ERROR') return;
     if (ev.type === 'DELETED') {
@@ -293,7 +301,7 @@ export async function startController(): Promise<ControllerStatus> {
     enqueue(name);
   });
   // 3. 自分が作った Deployment を watch (消された・Ready の数が変わった → 持ち主の Website を reconcile)
-  await watch(`${deploymentsPath}?labelSelector=${encodeURIComponent(`app.kubernetes.io/managed-by=${SA}`)}`, traceLabel('子の Deployment を watch', 'WATCH child Deployments'), (ev) => {
+  await watch(`${deploymentsPath}?labelSelector=${encodeURIComponent(`app.kubernetes.io/managed-by=${SA}`)}`, traceLabel('子の Deployment を watch', 'WATCH child Deployments', '监视子 Deployment（watch）'), (ev) => {
     const owner = ev.object.metadata?.labels?.website;
     const depName = ev.object.metadata?.name;
     if (!owner || !depName || ev.type === 'BOOKMARK' || ev.type === 'ERROR') return;

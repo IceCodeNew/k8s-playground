@@ -58,7 +58,7 @@ async function resetDemo(): Promise<{ deleted: string[]; failed: string[] }> {
       await tracedFetch({
         from: 'playground',
         to: 'kube-apiserver',
-        ...traceLabel(`片付け: ${kind} ${o.metadata.name} の finalizers を外す`, `Clean up: remove finalizers from ${kind} ${o.metadata.name}`),
+        ...traceLabel(`片付け: ${kind} ${o.metadata.name} の finalizers を外す`, `Clean up: remove finalizers from ${kind} ${o.metadata.name}`, `清理：移除 ${kind} ${o.metadata.name} 的 finalizers`),
         runId,
         method: 'PATCH',
         url: api(`${path}?fieldManager=playground-admin`),
@@ -69,7 +69,7 @@ async function resetDemo(): Promise<{ deleted: string[]; failed: string[] }> {
     const r = await tracedFetch({
       from: 'playground',
       to: 'kube-apiserver',
-      ...traceLabel(`片付け: ${kind} ${o.metadata.name} を削除`, `Clean up: delete ${kind} ${o.metadata.name}`),
+      ...traceLabel(`片付け: ${kind} ${o.metadata.name} を削除`, `Clean up: delete ${kind} ${o.metadata.name}`, `清理：删除 ${kind} ${o.metadata.name}`),
       runId,
       method: 'DELETE',
       // Job / CronJob の REST の既定は子を残す (orphan)。Pod まで消すために Background を指定する
@@ -97,7 +97,7 @@ async function resetDemo(): Promise<{ deleted: string[]; failed: string[] }> {
     const r = await tracedFetch({
       from: 'playground',
       to: 'kube-apiserver',
-      ...traceLabel('片付け: CRD websites.example.com を削除', 'Clean up: delete CRD websites.example.com'),
+      ...traceLabel('片付け: CRD websites.example.com を削除', 'Clean up: delete CRD websites.example.com', '清理：删除 CRD websites.example.com'),
       runId,
       method: 'DELETE',
       url: api('/apis/apiextensions.k8s.io/v1/customresourcedefinitions/websites.example.com'),
@@ -118,7 +118,7 @@ async function resetNodes(): Promise<{ patched: string[]; failed: string[] }> {
     const r = await tracedFetch({
       from: 'playground',
       to: 'kube-apiserver',
-      ...traceLabel(`seed の値に戻す: Node ${n.name} (ラベル・taint・cordon)`, `Restore seed values: Node ${n.name} (labels, taints, cordon)`),
+      ...traceLabel(`seed の値に戻す: Node ${n.name} (ラベル・taint・cordon)`, `Restore seed values: Node ${n.name} (labels, taints, cordon)`, `还原 Node ${n.name} 的初始设置（标签、污点和调度状态）`),
       runId,
       method: 'PATCH',
       url: api(`/api/v1/nodes/${n.name}?fieldManager=playground-admin`),

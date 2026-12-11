@@ -78,23 +78,23 @@ function JsonString({ s }: { s: string }) {
     return (
       <span className="text-emerald-300">
         "
-        <button type="button" className="underline decoration-dotted hover:text-emerald-100" title={t('クリックで JWT をデコード', 'Click to decode the JWT')} onClick={() => openJwt(s)}>
+        <button type="button" className="underline decoration-dotted hover:text-emerald-100" title={t('クリックで JWT をデコード', 'Click to decode the JWT', '点击解码 JWT')} onClick={() => openJwt(s)}>
           {s.slice(0, 24)}…{s.slice(-12)}
         </button>
         "{' '}
         <button type="button" onClick={() => openJwt(s)} className="rounded bg-emerald-700 px-1 text-[10px] text-white hover:bg-emerald-600">
-          {t('JWT をデコード', 'Decode JWT')}
+          {t('JWT をデコード', 'Decode JWT', '解码 JWT')}
         </button>
       </span>
     );
   }
   if (s.length > 160 && !expanded) {
+    const hiddenLength = s.length - 120;
     return (
       <span className="text-emerald-300">
         "{s.slice(0, 120)}
         <button type="button" onClick={() => setExpanded(true)} className="text-slate-400 hover:text-slate-200">
-          …(+{s.length - 120}
-          {t('文字', ' chars')})
+          {t(`…(+${hiddenLength}文字)`, `…(+${hiddenLength} chars)`, `…（+${hiddenLength} 个字符）`)}
         </button>
         "
       </span>

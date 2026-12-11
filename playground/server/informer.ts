@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { config, TOKENS } from './config.ts';
-import { traceLabel, type Bilingual } from './i18n.ts';
+import { traceLabel, type Text } from './i18n.ts';
 import { kubeJson, KubeError, streamLines, withDefaults } from './kube.ts';
 import { addEntry, currentRun } from './trace.ts';
 
@@ -411,15 +411,15 @@ function describe(kind: string, type: Change['type'], obj: K8sObject, prev: K8sO
 
 /** watch で見えた変化のうち、シーケンス図に載せる価値があるものをトレースに残す */
 function traceChange(c: Change, obj: K8sObject) {
-  let label: { label: string; labelI18n?: Bilingual } | null = null;
+  let label: { label: string; labelI18n?: Text } | null = null;
   for (const d of c.details) {
     if (d.what === 'event') label = { label: `${d.reason}: ${d.note}` };
     else if (d.what === 'endpoints' && c.kind === 'EndpointSlice')
-      label = traceLabel(`EndpointSlice ${c.name} を更新 (ready ${d.ready.length} / not ready ${d.notReady.length})`, `Updated EndpointSlice ${c.name} (ready ${d.ready.length} / not ready ${d.notReady.length})`);
-    else if (d.what === 'ready' && c.kind === 'Pod') label = traceLabel(`Pod ${c.name} の Ready を ${d.ready ? 'True' : 'False'} に (status を更新)`, `Set Pod ${c.name} Ready=${d.ready ? 'True' : 'False'} (status update)`);
-    else if (d.what === 'nodeReady') label = traceLabel(`Node ${c.name} の Ready を ${d.status} に`, `Set Node ${c.name} Ready=${d.status}`);
+      label = traceLabel(`EndpointSlice ${c.name} を更新 (ready ${d.ready.length} / not ready ${d.notReady.length})`, `Updated EndpointSlice ${c.name} (ready ${d.ready.length} / not ready ${d.notReady.length})`, `已更新 EndpointSlice ${c.name}（就绪 ${d.ready.length} 个，未就绪 ${d.notReady.length} 个）`);
+    else if (d.what === 'ready' && c.kind === 'Pod') label = traceLabel(`Pod ${c.name} の Ready を ${d.ready ? 'True' : 'False'} に (status を更新)`, `Set Pod ${c.name} Ready=${d.ready ? 'True' : 'False'} (status update)`, `将 Pod ${c.name} 的 Ready 设为 ${d.ready ? 'True' : 'False'}（更新 status）`);
+    else if (d.what === 'nodeReady') label = traceLabel(`Node ${c.name} の Ready を ${d.status} に`, `Set Node ${c.name} Ready=${d.status}`, `将 Node ${c.name} 的 Ready 设为 ${d.status}`);
     else if (d.what === 'taints' && c.kind === 'Node' && c.actor === 'node-lifecycle-controller')
-      label = traceLabel(`Node ${c.name} の taint: ${d.taints.join(', ') || '(なし)'}`, `Node ${c.name} taints: ${d.taints.join(', ') || '(none)'}`);
+      label = traceLabel(`Node ${c.name} の taint: ${d.taints.join(', ') || '(なし)'}`, `Node ${c.name} taints: ${d.taints.join(', ') || '(none)'}`, `Node ${c.name} 的污点：${d.taints.join(', ') || '（无）'}`);
     if (label) break;
   }
   if (!label) return;

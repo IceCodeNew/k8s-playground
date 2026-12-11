@@ -33,7 +33,7 @@ export function PodCard({ pod, dim, ring, onClick }: { pod: K8sObject; dim?: boo
       className={`w-full rounded-md border bg-white px-2 py-1.5 text-left text-[11px] shadow-sm transition-all ${ring ? 'border-indigo-500 ring-2 ring-indigo-300' : 'border-slate-200'} ${dim ? 'opacity-35' : ''} ${onClick ? 'hover:border-indigo-400' : 'cursor-default'}`}
     >
       <div className="flex items-center gap-1.5">
-        <span className={`h-2 w-2 shrink-0 rounded-full ${ready ? 'bg-emerald-500' : 'bg-slate-300'}`} title={ready ? 'Ready' : 'Not ready'} />
+        <span className={`h-2 w-2 shrink-0 rounded-full ${ready ? 'bg-emerald-500' : 'bg-slate-300'}`} title={ready ? t('Ready', 'Ready', '就绪') : t('Not ready', 'Not ready', '未就绪')} />
         <span className="min-w-0 flex-1 truncate font-mono font-semibold text-slate-800">{pod.metadata.name}</span>
         <Badge color={podStatusColor(pod)}>{podStatusText(pod)}</Badge>
       </div>
@@ -45,7 +45,7 @@ export function PodCard({ pod, dim, ring, onClick }: { pod: K8sObject; dim?: boo
         ))}
       </div>
       <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-500">
-        <span className="truncate">{owner ? `${owner.kind} ${owner.name}` : t('持ち主なし (直接作った Pod)', 'no owner (bare Pod)')}</span>
+        <span className="truncate">{owner ? `${owner.kind} ${owner.name}` : t('持ち主なし (直接作った Pod)', 'no owner (bare Pod)', '无所有者（直接创建的 Pod）')}</span>
         {restarts > 0 && <span className="text-amber-700">↻ {restarts}</span>}
       </div>
     </button>
@@ -63,7 +63,7 @@ function NodeHeader({ node, now }: { node: K8sObject; now: number }) {
         <span className="font-mono text-xs font-bold text-slate-800">{node.metadata.name}</span>
         <span className="text-[10px] text-slate-500">Ready={ready}</span>
         {renew && (
-          <span className="ml-auto text-[10px] text-slate-400" title={t('Lease (kube-node-lease) の renewTime。kubelet のハートビート', 'Lease (kube-node-lease) renewTime: the kubelet heartbeat')}>
+          <span className="ml-auto text-[10px] text-slate-400" title={t('Lease (kube-node-lease) の renewTime。kubelet のハートビート', 'Lease (kube-node-lease) renewTime: the kubelet heartbeat', 'kube-node-lease 名字空间中 Lease 的 renewTime。它记录 kubelet 的心跳')}>
             ♥ {age(renew, now)}
           </span>
         )}
@@ -113,14 +113,14 @@ export function ClusterBoard({
   return (
     <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
       <div className="flex items-center gap-2 text-xs">
-        <span className="font-semibold text-slate-700">{title ?? t('ノードと Pod (ライブ)', 'Nodes and Pods (live)')}</span>
+        <span className="font-semibold text-slate-700">{title ?? t('ノードと Pod (ライブ)', 'Nodes and Pods (live)', '节点和 Pod（实时）')}</span>
         <span className={`h-2 w-2 rounded-full ${cluster.connected ? 'bg-emerald-500' : 'bg-rose-500'}`} />
         <span className="text-slate-500">
-          {cluster.connected ? t('informer の watch で自動更新', 'auto-updated by the informer’s watch') : t('playground サーバーに再接続中…', 'reconnecting to the playground server…')}
+          {cluster.connected ? t('informer の watch で自動更新', 'auto-updated by the informer’s watch', 'informer 监视资源并自动更新') : t('playground サーバーに再接続中…', 'reconnecting to the playground server…', '正在重新连接 playground 服务器…')}
         </span>
         <span className="ml-auto text-slate-400">
-          Pods: {pods.length}
-          {highlight ? ` · ${t('合う', 'matching')}: ${pods.filter(highlight).length}` : ''}
+          {t('Pods: ', 'Pods: ', 'Pod：')}{pods.length}
+          {highlight ? ` · ${t('合う: ', 'matching: ', '匹配：')}${pods.filter(highlight).length}` : ''}
         </span>
       </div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns.length + (pending.length ? 1 : 0)}, minmax(0, 1fr))` }}>
@@ -130,7 +130,7 @@ export function ClusterBoard({
             <div key={n.metadata.name} className="min-w-0 rounded-md border border-slate-200">
               <NodeHeader node={n} now={now} />
               <div className="space-y-1.5 p-1.5">
-                {onNode.length === 0 && <div className="py-2 text-center text-[10px] text-slate-400">{t('(Pod なし)', '(no Pods)')}</div>}
+                {onNode.length === 0 && <div className="py-2 text-center text-[10px] text-slate-400">{t('(Pod なし)', '(no Pods)', '（无 Pod）')}</div>}
                 {onNode.map((p) => (
                   <PodCard key={p.metadata.name} pod={p} ring={highlight?.(p)} dim={highlight ? !highlight(p) : false} onClick={onPodClick ? () => onPodClick(p) : undefined} />
                 ))}
@@ -140,7 +140,7 @@ export function ClusterBoard({
         })}
         {pending.length > 0 && (
           <div className="min-w-0 rounded-md border border-dashed border-amber-300 bg-amber-50/40">
-            <div className="border-b border-amber-200 px-2 py-1.5 text-xs font-bold text-amber-800">{t('未スケジュール (Pending)', 'Unscheduled (Pending)')}</div>
+            <div className="border-b border-amber-200 px-2 py-1.5 text-xs font-bold text-amber-800">{t('未スケジュール (Pending)', 'Unscheduled (Pending)', '未调度（Pending）')}</div>
             <div className="space-y-1.5 p-1.5">
               {pending.map((p) => (
                 <PodCard key={p.metadata.name} pod={p} ring={highlight?.(p)} dim={highlight ? !highlight(p) : false} onClick={onPodClick ? () => onPodClick(p) : undefined} />

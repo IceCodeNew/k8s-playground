@@ -88,7 +88,7 @@ export function Badge({ children, color = 'slate', title }: { children: ReactNod
 }
 
 export function StatusBadge({ status, error }: { status?: number; error?: string }) {
-  if (error || !status) return <Badge color="red">{error ? t('通信エラー', 'Network error') : '—'}</Badge>;
+  if (error || !status) return <Badge color="red">{error ? t('通信エラー', 'Network error', '网络错误') : '—'}</Badge>;
   const color: BadgeColor = status < 300 ? 'green' : status < 400 ? 'sky' : status < 500 ? 'amber' : 'red';
   return <Badge color={color}>{status}</Badge>;
 }
@@ -145,7 +145,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
         });
       }}
     >
-      {copied ? t('コピーしました', 'Copied') : (label ?? t('コピー', 'Copy'))}
+      {copied ? t('コピーしました', 'Copied', '已复制') : (label ?? t('コピー', 'Copy', '复制'))}
     </button>
   );
 }
@@ -241,8 +241,8 @@ export function Expectation({ ok, children }: { ok: boolean; children: ReactNode
   return (
     <div className={`rounded-r-md border-l-[3px] bg-slate-50 px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700 ${ok ? 'border-emerald-500' : 'border-rose-500'}`}>
       <div className="mb-1 flex items-baseline gap-2 text-xs font-semibold">
-        <span className="text-slate-500">{t('予想', 'Expected')}</span>
-        <span className={ok ? 'text-emerald-700' : 'text-rose-700'}>{ok ? t('✓ 成功する', '✓ succeeds') : t('✕ 拒否される', '✕ rejected')}</span>
+        <span className="text-slate-500">{t('予想', 'Expected', '预期结果')}</span>
+        <span className={ok ? 'text-emerald-700' : 'text-rose-700'}>{ok ? t('✓ 成功する', '✓ succeeds', '✓ 成功') : t('✕ 拒否される', '✕ rejected', '✕ 被拒绝')}</span>
       </div>
       {typeof children === 'string' ? <RichText text={children} /> : <div className="prose-kc">{children}</div>}
     </div>
@@ -269,7 +269,7 @@ export function PresetPicker({
     <div className="space-y-1.5">
       {groups.map((g) => (
         <div key={String(g.ok)} className="flex items-start gap-3">
-          <span className={`w-20 shrink-0 pt-1 text-xs font-semibold ${g.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{g.ok ? t('✓ 成功する', '✓ Succeeds') : t('✕ 失敗する', '✕ Fails')}</span>
+          <span className={`w-20 shrink-0 pt-1 text-xs font-semibold ${g.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{g.ok ? t('✓ 成功する', '✓ Succeeds', '✓ 成功') : t('✕ 失敗する', '✕ Fails', '✕ 失败')}</span>
           <div className="flex flex-wrap gap-1.5">
             {g.items.map((p) => (
               <button
@@ -309,7 +309,7 @@ export function Points({ items, className = '' }: { items: ReactNode[]; classNam
 export function More({ summary, children }: { summary?: ReactNode; children: ReactNode }) {
   return (
     <details className="text-sm">
-      <summary className="text-[13px] font-medium text-indigo-700 hover:text-indigo-900">{summary ?? t('詳しく', 'More detail')}</summary>
+      <summary className="text-[13px] font-medium text-indigo-700 hover:text-indigo-900">{summary ?? t('詳しく', 'More detail', '详情')}</summary>
       <div className="prose-kc mt-2 border-l-2 border-slate-200 pl-3 leading-relaxed text-slate-700">{children}</div>
     </details>
   );
@@ -355,7 +355,7 @@ export function Note({ children }: { children: ReactNode }) {
 export function Related({ links }: { links: Array<{ to: string; label: ReactNode; why?: ReactNode }> }) {
   return (
     <nav className="border-t border-slate-200 pt-4">
-      <div className="mb-2 text-xs font-semibold tracking-wide text-slate-500">{t('関連ページ', 'Related pages')}</div>
+      <div className="mb-2 text-xs font-semibold tracking-wide text-slate-500">{t('関連ページ', 'Related pages', '相关页面')}</div>
       <ul className="space-y-1.5 text-sm">
         {links.map((l) => (
           <li key={l.to} className="flex flex-wrap items-baseline gap-x-2">

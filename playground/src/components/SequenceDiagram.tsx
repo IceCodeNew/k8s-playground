@@ -79,7 +79,7 @@ export function SequenceDiagram({ entries, selectedId, onSelect }: { entries: Tr
             ev.kind === 'req'
               ? entryLabel(e)
               : e.error
-                ? t('通信エラー', 'network error')
+                ? t('通信エラー', 'network error', '网络错误')
                 : `${e.response?.status ?? ''} ${(() => {
                     try {
                       const j = JSON.parse(e.response?.body ?? '') as { kind?: unknown; reason?: unknown };
