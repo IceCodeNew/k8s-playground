@@ -635,7 +635,7 @@ export function Rbac() {
             ? t(
                 '201 TokenRequest。status.token が JWT。ペイロードは aud ["https://kubernetes.default.svc.cluster.local","k3s"]、iss "https://kubernetes.default.svc.cluster.local"、sub "system:serviceaccount:demo:reader"、kubernetes.io {namespace, serviceaccount {name, uid}}、exp/iat/nbf/jti',
                 '201 TokenRequest. status.token is a JWT whose payload has aud ["https://kubernetes.default.svc.cluster.local","k3s"], iss "https://kubernetes.default.svc.cluster.local", sub "system:serviceaccount:demo:reader", kubernetes.io {namespace, serviceaccount {name, uid}} and exp/iat/nbf/jti',
-                '201 TokenRequest。status.token 为 JWT，其载荷包含 aud ["https://kubernetes.default.svc.cluster.local","k3s"]、iss "https://kubernetes.default.svc.cluster.local"、sub "system:serviceaccount:demo:reader"、kubernetes.io {namespace, serviceaccount {name, uid}} 以及 exp/iat/nbf/jti。',
+                '201 TokenRequest。status.token 为 JWT，其 payload 包含 aud ["https://kubernetes.default.svc.cluster.local","k3s"]、iss "https://kubernetes.default.svc.cluster.local"、sub "system:serviceaccount:demo:reader"、kubernetes.io {namespace, serviceaccount {name, uid}} 以及 exp/iat/nbf/jti。',
               )
             : t('422 "spec.expirationSeconds: Invalid value: 60: may not specify a duration less than 10 minutes"', '422 "spec.expirationSeconds: Invalid value: 60: may not specify a duration less than 10 minutes"', '422 "spec.expirationSeconds: Invalid value: 60: may not specify a duration less than 10 minutes"')}
         </Expectation>

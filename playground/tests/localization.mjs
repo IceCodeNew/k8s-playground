@@ -52,6 +52,27 @@ test('Chinese labels use the official namespace term', async () => {
   });
 });
 
+test('Chinese JWT view keeps the RFC 7519 claim names that appear in the payload', async () => {
+  const created = await fetch(`${baseURL}/api/send`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      method: 'POST',
+      url: 'https://127.0.0.1:6443/api/v1/namespaces/demo/serviceaccounts',
+      headers: { Authorization: 'Bearer admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'reader' } }),
+    }),
+  });
+  assert.ok([201, 409].includes((await created.json()).response.status));
+  await withPage('zh-CN', async (page) => {
+    await page.goto('/access/rbac');
+    await page.getByRole('button', { name: '签发（POST） ▶', exact: true }).click();
+    const subject = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'sub', exact: true }) });
+    await subject.getByRole('cell', { name: /^Subject：/ }).waitFor();
+    await page.getByText('Payload（claims）', { exact: true }).waitFor();
+  });
+});
+
 test('Playground API messages follow the requested language', async () => {
   for (const [language, message] of [
     ['en', /Requests may only go to the kube-apiserver/],

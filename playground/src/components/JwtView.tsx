@@ -23,11 +23,11 @@ export function JwtView({ raw }: { raw: string }) {
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <div>
-          <div className="mb-1 font-semibold text-slate-600">{t('ヘッダー', 'Header', '头部')}</div>
+          <div className="mb-1 font-semibold text-slate-600">{t('ヘッダー', 'Header', 'Header')}</div>
           <JsonView value={jwt.header} />
         </div>
         <div>
-          <div className="mb-1 font-semibold text-slate-600">{t('ペイロード (クレーム)', 'Payload (claims)', '载荷（申领，claims）')}</div>
+          <div className="mb-1 font-semibold text-slate-600">{t('ペイロード (クレーム)', 'Payload (claims)', 'Payload（claims）')}</div>
           <JsonView value={jwt.payload} />
         </div>
       </div>
