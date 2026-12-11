@@ -253,7 +253,7 @@ export function DaemonSets() {
                     DaemonSet 声明“<strong>每个符合条件的节点上运行一个 Pod</strong>”。它用于日志收集器或节点监控等需要在每个节点运行一个实例的代理。与 Deployment 不同，它没有 replicas：数量由节点数决定。
                   </p>
                   <p>
-                    由 daemonset-controller 创建 Pod。哪些节点符合条件由 nodeSelector 和污点 / 容忍度决定；节点增加或其标签变化时，控制器会添加或删除 Pod。本页在名字空间 demo 中使用 DaemonSet node-agent（以及 node-agent-ssd）进行验证。
+                    由 daemonset-controller 创建 Pod。哪些节点符合条件由 nodeSelector 和污点 / 容忍度决定；节点增加或其标签变化时，控制器会添加或删除 Pod。本页在命名空间 demo 中使用 DaemonSet node-agent（以及 node-agent-ssd）进行验证。
                   </p>
         </>,
       )}

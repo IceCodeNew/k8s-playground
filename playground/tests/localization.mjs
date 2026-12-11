@@ -44,6 +44,14 @@ test('the selected language persists across pages and reloads', async () => {
   });
 });
 
+test('Chinese labels use the official namespace term', async () => {
+  await withPage('zh-CN', async (page) => {
+    await page.getByRole('button', { name: '清理 demo 命名空间', exact: true }).waitFor();
+    await page.getByRole('link', { name: '资源浏览器', exact: true }).click();
+    await page.getByText('命名空间', { exact: true }).first().waitFor();
+  });
+});
+
 test('Playground API messages follow the requested language', async () => {
   for (const [language, message] of [
     ['en', /Requests may only go to the kube-apiserver/],

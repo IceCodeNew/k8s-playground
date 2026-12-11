@@ -63,7 +63,7 @@ function NodeHeader({ node, now }: { node: K8sObject; now: number }) {
         <span className="font-mono text-xs font-bold text-slate-800">{node.metadata.name}</span>
         <span className="text-[10px] text-slate-500">Ready={ready}</span>
         {renew && (
-          <span className="ml-auto text-[10px] text-slate-400" title={t('Lease (kube-node-lease) の renewTime。kubelet のハートビート', 'Lease (kube-node-lease) renewTime: the kubelet heartbeat', 'kube-node-lease 名字空间中 Lease 的 renewTime。它记录 kubelet 的心跳')}>
+          <span className="ml-auto text-[10px] text-slate-400" title={t('Lease (kube-node-lease) の renewTime。kubelet のハートビート', 'Lease (kube-node-lease) renewTime: the kubelet heartbeat', 'kube-node-lease 命名空间中 Lease 的 renewTime。它记录 kubelet 的心跳')}>
             ♥ {age(renew, now)}
           </span>
         )}

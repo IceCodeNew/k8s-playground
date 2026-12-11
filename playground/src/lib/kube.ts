@@ -74,8 +74,8 @@ export function authRows(identity: Identity = 'admin'): Row[] {
     return [{ key: 'Authorization', value: `Bearer ${identity.token}`, hint: t(`${identity.label} のトークン`, `${identity.label}'s token`, `${identity.label} 的令牌`) }];
   const hint: Record<IdentityId, string> = {
     admin: t('admin (system:masters) のデモ用トークン。k3s/tokens.csv', 'Demo token for admin (system:masters). k3s/tokens.csv', 'admin（system:masters）的演示令牌。k3s/tokens.csv'),
-    alice: t('alice (developers グループ: demo で edit) のデモ用トークン', 'Demo token for alice (developers group: edit in demo)', 'alice 的演示令牌（developers 组，在 demo 名字空间中有 edit 权限）'),
-    bob: t('bob (viewers グループ: demo で view) のデモ用トークン', 'Demo token for bob (viewers group: view in demo)', 'bob 的演示令牌（viewers 组，在 demo 名字空间中有 view 权限）'),
+    alice: t('alice (developers グループ: demo で edit) のデモ用トークン', 'Demo token for alice (developers group: edit in demo)', 'alice 的演示令牌（developers 组，在 demo 命名空间中有 edit 权限）'),
+    bob: t('bob (viewers グループ: demo で view) のデモ用トークン', 'Demo token for bob (viewers group: view in demo)', 'bob 的演示令牌（viewers 组，在 demo 命名空间中有 view 权限）'),
   };
   return [{ key: 'Authorization', value: `Bearer ${config.tokens[identity]}`, hint: hint[identity] }];
 }

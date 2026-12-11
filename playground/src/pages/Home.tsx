@@ -321,7 +321,7 @@ function ResetTools() {
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const run = async (what: 'reset' | 'nodes/reset') => {
-    if (what === 'reset' && !window.confirm(t('demo 名前空間に作ったものと CRD websites.example.com を削除します。よいですか?', 'This deletes what you created in the demo namespace and the CRD websites.example.com. Continue?', '将删除 demo 名字空间中创建的资源，以及 CRD websites.example.com。是否继续？'))) return;
+    if (what === 'reset' && !window.confirm(t('demo 名前空間に作ったものと CRD websites.example.com を削除します。よいですか?', 'This deletes what you created in the demo namespace and the CRD websites.example.com. Continue?', '将删除 demo 命名空间中创建的资源，以及 CRD websites.example.com。是否继续？'))) return;
     setBusy(what);
     setResult(null);
     try {
@@ -350,7 +350,7 @@ function ResetTools() {
       <h3 className="mb-2 text-sm font-semibold text-slate-800">{t('元に戻す', 'Put things back', '还原')}</h3>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" small disabled={!!busy} onClick={() => void run('reset')}>
-          {busy === 'reset' ? t('片付け中…', 'Cleaning up…', '正在清理…') : t('demo 名前空間を片付ける', 'Clean up the demo namespace', '清理 demo 名字空间')}
+          {busy === 'reset' ? t('片付け中…', 'Cleaning up…', '正在清理…') : t('demo 名前空間を片付ける', 'Clean up the demo namespace', '清理 demo 命名空间')}
         </Button>
         <Button variant="secondary" small disabled={!!busy} onClick={() => void run('nodes/reset')}>
           {busy === 'nodes/reset' ? t('戻しています…', 'Restoring…', '正在恢复…') : t('ノードのラベル・taint を seed の値に戻す', 'Restore node labels / taints to seed values', '将节点标签与污点恢复为 seed 值')}
@@ -606,7 +606,7 @@ export function Home() {
             ]}
           />
         </Card>
-        <ClusterBoard title={t('いまのクラスタ (名前空間 demo の Pod)', 'The cluster right now (Pods in the demo namespace)', '当前集群（demo 名字空间中的 Pod）')} />
+        <ClusterBoard title={t('いまのクラスタ (名前空間 demo の Pod)', 'The cluster right now (Pods in the demo namespace)', '当前集群（demo 命名空间中的 Pod）')} />
       </Section>
 
       <Section title={t('kubectl でも確かめる', 'Check with kubectl too', '用 kubectl 验证')}>

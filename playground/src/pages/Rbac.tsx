@@ -76,7 +76,7 @@ const ACCESS_PRESETS: AccessPreset[] = [
     explain: {
       ja: '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope"。RoleBinding は名前空間の中にしか効かない',
       en: '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope". A RoleBinding only works inside its namespace',
-      'zh-CN': '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope"。RoleBinding 只在其名字空间内生效。',
+      'zh-CN': '403 "nodes is forbidden: User \"alice\" cannot list resource \"nodes\" in API group \"\" at the cluster scope"。RoleBinding 只在其命名空间内生效。',
     },
     path: kpath(RES.nodes),
   },
@@ -440,7 +440,7 @@ export function Rbac() {
             {t(
               '403 の message には User 名・動詞・リソース・API グループ・名前空間 (または at the cluster scope) が全部入っているので、どの Role を足せばよいかが読み取れます。',
               'A 403 message carries the user, verb, resource, API group and namespace (or “at the cluster scope”), so it tells you which Role is missing.',
-              '403 的 message 包含用户名、动词、资源、API 组和名字空间（或 at the cluster scope），据此可以判断缺少哪个 Role。',
+              '403 的 message 包含用户名、动词、资源、API 组和命名空间（或 at the cluster scope），据此可以判断缺少哪个 Role。',
             )}
           </p>
         </Callout>
@@ -460,7 +460,7 @@ export function Rbac() {
           <Field label="group" hint={t('core は空', 'empty for core', '核心 API 组留空')}>
             <input className={`${inputBase} w-full`} value={group} onChange={(e) => setGroup(e.target.value)} />
           </Field>
-          <Field label="namespace" hint={t('空ならクラスタ全体', 'empty = cluster scope', '名字空间留空表示集群作用域')}>
+          <Field label="namespace" hint={t('空ならクラスタ全体', 'empty = cluster scope', '命名空间留空表示集群作用域')}>
             <input className={`${inputBase} w-full`} value={namespace} onChange={(e) => setNamespace(e.target.value)} />
           </Field>
         </div>
@@ -610,7 +610,7 @@ export function Rbac() {
             '用户 alice 和 bob 在 Kubernetes 之外定义，本实验使用令牌文件。ServiceAccount 是 Kubernetes API 对象。创建 ServiceAccount 后，通过 TokenRequest 签发令牌，再用令牌调用 API。',
           )}
         </p>
-        <Expectation ok>{t('201。名前空間 demo に ServiceAccount reader ができる (409 ならもうある)', '201. ServiceAccount reader appears in demo (409 means it already exists)', '201。名字空间 demo 中创建了 ServiceAccount reader。若返回 409，表示该对象已存在。')}</Expectation>
+        <Expectation ok>{t('201。名前空間 demo に ServiceAccount reader ができる (409 ならもうある)', '201. ServiceAccount reader appears in demo (409 means it already exists)', '201。命名空间 demo 中创建了 ServiceAccount reader。若返回 409，表示该对象已存在。')}</Expectation>
         <HttpExchange
           spec={kubeSpec({ label: t('ServiceAccount reader を作成', 'Create ServiceAccount reader', '创建 ServiceAccount reader'), method: 'POST', path: kpath(RES.serviceaccounts), params: [FM], body: { apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'reader' } } })}
           runId={sa.runId}
@@ -693,13 +693,13 @@ export function Rbac() {
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">403 Forbidden</td>
-                <td className="py-1.5 pr-2">{t('誰かは分かったが RBAC が許していない。message に User / 動詞 / リソース / 名前空間が入る', 'Known caller, but RBAC does not allow it. The message names user / verb / resource / namespace', '已识别调用者，但 RBAC 不允许该操作。message 中包含用户、动词、资源、名字空间。')}</td>
+                <td className="py-1.5 pr-2">{t('誰かは分かったが RBAC が許していない。message に User / 動詞 / リソース / 名前空間が入る', 'Known caller, but RBAC does not allow it. The message names user / verb / resource / namespace', '已识别调用者，但 RBAC 不允许该操作。message 中包含用户、动词、资源、命名空间。')}</td>
                 <td className="py-1.5">{t('必要なルールを持つ Role を RoleBinding で付ける (権限のある人が)', 'Have someone with permission bind a Role with the needed rule', '由具备权限的用户通过 RoleBinding 绑定包含所需规则的 Role')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">404 NotFound</td>
                 <td className="py-1.5 pr-2">{t('認可は通ったが、オブジェクトがない', 'Authorized, but the object does not exist', '鉴权通过，但对象不存在。')}</td>
-                <td className="py-1.5">{t('名前と名前空間を確かめる', 'Check the name and namespace', '检查名称和名字空间。')}</td>
+                <td className="py-1.5">{t('名前と名前空間を確かめる', 'Check the name and namespace', '检查名称和命名空间。')}</td>
               </tr>
               <tr className="align-top">
                 <td className="py-1.5 pr-2 font-mono">422 Invalid</td>

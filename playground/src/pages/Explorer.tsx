@@ -102,7 +102,7 @@ const PRESETS: Preset[] = [
     explain: {
       ja: '200。Node は名前空間を持たないので URL に /namespaces/… が無い。列は Name, Status, Roles, Age, Version, Internal-IP, External-IP, OS-Image, Kernel-Version, Container-Runtime',
       en: '200. Nodes have no namespace, so the URL has no /namespaces/…. Columns: Name, Status, Roles, Age, Version, Internal-IP, External-IP, OS-Image, Kernel-Version, Container-Runtime',
-      'zh-CN': '200。Node 没有名字空间，因此 URL 中没有 /namespaces/…。列为 Name、Status、Roles、Age、Version、Internal-IP、External-IP、OS-Image、Kernel-Version、Container-Runtime',
+      'zh-CN': '200。Node 没有命名空间，因此 URL 中没有 /namespaces/…。列为 Name、Status、Roles、Age、Version、Internal-IP、External-IP、OS-Image、Kernel-Version、Container-Runtime',
     },
     group: '',
     resource: 'nodes',
@@ -485,7 +485,7 @@ export function Explorer() {
                   {selected.kind} <span className="text-slate-400">({gv(selected)})</span>
                 </div>
               </Field>
-              <Field label={t('名前空間', 'Namespace', '名字空间')} hint={selected.namespaced ? undefined : t('クラスタスコープなので使わない', 'Cluster-scoped: not used', '此资源属于集群作用域，无需填写名字空间')}>
+              <Field label={t('名前空間', 'Namespace', '命名空间')} hint={selected.namespaced ? undefined : t('クラスタスコープなので使わない', 'Cluster-scoped: not used', '此资源属于集群作用域，无需填写命名空间')}>
                 <input
                   className={inputClass}
                   value={namespace}
@@ -585,7 +585,7 @@ export function Explorer() {
                   <thead>
                     <tr className="border-b border-slate-200 text-left text-slate-500">
                       <th className="py-1 pr-3">{t('name', 'name', '名称')}</th>
-                      {selected.namespaced && <th className="py-1 pr-3">{t('namespace', 'namespace', '名字空间')}</th>}
+                      {selected.namespaced && <th className="py-1 pr-3">{t('namespace', 'namespace', '命名空间')}</th>}
                       <th className="py-1 pr-3">{t('age', 'age', '创建时长')}</th>
                       <th className="py-1">{t('labels', 'labels', '标签')}</th>
                     </tr>
@@ -801,13 +801,13 @@ export function Explorer() {
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono break-all">403 … at the cluster scope</td>
-                <td className="py-1.5 pr-2">{t('名前空間の RoleBinding しか持たない人がクラスタスコープの種類 (Node など) を読もうとした', 'Someone with only a namespaced RoleBinding tried to read a cluster-scoped type (such as Nodes)', '只拥有名字空间级 RoleBinding 的人尝试读取集群作用域的类型（如 Node）')}</td>
+                <td className="py-1.5 pr-2">{t('名前空間の RoleBinding しか持たない人がクラスタスコープの種類 (Node など) を読もうとした', 'Someone with only a namespaced RoleBinding tried to read a cluster-scoped type (such as Nodes)', '只拥有命名空间级 RoleBinding 的人尝试读取集群作用域的类型（如 Node）')}</td>
                 <td className="py-1.5">{t('ClusterRoleBinding が要る', 'Needs a ClusterRoleBinding', '需要 ClusterRoleBinding')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">404 pods "nope" not found</td>
                 <td className="py-1.5 pr-2">{t('種類は正しいが、その名前のオブジェクトが無い (Status の details に name と kind)', 'The type is right but no object has that name (details carry name and kind)', '类型正确，但不存在该名称的对象（Status 的 details 中包含 name 和 kind）')}</td>
-                <td className="py-1.5">{t('名前と名前空間を確かめる', 'Check the name and namespace', '检查名称和名字空间')}</td>
+                <td className="py-1.5">{t('名前と名前空間を確かめる', 'Check the name and namespace', '检查名称和命名空间')}</td>
               </tr>
               <tr className="border-b border-slate-100 align-top">
                 <td className="py-1.5 pr-2 font-mono">404 the server could not find the requested resource</td>

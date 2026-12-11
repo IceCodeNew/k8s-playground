@@ -430,7 +430,7 @@ export function ReplicaSets() {
           <Button variant="secondary" onClick={() => void cleanup()}>
             {t('後片付け', 'Clean up', '清理')}
           </Button>
-          <span className="text-slate-600">{t('demo の ReplicaSet rs-demo (とその Pod) と Pod rs-stray を削除する', 'Deletes ReplicaSet rs-demo (and its Pods) and Pod rs-stray in demo', '删除 demo 名字空间中的 ReplicaSet rs-demo（及其 Pod）和 Pod rs-stray')}</span>
+          <span className="text-slate-600">{t('demo の ReplicaSet rs-demo (とその Pod) と Pod rs-stray を削除する', 'Deletes ReplicaSet rs-demo (and its Pods) and Pod rs-stray in demo', '删除 demo 命名空间中的 ReplicaSet rs-demo（及其 Pod）和 Pod rs-stray')}</span>
           {cleanMsg && <span className="font-mono text-xs">{cleanMsg}</span>}
         </div>
       </Card>

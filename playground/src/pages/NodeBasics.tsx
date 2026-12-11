@@ -125,7 +125,7 @@ const FIELDS: FieldRow[] = [
 
 const GET_PRESETS: Preset[] = [
   { id: 'get', ok: true, title: { ja: 'admin で Node を 1 つ GET', en: 'GET one Node as admin', 'zh-CN': '以 admin 身份 GET 单个 Node' }, explain: { ja: '200 で Node が返る。ラベル・spec・status (capacity / allocatable / conditions / addresses / nodeInfo / images) が全部入っている', en: '200 with the Node: labels, spec and status (capacity / allocatable / conditions / addresses / nodeInfo / images)', 'zh-CN': '返回 200，响应体为 Node，包含标签、spec 和 status（capacity、allocatable、conditions、addresses、nodeInfo、images）' } },
-  { id: 'alice', ok: false, title: { ja: 'alice で GET', en: 'GET as alice', 'zh-CN': '以 alice 身份 GET Node' }, explain: { ja: '403 Forbidden "nodes \\"worker-1\\" is forbidden: User \\"alice\\" cannot get resource \\"nodes\\" in API group \\"\\" at the cluster scope"。Node はクラスタ全体のオブジェクトで、demo の RoleBinding (edit) では読めない', en: '403 Forbidden "nodes \\"worker-1\\" is forbidden: User \\"alice\\" cannot get resource \\"nodes\\" in API group \\"\\" at the cluster scope". Nodes are cluster-scoped; the edit RoleBinding in demo does not cover them', 'zh-CN': '403 Forbidden "nodes "worker-1" is forbidden: User "alice" cannot get resource "nodes" in API group "" at the cluster scope"。Node 的作用域是整个集群，demo 名字空间中的 edit RoleBinding 无法授予访问权限' } },
+  { id: 'alice', ok: false, title: { ja: 'alice で GET', en: 'GET as alice', 'zh-CN': '以 alice 身份 GET Node' }, explain: { ja: '403 Forbidden "nodes \\"worker-1\\" is forbidden: User \\"alice\\" cannot get resource \\"nodes\\" in API group \\"\\" at the cluster scope"。Node はクラスタ全体のオブジェクトで、demo の RoleBinding (edit) では読めない', en: '403 Forbidden "nodes \\"worker-1\\" is forbidden: User \\"alice\\" cannot get resource \\"nodes\\" in API group \\"\\" at the cluster scope". Nodes are cluster-scoped; the edit RoleBinding in demo does not cover them', 'zh-CN': '403 Forbidden "nodes "worker-1" is forbidden: User "alice" cannot get resource "nodes" in API group "" at the cluster scope"。Node 的作用域是整个集群，demo 命名空间中的 edit RoleBinding 无法授予访问权限' } },
   { id: 'missing', ok: false, title: { ja: '無いノード worker-9', en: 'Missing node worker-9', 'zh-CN': '不存在的节点 worker-9' }, explain: { ja: '404 NotFound "nodes \\"worker-9\\" not found"', en: '404 NotFound "nodes \\"worker-9\\" not found"', 'zh-CN': '404 NotFound "nodes \\"worker-9\\" not found"' } },
 ];
 
@@ -139,7 +139,7 @@ type KubeletPreset = Preset & { path: string; alice?: boolean };
 const KUBELET_PRESETS: KubeletPreset[] = [
   { id: 'healthz', path: 'healthz', ok: true, title: { ja: 'healthz', en: 'healthz', 'zh-CN': 'healthz' }, explain: { ja: '200 text/plain "ok"。?verbose を付けると ping / log / syncloop / device-plugin の各チェックが並ぶ', en: '200 text/plain "ok". Add ?verbose to see the ping / log / syncloop / device-plugin checks', 'zh-CN': '返回 200 text/plain "ok"。加上 ?verbose 可查看 ping、log、syncloop 和 device-plugin 检查结果' } },
   { id: 'configz', path: 'configz', ok: true, title: { ja: 'configz (kubelet の設定)', en: 'configz (kubelet config)', 'zh-CN': 'configz（kubelet 配置）' }, explain: { ja: '200 で {"kubeletconfig": {kind: KubeletConfiguration, …}}。maxPods 110、nodeStatusUpdateFrequency 10s、nodeStatusReportFrequency 5m0s、nodeLeaseDurationSeconds 40 など', en: '200 with {"kubeletconfig": {kind: KubeletConfiguration, …}}: maxPods 110, nodeStatusUpdateFrequency 10s, nodeStatusReportFrequency 5m0s, nodeLeaseDurationSeconds 40, …', 'zh-CN': '返回 200，响应体为 {"kubeletconfig": {kind: KubeletConfiguration, …}}，其中包括 maxPods 110、nodeStatusUpdateFrequency 10s、nodeStatusReportFrequency 5m0s、nodeLeaseDurationSeconds 40 等' } },
-  { id: 'pods', path: 'pods', ok: true, title: { ja: 'pods (kubelet が持つ Pod)', en: 'pods (the kubelet’s Pods)', 'zh-CN': 'pods（此 kubelet 上的 Pod）' }, explain: { ja: '200 で PodList。このノードの kubelet が動かしている Pod だけ、全 namespace 分 (kube-system も)', en: '200 with a PodList: only the Pods this kubelet runs, from every namespace (kube-system too)', 'zh-CN': '返回 200，响应体为 PodList，仅包含此 kubelet 运行的 Pod，覆盖所有名字空间（包括 kube-system）' } },
+  { id: 'pods', path: 'pods', ok: true, title: { ja: 'pods (kubelet が持つ Pod)', en: 'pods (the kubelet’s Pods)', 'zh-CN': 'pods（此 kubelet 上的 Pod）' }, explain: { ja: '200 で PodList。このノードの kubelet が動かしている Pod だけ、全 namespace 分 (kube-system も)', en: '200 with a PodList: only the Pods this kubelet runs, from every namespace (kube-system too)', 'zh-CN': '返回 200，响应体为 PodList，仅包含此 kubelet 运行的 Pod，覆盖所有命名空间（包括 kube-system）' } },
   { id: 'stats', path: 'stats/summary', ok: true, title: { ja: 'stats/summary (使用量)', en: 'stats/summary (usage)', 'zh-CN': 'stats/summary（资源用量）' }, explain: { ja: '200 で JSON。node.cpu.usageNanoCores・memory.workingSetBytes・fs・rlimit と、pods[] ごとの使用量。requests ではなく「実際に使っている量」', en: '200 with JSON: node.cpu.usageNanoCores, memory.workingSetBytes, fs, rlimit, and usage per pods[]. Actual usage, not requests', 'zh-CN': '返回 200 和 JSON，包含 node.cpu.usageNanoCores、memory.workingSetBytes、fs、rlimit 和 pods[] 中各 Pod 的实际用量。requests 不计入此处的用量' } },
   { id: 'resource', path: 'metrics/resource', ok: true, title: { ja: 'metrics/resource', en: 'metrics/resource', 'zh-CN': 'metrics/resource' }, explain: { ja: '200 で Prometheus 形式のテキスト (node_cpu_usage_seconds_total, pod_memory_working_set_bytes …)。metrics-server が集める元 (この環境では metrics-server は無効)', en: '200 with Prometheus text (node_cpu_usage_seconds_total, pod_memory_working_set_bytes …): what metrics-server scrapes (metrics-server is disabled here)', 'zh-CN': '返回 200 和 Prometheus 文本（node_cpu_usage_seconds_total、pod_memory_working_set_bytes 等）。metrics-server 会抓取此端点的数据（此集群已禁用 metrics-server）' } },
   { id: 'spec', path: 'spec', ok: false, title: { ja: 'spec (無いパス)', en: 'spec (no such path)', 'zh-CN': 'spec（路径不存在）' }, explain: { ja: '404 text/plain "404 page not found"。kube の Status ではなく kubelet 自身の 404 がそのまま返る', en: '404 text/plain "404 page not found": not a kube Status but the kubelet’s own 404, passed through', 'zh-CN': '返回 404 text/plain "404 page not found"。API 服务器直接转发 kubelet 的 404 响应，响应体是纯文本' } },
@@ -203,7 +203,7 @@ export function NodeBasics() {
   const kp = KUBELET_PRESETS.find((p) => p.id === kubeletId) ?? KUBELET_PRESETS[0];
   const kubeletSpec = kubeSpec({ label: t(`${kubeletNode} の kubelet に ${kp.path}`, `${kp.path} on ${kubeletNode}’s kubelet`, `访问 ${kubeletNode} 上 kubelet 的 ${kp.path}`), path: kpath(RES.nodes, kubeletNode, `proxy/${kp.path}`), identity: kp.alice ? 'alice' : 'admin', to: `kubelet/${kubeletNode}` });
   const allocSpec = kubeSpec({
-    label: t(`${allocNode} 上の Pod (全 namespace)`, `Pods on ${allocNode} (all namespaces)`, `列出 ${allocNode} 上的 Pod（所有名字空间）`),
+    label: t(`${allocNode} 上の Pod (全 namespace)`, `Pods on ${allocNode} (all namespaces)`, `列出 ${allocNode} 上的 Pod（所有命名空间）`),
     path: '/api/v1/pods',
     params: [{ key: 'fieldSelector', value: `spec.nodeName=${allocNode},status.phase!=Succeeded,status.phase!=Failed`, hint: t('kubectl describe node が送るのと同じ条件 (終わった Pod は数えない)', 'The same filter kubectl describe node sends (finished Pods do not count)', '使用与 kubectl describe node 相同的筛选条件，排除已结束的 Pod') }],
   });
@@ -447,7 +447,7 @@ export function NodeBasics() {
               <code>kubectl describe node</code> GETs the Node, then fetches that node’s Pods from <strong>every namespace</strong> with a <code>fieldSelector</code>, sums the containers’ <strong>requests</strong> and compares them with allocatable. The scheduler also decides “does it fit” from these summed requests (not actual usage).
             </>,
             <>
-              <code>kubectl describe node</code> 先用 GET 读取 Node，再用 <code>fieldSelector</code> 从<strong>所有名字空间</strong>查询该节点上的 Pod。它汇总容器的 <strong>requests</strong>，再与 allocatable 对比。调度器也根据 requests 的总和判断可用资源是否足够。
+              <code>kubectl describe node</code> 先用 GET 读取 Node，再用 <code>fieldSelector</code> 从<strong>所有命名空间</strong>查询该节点上的 Pod。它汇总容器的 <strong>requests</strong>，再与 allocatable 对比。调度器也根据 requests 的总和判断可用资源是否足够。
             </>,
           )}
         </p>
@@ -508,7 +508,7 @@ export function NodeBasics() {
           {t(
             'kubelet は 2 つの方法で「生きている」と伝えます。kube-node-lease namespace の Lease (ノードと同じ名前) の renewTime を約 10 秒ごとに更新し、Node の status は変化があったとき、何も無ければ約 5 分ごと (nodeStatusReportFrequency 5m0s) にだけ書きます。Node を毎回書き直すより小さな Lease の方が API サーバーに優しいからです。',
             'The kubelet says “alive” in two ways: it renews renewTime on a Lease (same name as the node) in the kube-node-lease namespace about every 10 s, and writes Node status only when something changes or otherwise about every 5 min (nodeStatusReportFrequency 5m0s). A small Lease is cheaper for the API server than rewriting the Node each time.',
-            'kubelet 约每 10 秒更新一次 kube-node-lease 名字空间中同名 Lease 的 renewTime。当节点状态有变化时，kubelet 会写入 Node 的 status，否则约每 5 分钟写入一次（nodeStatusReportFrequency 5m0s）。更新小型 Lease 比每次重写 Node 更节省 API 服务器的资源。',
+            'kubelet 约每 10 秒更新一次 kube-node-lease 命名空间中同名 Lease 的 renewTime。当节点状态有变化时，kubelet 会写入 Node 的 status，否则约每 5 分钟写入一次（nodeStatusReportFrequency 5m0s）。更新小型 Lease 比每次重写 Node 更节省 API 服务器的资源。',
           )}
         </p>
         <Card>
@@ -609,7 +609,7 @@ export function NodeBasics() {
             </thead>
             <tbody>
               {[
-                ['403 cannot list resource "nodes" … at the cluster scope', t('Node はクラスタ全体のオブジェクト。namespace の RoleBinding では権限が届かない', 'Nodes are cluster-scoped; a namespace RoleBinding does not reach them', 'Node 的作用域是整个集群，名字空间内的 RoleBinding 无法授予对 Node 的访问权限'), t('ClusterRole + ClusterRoleBinding で nodes の get/list を与える', 'Grant get/list on nodes with a ClusterRole + ClusterRoleBinding', '使用 ClusterRole 和 ClusterRoleBinding 授予 nodes 的 get 和 list 权限')],
+                ['403 cannot list resource "nodes" … at the cluster scope', t('Node はクラスタ全体のオブジェクト。namespace の RoleBinding では権限が届かない', 'Nodes are cluster-scoped; a namespace RoleBinding does not reach them', 'Node 的作用域是整个集群，命名空间内的 RoleBinding 无法授予对 Node 的访问权限'), t('ClusterRole + ClusterRoleBinding で nodes の get/list を与える', 'Grant get/list on nodes with a ClusterRole + ClusterRoleBinding', '使用 ClusterRole 和 ClusterRoleBinding 授予 nodes 的 get 和 list 权限')],
                 ['403 cannot get resource "nodes/proxy"', t('kubelet への中継は nodes/proxy サブリソースの権限', 'Relaying to the kubelet needs the nodes/proxy subresource', '转发请求到 kubelet 需要 nodes/proxy 子资源的访问权限'), t('本当に必要な人にだけ与える (kubelet の全 API に届く)', 'Grant it only to those who really need it (it reaches the whole kubelet API)', '仅向确实需要的用户授予此权限，因为它可以访问 kubelet 的整个 API')],
                 ['404 nodes "worker-9" not found', t('そのノードは登録されていない (proxy でも同じ)', 'No such node is registered (same via proxy)', '未注册对应的节点（通过代理访问时也会报错）'), t('kubectl get nodes で名前を確かめる', 'Check names with kubectl get nodes', '用 kubectl get nodes 核对名称')],
                 ['404 page not found (text/plain)', t('kubelet にそのパスが無い。kubelet 自身の 404 がそのまま返る', 'The kubelet has no such path; its own 404 passes through', 'kubelet 没有该路径，API 服务器会直接转发 kubelet 的 404 响应'), t('healthz / configz / pods / stats/summary / metrics/resource を使う', 'Use healthz / configz / pods / stats/summary / metrics/resource', '使用 healthz、configz、pods、stats/summary 或 metrics/resource')],
@@ -635,7 +635,7 @@ export function NodeBasics() {
             <code>kubectl get node worker-1 -o yaml</code> — {t('Step 1 と同じ GET', 'the same GET as Step 1', '对应第 1 步的 GET 请求')}
           </li>
           <li>
-            <code>kubectl describe node worker-1</code> — {t('Node・その上の Pod (全 namespace)・Event・Lease を GET して Allocated resources を出す', 'GETs the Node, its Pods (all namespaces), Events and Lease, and prints Allocated resources', '通过 GET 获取 Node、该节点上所有名字空间的 Pod、Event 和 Lease，并输出 Allocated resources')}
+            <code>kubectl describe node worker-1</code> — {t('Node・その上の Pod (全 namespace)・Event・Lease を GET して Allocated resources を出す', 'GETs the Node, its Pods (all namespaces), Events and Lease, and prints Allocated resources', '通过 GET 获取 Node、该节点上所有命名空间的 Pod、Event 和 Lease，并输出 Allocated resources')}
           </li>
           <li>
             <code>kubectl get --raw /api/v1/nodes/worker-1/proxy/stats/summary</code> — {t('Step 3 と同じ node proxy', 'the same node proxy as Step 3', '对应第 3 步的节点代理请求')}

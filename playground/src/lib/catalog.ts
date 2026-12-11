@@ -22,7 +22,7 @@ export const IDENTITIES: Array<{ id: IdentityId; user: string; groups: string[];
     summary: {
       ja: 'developers グループ。demo 名前空間でだけ ClusterRole edit (RoleBinding developers-edit)。ノードや他の名前空間は見られない',
       en: 'In the developers group: ClusterRole edit in the demo namespace only (RoleBinding developers-edit). Cannot see nodes or other namespaces',
-      'zh-CN': '属于 developers 组。RoleBinding developers-edit 仅在 demo 名字空间内授予 ClusterRole edit，无法查看 Node 或其他名字空间',
+      'zh-CN': '属于 developers 组。RoleBinding developers-edit 仅在 demo 命名空间内授予 ClusterRole edit，无法查看 Node 或其他命名空间',
     },
   },
   {
@@ -32,7 +32,7 @@ export const IDENTITIES: Array<{ id: IdentityId; user: string; groups: string[];
     summary: {
       ja: 'viewers グループ。demo 名前空間でだけ ClusterRole view (RoleBinding viewers-view)。読むだけで、Secret は読めない',
       en: 'In the viewers group: ClusterRole view in the demo namespace only (RoleBinding viewers-view). Read-only, and cannot read Secrets',
-      'zh-CN': '属于 viewers 组。RoleBinding viewers-view 仅在 demo 名字空间内授予只读的 ClusterRole view，无法读取 Secret',
+      'zh-CN': '属于 viewers 组。RoleBinding viewers-view 仅在 demo 命名空间内授予只读的 ClusterRole view，无法读取 Secret',
     },
   },
 ];
@@ -130,7 +130,7 @@ export const KIND_INFO: Record<string, { what: Text; actor: Text }> = {
     what: { ja: 'Pod やプログラムのための ID', en: 'An identity for Pods and programs', 'zh-CN': '供 Pod 和程序使用的身份' },
     actor: { ja: 'TokenRequest API がトークンを発行する', en: 'The TokenRequest API issues its tokens', 'zh-CN': 'TokenRequest API 负责签发其令牌' },
   },
-  Role: { what: { ja: '名前空間の中で許す操作の一覧', en: 'A list of allowed operations within a namespace', 'zh-CN': '名字空间内允许的操作列表' }, actor: { ja: 'kube-apiserver の認可 (RBAC)', en: 'kube-apiserver authorization (RBAC)', 'zh-CN': '由 kube-apiserver 负责授权（RBAC）' } },
+  Role: { what: { ja: '名前空間の中で許す操作の一覧', en: 'A list of allowed operations within a namespace', 'zh-CN': '命名空间内允许的操作列表' }, actor: { ja: 'kube-apiserver の認可 (RBAC)', en: 'kube-apiserver authorization (RBAC)', 'zh-CN': '由 kube-apiserver 负责授权（RBAC）' } },
   RoleBinding: { what: { ja: 'Role (ClusterRole) を誰に与えるか', en: 'Who gets a Role (or ClusterRole)', 'zh-CN': '指定将某个 Role 或 ClusterRole 授予谁' }, actor: { ja: 'kube-apiserver の認可 (RBAC)', en: 'kube-apiserver authorization (RBAC)', 'zh-CN': '由 kube-apiserver 负责授权（RBAC）' } },
   CustomResourceDefinition: {
     what: { ja: '新しいリソースの種類を API に足す', en: 'Adds a new resource type to the API', 'zh-CN': '向 API 添加新的资源类型' },

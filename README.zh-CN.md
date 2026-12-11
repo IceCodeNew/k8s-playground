@@ -47,7 +47,7 @@ docker compose stop      # 只停止，保留集群状态
 docker compose logs -f playground   # playground 服务器的日志
 ```
 
-集群状态保存在 k3s 容器的匿名卷中。运行 `down` 后再运行 `up` 会启动全新的集群，给 `down` 加上 `-v` 还会删除旧卷。首页的 **清理 demo 名字空间**和**将节点标签与污点恢复为 seed 值**可在无需重启集群的情况下撤销更改。
+集群状态保存在 k3s 容器的匿名卷中。运行 `down` 后再运行 `up` 会启动全新的集群，给 `down` 加上 `-v` 还会删除旧卷。首页的 **清理 demo 命名空间**和**将节点标签与污点恢复为 seed 值**可在无需重启集群的情况下撤销更改。
 
 ## 界面
 
@@ -77,8 +77,8 @@ docker compose logs -f playground   # playground 服务器的日志
 | 用户 | 令牌 | 组 | 可以做什么 |
 | --- | --- | --- | --- |
 | admin | `admin-token` | system:masters | 任何操作（跳过 RBAC）。playground 服务器也使用这个身份 |
-| alice | `alice-token` | developers | 仅在 `demo` 名字空间中拥有 ClusterRole `edit` |
-| bob | `bob-token` | viewers | 仅在 `demo` 名字空间中拥有 ClusterRole `view`（不能读取 Secret） |
+| alice | `alice-token` | developers | 仅在 `demo` 命名空间中拥有 ClusterRole `edit` |
+| bob | `bob-token` | viewers | 仅在 `demo` 命名空间中拥有 ClusterRole `view`（不能读取 Secret） |
 | （无令牌） | — | — | 401：k3s 禁用了匿名访问 |
 
 使用 `kubectl` 时，只加 `--token=bob-token` 仍会以 `system:admin` 身份访问，因为 kubeconfig 中的管理员客户端证书会先完成认证。运行 `kubectl config set-credentials bob --token=bob-token` 添加用户，再运行 `kubectl --user=bob get secrets -n demo`，会收到 403。
@@ -107,11 +107,11 @@ docker compose logs -f playground   # playground 服务器的日志
 | 现象 | 原因与处理 |
 | --- | --- |
 | 出现**本页前提**提示框 | 页面需要 `web` Deployment（以及 Service）。点击**创建（会出现在 HTTP 跟踪中）**，也可以在**期望状态与控制回路**页面创建 |
-| `409 AlreadyExists` | 对象已存在。这也是一个实验。使用页面上的按钮删除，或清理 `demo` 名字空间 |
+| `409 AlreadyExists` | 对象已存在。这也是一个实验。使用页面上的按钮删除，或清理 `demo` 命名空间 |
 | Pod 一直处于 `ErrImagePull` | 集群从 Docker Hub 拉取镜像。检查网络 / Docker Hub 速率限制（`docker compose logs worker-1`） |
 | **节点设置（与初始设置的差异）** 中出现橙色单元格 | 节点标签 / 污点仍与 seed 值不同。按**还原初始设置** |
 | PVC 一直处于 `Pending` | local-path 在首次使用时绑定（`WaitForFirstConsumer`）。使用该 PVC 的 Pod 被调度后，PVC 才会绑定 |
-| 出现异常 | 使用首页的 **清理 demo 名字空间**，或执行 `docker compose down -v && docker compose up -d` 获得全新集群 |
+| 出现异常 | 使用首页的 **清理 demo 命名空间**，或执行 `docker compose down -v && docker compose up -d` 获得全新集群 |
 
 ## 菜单
 
@@ -156,9 +156,9 @@ docker compose logs -f playground   # playground 服务器的日志
 | worker-1 | `topology.kubernetes.io/zone=zone-a`、`disktype=ssd` | kubelet、kube-proxy、flannel |
 | worker-2 | `topology.kubernetes.io/zone=zone-b`、`disktype=hdd` | kubelet、kube-proxy、flannel |
 
-- `demo` 名字空间及两个 RoleBinding：`developers-edit`（组 `developers` → ClusterRole `edit`）和 `viewers-view`（组 `viewers` → ClusterRole `view`）— `k3s/manifests/playground-seed.yaml`
+- `demo` 命名空间及两个 RoleBinding：`developers-edit`（组 `developers` → ClusterRole `edit`）和 `viewers-view`（组 `viewers` → ClusterRole `view`）— `k3s/manifests/playground-seed.yaml`
 - `k3s/tokens.csv` 中的静态令牌（见“用户”）
-- playground 不预置其他内容（k3s 仍会在 `kube-system` 中安装自己的附加组件：CoreDNS 和 local-path 供应器，后者提供 StatefulSet 页面所用的默认 StorageClass）：用到的每个 Deployment、Service、CRD……都由用户从界面创建，**清理 demo 名字空间**会删除这些资源
+- playground 不预置其他内容（k3s 仍会在 `kube-system` 中安装自己的附加组件：CoreDNS 和 local-path 供应器，后者提供 StatefulSet 页面所用的默认 StorageClass）：用到的每个 Deployment、Service、CRD……都由用户从界面创建，**清理 demo 命名空间**会删除这些资源
 
 ## 工作原理
 
@@ -178,7 +178,7 @@ flowchart LR
 ```
 
 - 界面发送的所有内容都经过 playground 服务器，由它转发到 kube-apiserver（使用 k3s kubeconfig 中的 CA 校验 TLS），并将请求和响应记录到跟踪中。只允许以 kube-apiserver 和 NodePort 为目标
-- 服务器还会对 `demo` 名字空间、节点和节点 Lease 运行 informer（LIST + WATCH）。它为实时视图提供数据，并将看到的内容（Event、Pod 就绪状态、EndpointSlice 更新）转换为青绿色的跟踪行。实验运行时，这些行共享该实验的运行 ID，因此会出现在其时序图中
+- 服务器还会对 `demo` 命名空间、节点和节点 Lease 运行 informer（LIST + WATCH）。它为实时视图提供数据，并将看到的内容（Event、Pod 就绪状态、EndpointSlice 更新）转换为青绿色的跟踪行。实验运行时，这些行共享该实验的运行 ID，因此会出现在其时序图中
 - Website 控制器（`playground/server/controller.ts`）使用 ServiceAccount 令牌在服务器内运行，并像其他客户端一样被跟踪
 
 ```mermaid
@@ -251,7 +251,7 @@ npm run test:localization
 | --- | --- |
 | `docker-compose.yml` | 3 个 k3s 节点 + playground |
 | `k3s/tokens.csv` | 静态演示令牌（`--token-auth-file`） |
-| `k3s/manifests/playground-seed.yaml` | `demo` 名字空间和 RBAC，由 k3s 在启动时应用 |
+| `k3s/manifests/playground-seed.yaml` | `demo` 命名空间和 RBAC，由 k3s 在启动时应用 |
 | `k3s/seed/nodes.json` | **还原初始设置**使用的节点标签 / 污点 |
 | `playground/server/` | 中继 + 跟踪（`trace.ts`）、HTTPS 客户端（`kube.ts`）、informer（`informer.ts`）、Website 控制器（`controller.ts`）、管理路由 |
 | `playground/src/pages/` | 每个页面一个文件 |

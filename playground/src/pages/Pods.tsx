@@ -124,7 +124,7 @@ function ConditionTimeline({ pod }: { pod: K8sObject }) {
 // ---------- Step 2: 解剖 ----------
 type FieldRow = { path: string; what: Text; who: Text; get: (p: K8sObject) => unknown };
 const FIELDS: FieldRow[] = [
-  { path: 'metadata.name / generateName', what: { ja: '名前 (名前空間の中で一意)。generateName ならサーバーが接尾辞を足す', en: 'Name (unique in the namespace). With generateName the server adds a suffix', 'zh-CN': '名称（在名字空间内唯一）。使用 generateName 时，服务器会追加后缀' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' }, get: (p) => p.metadata.name },
+  { path: 'metadata.name / generateName', what: { ja: '名前 (名前空間の中で一意)。generateName ならサーバーが接尾辞を足す', en: 'Name (unique in the namespace). With generateName the server adds a suffix', 'zh-CN': '名称（在命名空间内唯一）。使用 generateName 时，服务器会追加后缀' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' }, get: (p) => p.metadata.name },
   { path: 'metadata.labels', what: { ja: 'Service や ReplicaSet が Pod を選ぶ目印。作成後も変えられる', en: 'Tags Services and ReplicaSets select Pods by. Changeable after creation', 'zh-CN': 'Service 和 ReplicaSet 根据这些标签选择 Pod。创建后可以修改' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' }, get: (p) => p.metadata.labels },
   { path: 'metadata.ownerReferences', what: { ja: '持ち主のコントローラ。素の Pod にはない = 消えても誰も作り直さない', en: 'The owning controller. A bare Pod has none = nobody recreates it', 'zh-CN': '负责管理该 Pod 的控制器。裸 Pod 没有属主，删除后不会重建' }, who: { ja: 'コントローラ', en: 'a controller', 'zh-CN': '控制器' }, get: (p) => p.metadata.ownerReferences ?? null },
   { path: 'spec.containers[]', what: { ja: '動かすコンテナ (image・args・ports …)。作成後に変えられるのは image だけ', en: 'Containers to run (image, args, ports …). Only image can change later', 'zh-CN': '要运行的容器（镜像、args、端口等）。之后只能修改 image' }, who: { ja: 'あなた', en: 'you', 'zh-CN': '用户' }, get: (p) => p.spec?.containers?.map((c) => `${c.name}: ${c.image ?? ''}`) },
@@ -739,7 +739,7 @@ export function Pods() {
               {t(
                 'demo の、名前が pod- で始まり持ち主のいない Pod だけを gracePeriodSeconds=0 で消す: ',
                 'Deletes only Pods in demo whose name starts with pod- and that have no owner, with gracePeriodSeconds=0: ',
-                '仅删除 demo 名字空间中名称以 pod- 开头且没有属主的 Pod，使用 gracePeriodSeconds=0：',
+                '仅删除 demo 命名空间中名称以 pod- 开头且没有属主的 Pod，使用 gracePeriodSeconds=0：',
               )}
               <span className="font-mono">{names.join(', ') || '—'}</span>
             </span>

@@ -497,7 +497,7 @@ export function Containers() {
             <li>由该节点上的 kubelet 启动，并由 kubelet 将状态写入 status</li>
           </ul>
           <p>
-            本页在名字空间 demo 中创建名称以 <code>ctr-</code> 开头的小型 Pod，并在真实集群中验证：共享、初始化容器与边车容器、状态与原因（CrashLoopBackOff、OOMKilled）、command / args、QoS、调试容器，以及调整运行中容器的大小。
+            本页在命名空间 demo 中创建名称以 <code>ctr-</code> 开头的小型 Pod，并在真实集群中验证：共享、初始化容器与边车容器、状态与原因（CrashLoopBackOff、OOMKilled）、command / args、QoS、调试容器，以及调整运行中容器的大小。
           </p>
         </>,
       )}
@@ -764,7 +764,7 @@ export function Containers() {
               '200 with the Pod. With targetContainerName: web you see web’s processes: the log (Step 3, pick it as container) shows "1 root 0:00 /whoami --port=8080 --name=duo" in ps, and ls /proc/1/root/ lists web’s filesystem. READY stays 3/3 (ephemeral containers are not counted)',
               '返回 200 和 Pod。使用 targetContainerName: web 时可以看到 web 的进程：日志（第 3 步中将它选为 container）的 ps 输出 "1 root 0:00 /whoami --port=8080 --name=duo"，ls /proc/1/root/ 列出 web 的文件系统。READY 保持 3/3（临时容器不计入）',
             )}
-          {debugPreset === 'wget' && t('200。ログに whoami の JSON ("host":"localhost:8080"、remoteAddr 127.0.0.1:…) = 同じネットワーク名前空間', '200. Its log shows whoami’s JSON ("host":"localhost:8080", remoteAddr 127.0.0.1:…): the same network namespace', '200。其日志中有 whoami 的 JSON（"host":"localhost:8080"，remoteAddr 127.0.0.1:…）：它们共享同一网络名字空间')}
+          {debugPreset === 'wget' && t('200。ログに whoami の JSON ("host":"localhost:8080"、remoteAddr 127.0.0.1:…) = 同じネットワーク名前空間', '200. Its log shows whoami’s JSON ("host":"localhost:8080", remoteAddr 127.0.0.1:…): the same network namespace', '200。其日志中有 whoami 的 JSON（"host":"localhost:8080"，remoteAddr 127.0.0.1:…）：它们共享同一网络命名空间')}
           {debugPreset === 'change' &&
             t(
               `422 Invalid "Pod \\"ctr-duo\\" is invalid: spec.ephemeralContainers: Forbidden: existing ephemeral containers \\"${existingEph[0]?.name ?? debugName}\\" may not be changed" と差分。消すこともできない ("may not be removed")。Pod を消すまで残る`,

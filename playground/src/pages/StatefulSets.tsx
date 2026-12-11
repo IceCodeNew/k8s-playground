@@ -417,7 +417,7 @@ export function StatefulSets() {
                   <p>
                     StatefulSet 为 Pod 提供带序号的名称——<strong>db-0、db-1、db-2 …</strong>——并为每个序号提供一个 <strong>PersistentVolumeClaim（PVC，存储请求）</strong>。Pod 消失后，该序号的 Pod 会以相同名称和相同 PVC 重建。它适用于数据库这类“哪个 Pod 是谁”很重要的应用。
                   </p>
-                  <p>本页在名字空间 demo 中创建：</p>
+                  <p>本页在命名空间 demo 中创建：</p>
                   <ul>
                     <li>
                       headless Service <code>db</code>

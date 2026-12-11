@@ -610,7 +610,7 @@ export function RelationMap() {
           <p>Each kind of line has a fixed answer to “who writes it, who acts on it, and when is it evaluated”. Click boxes and lines to see it.</p>
         </>,
         <>
-          <p>关系图根据 demo 名字空间中的实时状态，绘制资源之间的<strong>多对多关系</strong>。图中有 4 类连线。</p>
+          <p>关系图根据 demo 命名空间中的实时状态，绘制资源之间的<strong>多对多关系</strong>。图中有 4 类连线。</p>
           <ul>
             <li>子对象通过所有者引用（ownerReferences）指向所有者</li>
             <li>标签选择算符根据标签筛选 Pod，每次重新计算匹配关系</li>
@@ -661,7 +661,7 @@ export function RelationMap() {
                   <p className="mt-1">Service web and PDB web select the Pods of both web and web-canary.</p>
                 </>,
                 <>
-                  <p>demo 名字空间几乎为空，图中主要是节点。创建以下示例资源后即可查看多对多关系。</p>
+                  <p>demo 命名空间几乎为空，图中主要是节点。创建以下示例资源后即可查看多对多关系。</p>
                   <ul className="mt-1 list-disc pl-5">
                     <li>Deployment web（3 个 Pod）</li>
                     <li>Service web（app=web）</li>
@@ -723,7 +723,7 @@ export function RelationMap() {
               className="w-full"
               style={{ minWidth: Math.min(lay.width, 640) }}
               role="img"
-              aria-label={t('demo 名前空間のオブジェクトとつながり', 'Objects in the demo namespace and their links', 'demo 名字空间中的对象及其关系')}
+              aria-label={t('demo 名前空間のオブジェクトとつながり', 'Objects in the demo namespace and their links', 'demo 命名空间中的对象及其关系')}
               onClick={() => setSel(null)}
             >
               <defs>

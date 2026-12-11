@@ -318,7 +318,7 @@ export function Jobs() {
                       <strong>CronJob</strong> 只按照时间表（cron 格式）创建 Job。CronJob → Job → Pod，各层由不同的控制器（cronjob-controller、job-controller）逐级创建
                     </li>
                   </ul>
-                  <p>本页在名字空间 demo 中实际运行这两种资源。</p>
+                  <p>本页在命名空间 demo 中实际运行这两种资源。</p>
         </>,
       )}
     >

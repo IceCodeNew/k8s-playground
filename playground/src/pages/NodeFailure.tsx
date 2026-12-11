@@ -176,7 +176,7 @@ export function NodeFailure() {
           {t(
             `各ノードの kubelet は kube-node-lease の Lease を約 10 秒ごとに更新する (leaseDurationSeconds 40)。${STALE_SECONDS} 秒より古いと赤くする。`,
             `Each kubelet renews its Lease in kube-node-lease about every 10 s (leaseDurationSeconds 40). Red when older than ${STALE_SECONDS} s.`,
-            `每个 kubelet 约每 10 秒在 kube-node-lease 名字空间中续约一次自己的 Lease（leaseDurationSeconds 为 40）。距上次续约超过 ${STALE_SECONDS} 秒时以红色显示。`,
+            `每个 kubelet 约每 10 秒在 kube-node-lease 命名空间中续约一次自己的 Lease（leaseDurationSeconds 为 40）。距上次续约超过 ${STALE_SECONDS} 秒时以红色显示。`,
           )}
         </Note>
       </Section>

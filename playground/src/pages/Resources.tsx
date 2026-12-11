@@ -391,7 +391,7 @@ export function Resources() {
           <Field label={t('リソース (複数形)', 'Resource (plural)', '资源（复数形式）')}>
             <input className={inputClass} value={form.resource} onChange={(e) => setForm({ ...form, resource: e.target.value.trim() })} />
           </Field>
-          <Field label={t('名前空間付き?', 'Namespaced?', '属于名字空间？')}>
+          <Field label={t('名前空間付き?', 'Namespaced?', '属于命名空间？')}>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.namespaced} onChange={(e) => setForm({ ...form, namespaced: e.target.checked })} />
               <input className={`${inputBase} w-28`} disabled={!form.namespaced} value={form.namespace} onChange={(e) => setForm({ ...form, namespace: e.target.value.trim() })} />
@@ -438,7 +438,7 @@ export function Resources() {
             className="mt-2"
             items={[
               t('core は /api/v1、それ以外は /apis/<group>/<version>', 'core is /api/v1, everything else /apis/<group>/<version>', '核心组使用 /api/v1，其他组使用 /apis/<group>/<version>'),
-              t('名前空間付きなら /namespaces/<ns>', 'Namespaced kinds add /namespaces/<ns>', '名字空间级资源的路径包含 /namespaces/<ns>'),
+              t('名前空間付きなら /namespaces/<ns>', 'Namespaced kinds add /namespaces/<ns>', '命名空间级资源的路径包含 /namespaces/<ns>'),
               t('名前を付けると 1 件、付けないと一覧', 'With a name you get one object, without it a list', '指定名称则获取单个对象，留空则获取列表'),
               t('サブリソースは名前のあと', 'Subresources come after the name', '子资源写在名称后面'),
             ]}
@@ -583,7 +583,7 @@ export function Resources() {
         <Card>
           <FieldList
             rows={[
-              { term: '404 NotFound pods "nope" not found', desc: t('パスは正しいが、その名前のオブジェクトが無い', 'The path is valid, but no object has that name', '路径有效，但没有该名称的对象'), meta: fixMeta(t('名前・名前空間を確かめる (一覧を GET)', 'Check the name and namespace (GET the list)', '核对名称和名字空间（用 GET 读取列表）')) },
+              { term: '404 NotFound pods "nope" not found', desc: t('パスは正しいが、その名前のオブジェクトが無い', 'The path is valid, but no object has that name', '路径有效，但没有该名称的对象'), meta: fixMeta(t('名前・名前空間を確かめる (一覧を GET)', 'Check the name and namespace (GET the list)', '核对名称和命名空间（用 GET 读取列表）')) },
               {
                 term: '404 the server could not find the requested resource',
                 desc: t('グループ/バージョンは知っているが、リソース名かバージョンが無い', 'The group is known, but the resource name or version is not', 'API 组已注册，但资源名或版本不存在'),

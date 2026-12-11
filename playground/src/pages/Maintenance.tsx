@@ -105,7 +105,7 @@ function DrainTool() {
         <Button variant="secondary" small onClick={() => void send(cordonSpec('worker-2', false))}>
           {t('uncordon', 'Uncordon', '恢复调度（uncordon）')}
         </Button>
-        <span className="text-xs text-slate-500">{t(`いま worker-2 にある demo の Pod: ${onNode.length}`, `demo Pods on worker-2 now: ${onNode.length}`, `worker-2 上当前有 ${onNode.length} 个 demo 名字空间的 Pod`)}</span>
+        <span className="text-xs text-slate-500">{t(`いま worker-2 にある demo の Pod: ${onNode.length}`, `demo Pods on worker-2 now: ${onNode.length}`, `worker-2 上当前有 ${onNode.length} 个 demo 命名空间的 Pod`)}</span>
       </div>
       {results.length > 0 && (
         <Card>

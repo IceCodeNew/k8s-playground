@@ -84,7 +84,7 @@ const MEASURED: Array<{ who: string; reason: string; note: string; when: Text }>
   { who: 'kubelet', reason: 'Killing', note: 'Container whoami failed liveness probe, will be restarted', when: { ja: 'コンテナを止める', en: 'Stopping a container', 'zh-CN': '停止容器' } },
   { who: 'kubelet', reason: 'Failed', note: 'Error: configmap "app-config" not found', when: { ja: '名前の参照を解決できない', en: 'A name reference cannot be resolved', 'zh-CN': '找不到按名称引用的对象' } },
   { who: 'taint-eviction-controller', reason: 'TaintManagerEviction', note: 'Marking for deletion Pod demo/ssd-pod', when: { ja: 'NoExecute の taint で追い出す', en: 'Evicting for a NoExecute taint', 'zh-CN': '因 NoExecute 污点而驱逐 Pod' } },
-  { who: 'node-controller', reason: 'NodeNotReady', note: 'Node worker-2 status is now: NodeNotReady', when: { ja: 'ハートビートが途絶えた (default 名前空間)', en: 'Heartbeats stopped (default namespace)', 'zh-CN': '心跳中断（default 名字空间）' } },
+  { who: 'node-controller', reason: 'NodeNotReady', note: 'Node worker-2 status is now: NodeNotReady', when: { ja: 'ハートビートが途絶えた (default 名前空間)', en: 'Heartbeats stopped (default namespace)', 'zh-CN': '心跳中断（default 命名空间）' } },
 ];
 
 // ---------------------------------------------------------------------------
@@ -376,7 +376,7 @@ export function Events() {
                     </td>
                     <td className="px-2 py-1 font-mono whitespace-nowrap">
                       {r.kind}/{r.name}
-                      {r.namespace !== 'demo' && <span className="ml-1 text-[10px] text-violet-700">{t('ns ', 'ns ', '名字空间 ')}{r.namespace}</span>}
+                      {r.namespace !== 'demo' && <span className="ml-1 text-[10px] text-violet-700">{t('ns ', 'ns ', '命名空间 ')}{r.namespace}</span>}
                     </td>
                     <td className="px-2 py-1 break-all text-slate-700">{r.note}</td>
                     <td className="px-2 py-1 font-mono text-slate-500">{r.count ?? ''}</td>
@@ -531,12 +531,12 @@ export function Events() {
         </Card>
       </Step>
 
-      <Section title={t('Node の Event は default 名前空間にある', 'Node Events live in the default namespace', 'Node 的 Event 位于 default 名字空间')}>
+      <Section title={t('Node の Event は default 名前空間にある', 'Node Events live in the default namespace', 'Node 的 Event 位于 default 命名空间')}>
         <p className="text-sm text-slate-600">
           {t(
             'Node は名前空間を持たないので、Node についての Event は default 名前空間に書かれます。demo の Event をいくら探しても出てきません。',
             'Nodes have no namespace, so Events about Nodes are written to the default namespace. Searching demo’s Events never finds them.',
-            'Node 是集群作用域资源，所以 Kubernetes 把它的 Event 写入 default 名字空间。在 demo 名字空间中查不到这些 Event。',
+            'Node 是集群作用域资源，所以 Kubernetes 把它的 Event 写入 default 命名空间。在 demo 命名空间中查不到这些 Event。',
           )}
         </p>
         <Note>
@@ -549,7 +549,7 @@ export function Events() {
                 {nodeEvents.slice(0, 10).map((r) => (
                   <tr key={r.key} className="border-b border-slate-100 align-top">
                     <td className="py-1 pr-2 font-mono whitespace-nowrap text-slate-500">{r.ts ? new Date(r.ts).toLocaleString(t('ja-JP', 'en-US', 'zh-CN')) : '—'}</td>
-                    <td className="py-1 pr-2 font-mono text-violet-700">{t('ns ', 'ns ', '名字空间 ')}{r.namespace}</td>
+                    <td className="py-1 pr-2 font-mono text-violet-700">{t('ns ', 'ns ', '命名空间 ')}{r.namespace}</td>
                     <td className="py-1 pr-2 font-mono font-semibold">{r.reason}</td>
                     <td className="py-1 pr-2">
                       <Lane name={r.lane} />
@@ -563,7 +563,7 @@ export function Events() {
           </Card>
         )}
         <HttpExchange
-          spec={kubeSpec({ label: t('default 名前空間の Event を一覧', 'List Events in the default namespace', '列出 default 名字空间中的 Event'), path: kpath(RES.events, undefined, undefined, 'default'), params: [{ key: 'limit', value: '20' }] })}
+          spec={kubeSpec({ label: t('default 名前空間の Event を一覧', 'List Events in the default namespace', '列出 default 命名空间中的 Event'), path: kpath(RES.events, undefined, undefined, 'default'), params: [{ key: 'limit', value: '20' }] })}
           sendLabel="GET"
         />
         <Note>
@@ -603,7 +603,7 @@ export function Events() {
               </tr>
               <tr className="align-top">
                 <td className="py-1.5 pr-2">{t('Node の Event が見つからない', 'Cannot find Node Events', '找不到 Node 的 Event')}</td>
-                <td className="py-1.5 pr-2">{t('Node の Event は default 名前空間に書かれる', 'Node Events are written to the default namespace', 'Node 的 Event 写入 default 名字空间')}</td>
+                <td className="py-1.5 pr-2">{t('Node の Event は default 名前空間に書かれる', 'Node Events are written to the default namespace', 'Node 的 Event 写入 default 命名空间')}</td>
                 <td className="py-1.5">{t('namespaces/default で探す', 'Look in namespaces/default', '在 namespaces/default 中查找')}</td>
               </tr>
             </tbody>
